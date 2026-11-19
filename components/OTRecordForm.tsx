@@ -197,6 +197,7 @@ export default function OTRecordForm({
       <Form.Item name="dayType" label="Day type">
         <Radio.Group
           optionType="button"
+          size="small"
           buttonStyle="solid"
           options={[
             { value: "NORMAL", label: "Normal day" },
