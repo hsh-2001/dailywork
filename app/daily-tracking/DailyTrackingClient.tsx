@@ -1,16 +1,16 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Bell, BellOff, Check, Droplets, Minus, Plus } from "lucide-react";
+import { Bell, Check, Droplets, Minus, Plus, Send } from "lucide-react";
 import {
   WATER_PROGRESS_KEY,
   WATER_SETTINGS_EVENT,
   WATER_SETTINGS_KEY,
 } from "@/components/WaterReminderRuntime";
 
-type Settings = { enabled: boolean; intervalMinutes: number; goalMl: number; servingMl: number };
+type Settings = { enabled: boolean; intervalMinutes: number; goalMl: number; servingMl: number; telegramEnabled: boolean };
 type Progress = { date: string; amountMl: number };
-const DEFAULT_SETTINGS: Settings = { enabled: false, intervalMinutes: 60, goalMl: 2000, servingMl: 250 };
+const DEFAULT_SETTINGS: Settings = { enabled: false, intervalMinutes: 60, goalMl: 2000, servingMl: 250, telegramEnabled: false };
 const todayKey = () => new Date().toLocaleDateString("en-CA");
 
 function readJson<T>(key: string, fallback: T): T {
@@ -22,19 +22,55 @@ export default function DailyTrackingClient() {
   const [settings, setSettings] = useState(DEFAULT_SETTINGS);
   const [amount, setAmount] = useState(0);
   const [permission, setPermission] = useState<NotificationPermission | "unsupported">("default");
+  const [settingsSaveState, setSettingsSaveState] = useState<"ready" | "saving" | "saved" | "error">("ready");
 
   useEffect(() => {
-    const saved = readJson<Partial<Settings>>(WATER_SETTINGS_KEY, {});
-    setSettings({ ...DEFAULT_SETTINGS, ...saved });
+    const localSaved = readJson<Partial<Settings> | null>(WATER_SETTINGS_KEY, null);
+    const localSettings = { ...DEFAULT_SETTINGS, ...localSaved };
+    if (localSaved) setSettings(localSettings);
     const progress = readJson<Progress>(WATER_PROGRESS_KEY, { date: todayKey(), amountMl: 0 });
     setAmount(progress.date === todayKey() ? progress.amountMl : 0);
     setPermission("Notification" in window ? Notification.permission : "unsupported");
+    void fetch("/api/v1/water-settings")
+      .then(async (response) => {
+        if (!response.ok) throw new Error("Could not load water settings");
+        const result = await response.json();
+        const remote = result.data?.settings as Settings | undefined;
+        if (!remote) throw new Error("Water settings were missing");
+        if (result.data.configured) {
+          setSettings(remote);
+          localStorage.setItem(WATER_SETTINGS_KEY, JSON.stringify(remote));
+          setSettingsSaveState("saved");
+        } else if (localSaved) {
+          setSettingsSaveState("saving");
+          await fetch("/api/v1/water-settings", {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(localSettings),
+          }).then((saveResponse) => {
+            if (!saveResponse.ok) throw new Error("Could not migrate water settings");
+          });
+          setSettingsSaveState("saved");
+        } else {
+          setSettingsSaveState("ready");
+        }
+      })
+      .catch(() => setSettingsSaveState("error"));
   }, []);
 
   const saveSettings = (next: Settings) => {
     setSettings(next);
+    setSettingsSaveState("saving");
     localStorage.setItem(WATER_SETTINGS_KEY, JSON.stringify(next));
     window.dispatchEvent(new Event(WATER_SETTINGS_EVENT));
+    void fetch("/api/v1/water-settings", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(next),
+    }).then((response) => {
+      if (!response.ok) throw new Error("Could not save water settings");
+      setSettingsSaveState("saved");
+    }).catch(() => setSettingsSaveState("error"));
   };
 
   const addWater = (delta: number) => {
@@ -60,8 +96,8 @@ export default function DailyTrackingClient() {
     <main className="min-h-screen bg-slate-50 px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
       <div className="mx-auto max-w-4xl">
         <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-sky-700">Daily Tracking</p>
-        <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">Drink more water</h1>
-        <p className="mt-2 max-w-2xl text-sm text-slate-600">Track your water through the day and get a gentle reminder while Daily Work is open.</p>
+        <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">Stay hydrated</h1>
+        <p className="mt-2 max-w-2xl text-sm text-slate-600">Set your daily target, log what you drink, and choose when reminders reach you.</p>
 
         <section className="mt-6 grid gap-4 lg:grid-cols-[1.2fr_0.8fr]">
           <div className="rounded-3xl border border-sky-100 bg-white p-5 shadow-sm sm:p-7">
@@ -85,16 +121,31 @@ export default function DailyTrackingClient() {
           </div>
 
           <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
-            <div className="flex items-center gap-2"><span className="flex size-9 items-center justify-center rounded-xl bg-amber-50 text-amber-600"><Bell size={18} /></span><h2 className="text-base font-semibold text-slate-900">Drink reminders</h2></div>
-            <p className="mt-3 text-sm leading-6 text-slate-600">Reminders run while this website is open in a visible browser tab. Browser notifications need your permission.</p>
-            <label className="mt-5 block text-sm font-medium text-slate-700" htmlFor="reminder-interval">Remind me every</label>
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2"><span className="flex size-9 items-center justify-center rounded-xl bg-amber-50 text-amber-600"><Bell size={18} /></span><h2 className="text-base font-semibold text-slate-900">Reminder setup</h2></div>
+              <span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${settings.enabled ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-600"}`}>{settings.enabled ? "On" : "Paused"}</span>
+            </div>
+            <div className="mt-4 flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-3">
+              <div><p className="text-sm font-semibold text-slate-800">Drink reminders</p><p className="mt-0.5 text-xs text-slate-500">Choose how often you want a nudge.</p></div>
+              <button onClick={settings.enabled ? () => saveSettings({ ...settings, enabled: false }) : enableReminders} aria-pressed={settings.enabled} className={`relative h-7 w-12 shrink-0 rounded-full transition-colors ${settings.enabled ? "bg-sky-600" : "bg-slate-300"}`}>
+                <span className={`absolute top-1 size-5 rounded-full bg-white shadow-sm transition-transform ${settings.enabled ? "translate-x-6" : "translate-x-1"}`} />
+                <span className="sr-only">{settings.enabled ? "Pause reminders" : "Enable reminders"}</span>
+              </button>
+            </div>
+            <label className="mt-4 block text-sm font-medium text-slate-700" htmlFor="reminder-interval">Reminder interval</label>
             <select id="reminder-interval" value={settings.intervalMinutes} onChange={(event) => saveSettings({ ...settings, intervalMinutes: Number(event.target.value) })} className="mt-2 h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-800 outline-none focus:border-sky-400 focus:ring-2 focus:ring-sky-100">
-              {[30, 45, 60, 90, 120].map((minute) => <option key={minute} value={minute}>{minute < 60 ? `${minute} minutes` : `${minute / 60} hour${minute > 60 ? "s" : ""}`}</option>)}
+              {[5, 10, 15, 20, 30, 45, 60, 90, 120].map((minute) => <option key={minute} value={minute}>{minute < 60 ? `${minute} minutes` : `${minute / 60} hour${minute > 60 ? "s" : ""}`}</option>)}
             </select>
-            <button onClick={settings.enabled ? () => saveSettings({ ...settings, enabled: false }) : enableReminders} className={`mt-4 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold ${settings.enabled ? "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50" : "bg-slate-900 text-white hover:bg-slate-800"}`}>
-              {settings.enabled ? <><BellOff size={16} /> Pause reminders</> : <><Bell size={16} /> Enable reminders</>}
-            </button>
-            <p className="mt-3 text-xs text-slate-500" role="status">{settings.enabled ? permission === "granted" ? "Reminders are on. Browser notifications are enabled." : "Reminders are on. You will see an in-page alert if browser notifications are unavailable." : permission === "denied" ? "Notifications are blocked in browser settings; in-page reminders will still appear." : "Reminders are paused."}</p>
+            <label className={`mt-3 flex cursor-pointer items-center justify-between gap-3 rounded-xl border px-3.5 py-3 transition-colors ${settings.telegramEnabled ? "border-sky-200 bg-sky-50/70" : "border-slate-200 bg-white hover:bg-slate-50"}`}>
+              <span className="flex items-center gap-3"><span className={`flex size-9 items-center justify-center rounded-xl ${settings.telegramEnabled ? "bg-white text-sky-700" : "bg-slate-100 text-slate-600"}`}><Send size={16} /></span><span><span className="block text-sm font-semibold text-slate-800">Telegram</span><span className="mt-0.5 block text-xs leading-5 text-slate-500">Can remind you when the website is closed.</span></span></span>
+              <input type="checkbox" checked={settings.telegramEnabled} onChange={(event) => saveSettings({ ...settings, telegramEnabled: event.target.checked })} aria-label="Also send reminders to Telegram" className="size-4 shrink-0 accent-sky-600" />
+            </label>
+            <div className="mt-4 flex items-center justify-between gap-2 border-t border-slate-100 pt-3">
+              <p className="text-xs text-slate-500" role="status" aria-live="polite">{settings.enabled ? permission === "granted" ? "Browser notifications are allowed." : "Browser alerts show in the page if permission is unavailable." : permission === "denied" ? "Browser notifications are blocked in browser settings." : "Reminders are paused."}</p>
+              <span className={`shrink-0 text-[11px] font-medium ${settingsSaveState === "error" ? "text-amber-700" : "text-slate-400"}`} aria-live="polite">{settingsSaveState === "saving" ? "Saving…" : settingsSaveState === "saved" ? "Saved" : settingsSaveState === "error" ? "Not synced" : ""}</span>
+            </div>
+            {settingsSaveState === "error" && <p className="mt-2 text-xs leading-5 text-amber-700" role="alert">Could not sync settings. Browser reminders still work while the app is open; Telegram scheduling needs a successful server save.</p>}
+            {settings.telegramEnabled && <p className="mt-2 text-[11px] leading-5 text-slate-400">Telegram uses this app&apos;s configured bot and chat. Database migration and server credentials are required.</p>}
           </div>
         </section>
 

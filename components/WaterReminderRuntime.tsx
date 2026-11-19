@@ -13,7 +13,7 @@ function readSettings(): WaterSettings {
     const value = JSON.parse(localStorage.getItem(WATER_SETTINGS_KEY) ?? "null");
     return {
       enabled: value?.enabled === true,
-      intervalMinutes: Math.min(240, Math.max(15, Number(value?.intervalMinutes) || 60)),
+      intervalMinutes: Math.min(240, Math.max(5, Number(value?.intervalMinutes) || 60)),
     };
   } catch {
     return { enabled: false, intervalMinutes: 60 };
@@ -25,6 +25,17 @@ export default function WaterReminderRuntime() {
 
   useEffect(() => {
     let lastReminder = Date.now();
+    void fetch("/api/v1/water-settings")
+      .then(async (response) => {
+        if (!response.ok) return;
+        const result = await response.json();
+        if (result.data?.configured && result.data.settings) {
+          localStorage.setItem(WATER_SETTINGS_KEY, JSON.stringify(result.data.settings));
+          window.dispatchEvent(new Event(WATER_SETTINGS_EVENT));
+        }
+      })
+      .catch(() => undefined);
+
     const checkReminder = () => {
       if (document.visibilityState !== "visible") return;
       const settings = readSettings();

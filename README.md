@@ -5,7 +5,7 @@
 This project uses the OpenNext Cloudflare adapter to run the Next.js app on Workers.
 
 1. Install dependencies with `pnpm install`.
-2. Before deploying schema changes, apply `drizzle/0011_separate_bonus_calculation_settings.sql`, `drizzle/0012_special_day_bonus.sql`, `drizzle/0013_remark_based_bonus_rates.sql`, `drizzle/0014_record_day_type.sql`, `drizzle/0015_salary_settings_per_currency.sql`, and `drizzle/0016_bonus_exchange_rate.sql` to the target database in order, then run `pnpm db:push` to sync the schema.
+2. Before deploying schema changes, apply `drizzle/0011_separate_bonus_calculation_settings.sql`, `drizzle/0012_special_day_bonus.sql`, `drizzle/0013_remark_based_bonus_rates.sql`, `drizzle/0014_record_day_type.sql`, `drizzle/0015_salary_settings_per_currency.sql`, `drizzle/0016_bonus_exchange_rate.sql`, and `drizzle/0017_water_reminder_settings.sql` to the target database in order, then run `pnpm db:push` to sync the schema.
 3. For local Worker preview, keep `NEXTJS_ENV=development` in `.dev.vars`. Local secrets and application variables belong in `.env` (already gitignored).
 4. Set production secrets before the first deploy:
 
@@ -17,6 +17,8 @@ This project uses the OpenNext Cloudflare adapter to run the Next.js app on Work
    For Firebase email-link sign-in, set `FIREBASE_API_KEY` as a runtime secret on the backend Worker that serves `WORKER_API_ORIGIN` (`daily-work.senghong-learning.workers.dev` in this repo). The Pages build needs all four `NEXT_PUBLIC_FIREBASE_*` values to build the frontend. Enable Email/Password and Email link (passwordless sign-in) in Firebase Authentication. Email links verify the address as part of sign-in. Existing local accounts can sign in with the same verified email and keep their existing Daily Work records. `.env` is local only; configure production values in Cloudflare. The `pnpm deploy` command passes `--keep-vars` so dashboard-configured Worker variables survive redeploys.
 
    Configure `API_CENTER`, `TELEGRAM_CHAT_ID`, and `TELEGRAM_API_TOKEN` as Worker secrets if the Telegram integration is used.
+
+   The backend Worker runs a Cron Trigger every minute. Water reminder preferences are stored in `water_reminder_settings`; when both reminders and Telegram delivery are enabled, the scheduled handler sends a Telegram reminder when the saved due time arrives. Cron schedules use UTC.
 5. Build and run the Worker locally with `pnpm preview`.
 6. Deploy with `pnpm deploy`.
 

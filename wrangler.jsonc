@@ -1,13 +1,16 @@
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "daily-work",
-  "main": ".open-next/worker.js",
+  "main": "./custom-worker.ts",
   "upload_source_maps": true,
   "compatibility_date": "2026-10-18",
   "compatibility_flags": ["nodejs_compat"],
   "assets": {
     "directory": ".open-next/assets",
     "binding": "ASSETS"
+  },
+  "triggers": {
+    "crons": ["* * * * *"]
   },
   "observability": {
     "enabled": true
