@@ -30,11 +30,20 @@ Preferred:
 - Tailwind CSS
 - Lucide React for icons
 - Existing UI components
+- Ant Design components when the project already includes Ant Design
 - Existing API/data-fetching architecture
 
 Do not introduce new dependencies unless they provide clear value.
 
 If the project already uses a component library such as Ant Design, reuse it where appropriate instead of unnecessarily replacing the entire UI system.
+
+## Styling and Component Library
+
+Use Tailwind CSS as the primary styling system for page layout, responsive behavior, spacing, and page-level typography.
+
+When Ant Design is already part of the project, use Ant Design for common interactive and presentation components such as buttons, cards, form controls, selectors, switches, progress indicators, alerts, and tags. Compose and position these components with Tailwind utilities.
+
+Prefer the component library's documented props, tokens, and semantic styling APIs over rebuilding controls or overriding internal Ant Design selectors. Keep custom styling focused on the app's layout and visual identity, and avoid mixing two implementations of the same control on one page.
 
 ---
 

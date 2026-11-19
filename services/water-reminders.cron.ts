@@ -16,16 +16,29 @@ function formatReminderInterval(minutes: number) {
 
 function formatWaterReminder(settings: WaterReminderMessageSettings) {
   const formatMl = (amount: number) => amount.toLocaleString("en-US");
+  let trackingUrl = process.env.DAILY_TRACKING_URL || "https://dailywork-one.pages.dev/daily-tracking/";
+  try {
+    const parsedUrl = new URL(trackingUrl);
+    if (parsedUrl.protocol !== "https:" || parsedUrl.username || parsedUrl.password) {
+      throw new Error("DAILY_TRACKING_URL must be an HTTPS URL without embedded credentials");
+    }
+    trackingUrl = parsedUrl.toString();
+  } catch (error) {
+    console.error("Invalid DAILY_TRACKING_URL; using the default Daily Tracking page", error);
+    trackingUrl = "https://dailywork-one.pages.dev/daily-tracking/";
+  }
+  const htmlTrackingUrl = trackingUrl.replaceAll("&", "&amp;").replaceAll('"', "&quot;");
+
   return [
-    "💧 <b>Water check-in</b>",
+    "💧 <b>HYDRATION BREAK</b>",
     "",
-    "Time to take a short break and hydrate.",
+    "A quick reminder to pause and drink some water.",
     "",
-    `<b>Daily goal:</b> ${formatMl(settings.goalMl)} ml`,
-    `<b>Suggested serving:</b> ${formatMl(settings.servingMl)} ml`,
-    `<b>Reminder schedule:</b> every ${formatReminderInterval(settings.intervalMinutes)}`,
+    `🥤 <b>Drink now</b> · ${formatMl(settings.servingMl)} ml`,
+    `🎯 <b>Daily target</b> · ${formatMl(settings.goalMl)} ml`,
+    `⏰ <b>Next reminder</b> · in ${formatReminderInterval(settings.intervalMinutes)}`,
     "",
-    "<i>Keep sipping throughout the day.</i>",
+    `<a href="${htmlTrackingUrl}">Log this drink in Daily Tracking</a>`,
   ].join("\n");
 }
 
