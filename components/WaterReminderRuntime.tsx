@@ -6,7 +6,7 @@ export const WATER_SETTINGS_KEY = "daily-work-water-settings";
 export const WATER_PROGRESS_KEY = "daily-work-water-progress";
 export const WATER_SETTINGS_EVENT = "daily-work-water-settings-changed";
 
-type WaterSettings = { enabled: boolean; intervalMinutes: number };
+type WaterSettings = { enabled: boolean; intervalMinutes: number; reminderMessage?: string };
 
 function readSettings(): WaterSettings {
   try {
@@ -14,6 +14,9 @@ function readSettings(): WaterSettings {
     return {
       enabled: value?.enabled === true,
       intervalMinutes: Math.min(240, Math.max(5, Number(value?.intervalMinutes) || 60)),
+      reminderMessage: typeof value?.reminderMessage === "string" && value.reminderMessage.trim()
+        ? value.reminderMessage.trim()
+        : "A quick reminder to pause and drink some water.",
     };
   } catch {
     return { enabled: false, intervalMinutes: 60 };
@@ -43,7 +46,7 @@ export default function WaterReminderRuntime() {
       if (!settings.enabled || now - lastReminder < settings.intervalMinutes * 60_000) return;
       lastReminder = now;
       const title = "Time to drink water";
-      const body = "Take a short break and have a glass of water.";
+      const body = settings.reminderMessage || "A quick reminder to pause and drink some water.";
       if ("Notification" in window && Notification.permission === "granted") {
         new Notification(title, { body, icon: "/daily-work-icon.png" });
       } else {

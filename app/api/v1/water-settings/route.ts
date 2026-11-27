@@ -11,6 +11,7 @@ const defaults = {
   intervalMinutes: 60,
   goalMl: 2000,
   servingMl: 250,
+  reminderMessage: "A quick reminder to pause and drink some water.",
 };
 
 export async function GET() {
@@ -25,6 +26,7 @@ export async function GET() {
         intervalMinutes: waterReminderSettingsTable.intervalMinutes,
         goalMl: waterReminderSettingsTable.goalMl,
         servingMl: waterReminderSettingsTable.servingMl,
+        reminderMessage: waterReminderSettingsTable.reminderMessage,
       })
       .from(waterReminderSettingsTable)
       .where(eq(waterReminderSettingsTable.userId, user.id))
@@ -53,12 +55,16 @@ export async function PUT(request: NextRequest) {
     }
     const values = body as Record<string, unknown>;
     const { enabled, telegramEnabled, intervalMinutes, goalMl, servingMl } = values;
+    const reminderMessage = typeof values.reminderMessage === "string" && values.reminderMessage.trim()
+      ? values.reminderMessage.trim()
+      : defaults.reminderMessage;
     if (
       typeof enabled !== "boolean" ||
       typeof telegramEnabled !== "boolean" ||
       typeof intervalMinutes !== "number" || !Number.isInteger(intervalMinutes) || intervalMinutes < 5 || intervalMinutes > 240 ||
       typeof goalMl !== "number" || !Number.isInteger(goalMl) || goalMl < 250 || goalMl > 6000 ||
       typeof servingMl !== "number" || !Number.isInteger(servingMl) || servingMl < 100 || servingMl > 1000
+      || reminderMessage.length > 500
     ) {
       return ApiResponse.failed("Water reminder settings are outside the allowed ranges", "INVALID_INPUT", 400);
     }
@@ -68,10 +74,10 @@ export async function PUT(request: NextRequest) {
       : null;
     const [settings] = await db
       .insert(waterReminderSettingsTable)
-      .values({ userId: user.id, enabled, telegramEnabled, intervalMinutes, goalMl, servingMl, nextReminderAt })
+      .values({ userId: user.id, enabled, telegramEnabled, intervalMinutes, goalMl, servingMl, reminderMessage, nextReminderAt })
       .onConflictDoUpdate({
         target: waterReminderSettingsTable.userId,
-        set: { enabled, telegramEnabled, intervalMinutes, goalMl, servingMl, nextReminderAt, updatedAt: new Date() },
+        set: { enabled, telegramEnabled, intervalMinutes, goalMl, servingMl, reminderMessage, nextReminderAt, updatedAt: new Date() },
       })
       .returning({
         enabled: waterReminderSettingsTable.enabled,
@@ -79,6 +85,7 @@ export async function PUT(request: NextRequest) {
         intervalMinutes: waterReminderSettingsTable.intervalMinutes,
         goalMl: waterReminderSettingsTable.goalMl,
         servingMl: waterReminderSettingsTable.servingMl,
+        reminderMessage: waterReminderSettingsTable.reminderMessage,
       });
 
     return ApiResponse.success(settings, "Water reminder settings saved");

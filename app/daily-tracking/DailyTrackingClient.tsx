@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Alert, Button, Card, Col, Divider, InputNumber, Progress, Row, Select, Space, Statistic, Switch, Tag, Typography } from "antd";
+import { Alert, Button, Card, Col, Divider, Input, InputNumber, Progress, Row, Select, Space, Statistic, Switch, Tag, Typography } from "antd";
 import { Bell, Check, Droplets, Minus, Plus, Send } from "lucide-react";
 import {
   WATER_PROGRESS_KEY,
@@ -9,9 +9,9 @@ import {
   WATER_SETTINGS_KEY,
 } from "@/components/WaterReminderRuntime";
 
-type Settings = { enabled: boolean; intervalMinutes: number; goalMl: number; servingMl: number; telegramEnabled: boolean };
+type Settings = { enabled: boolean; intervalMinutes: number; goalMl: number; servingMl: number; telegramEnabled: boolean; reminderMessage: string };
 type Progress = { date: string; amountMl: number };
-const DEFAULT_SETTINGS: Settings = { enabled: false, intervalMinutes: 60, goalMl: 2000, servingMl: 250, telegramEnabled: false };
+const DEFAULT_SETTINGS: Settings = { enabled: false, intervalMinutes: 60, goalMl: 2000, servingMl: 250, telegramEnabled: false, reminderMessage: "A quick reminder to pause and drink some water." };
 const todayKey = () => new Date().toLocaleDateString("en-CA");
 
 function readJson<T>(key: string, fallback: T): T {
@@ -165,6 +165,23 @@ export default function DailyTrackingClient() {
                   />
                 </div>
 
+                <div>
+                  <label htmlFor="water-reminder-message"><Text strong>Your reminder message</Text></label>
+                  <Input.TextArea
+                    id="water-reminder-message"
+                    aria-label="Your reminder message"
+                    maxLength={500}
+                    showCount
+                    rows={3}
+                    value={settings.reminderMessage}
+                    onChange={(event) => setSettings({ ...settings, reminderMessage: event.target.value })}
+                    onBlur={() => saveSettings(settings)}
+                    placeholder="Write your own message to remind you to drink water"
+                    style={{ marginTop: 8 }}
+                  />
+                  <Text type="secondary">This message appears in browser and Telegram reminders. It saves when you leave the field.</Text>
+                </div>
+
                 <Card size="small" variant="outlined" style={{ borderRadius: 14, background: settings.telegramEnabled ? "#f0f9ff" : "#fff" }}>
                   <div className="flex items-center justify-between gap-3">
                     <Space align="start" size={12}>
@@ -187,7 +204,7 @@ export default function DailyTrackingClient() {
                   <Card size="small" variant="outlined" title={<Space size={8}><Send size={14} /><span>Telegram preview</span></Space>} style={{ borderRadius: 14 }}>
                     <Space direction="vertical" size={6} style={{ display: "flex" }}>
                       <Text strong>💧 HYDRATION BREAK</Text>
-                      <Text>A quick reminder to pause and drink some water.</Text>
+                      <Text>{settings.reminderMessage || "A quick reminder to pause and drink some water."}</Text>
                       <Text>🥤 <Text strong>Drink now</Text> · {settings.servingMl.toLocaleString()} ml</Text>
                       <Text>🎯 <Text strong>Daily target</Text> · {settings.goalMl.toLocaleString()} ml</Text>
                       <Text>⏰ <Text strong>Next reminder</Text> · in {settings.intervalMinutes < 60 ? `${settings.intervalMinutes} minutes` : `${settings.intervalMinutes / 60} hour${settings.intervalMinutes === 60 ? "" : "s"}`}</Text>
