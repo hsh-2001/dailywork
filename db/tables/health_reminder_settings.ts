@@ -19,7 +19,7 @@ export const healthReminderSettingsTable = pgTable(
     movementReminderIntervalMinutes: integer("movement_reminder_interval_minutes").notNull().default(60),
     movementReminderMessage: varchar("movement_reminder_message", { length: 500 })
       .notNull()
-      .default("Take a short stretch or movement break."),
+      .default("🚶 TIME TO MOVE\n\nStand up, take a short walk, and give your body a break."),
     nextMovementReminderAt: timestamp("next_movement_reminder_at"),
     updatedAt: timestamp("updated_at").notNull().defaultNow(),
   },

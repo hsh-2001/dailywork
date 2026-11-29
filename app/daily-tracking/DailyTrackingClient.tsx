@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Alert, App, Button, Card, Col, Input, InputNumber, Progress, Row, Select, Space, Statistic, Switch, Tabs, Tag, Typography } from "antd";
 import { Check, Droplets, Eye, Minus, PersonStanding, Plus } from "lucide-react";
+import { MOVEMENT_REMINDER_EXAMPLES, RANDOM_MOVEMENT_REMINDER, SELECTED_MOVEMENT_REMINDERS_PREFIX } from "@/utils/movement-reminder-messages";
 
 const WATER_SETTINGS_KEY = "daily-work-water-settings";
 const WATER_PROGRESS_KEY = "daily-work-water-progress";
@@ -35,9 +36,23 @@ const DEFAULT_WELLNESS_SETTINGS: WellnessSettings = {
   eyeReminderMessage: "👁️ EYE RESET\n\n🎯 Look about 20 feet away.\n⏱️ Let your eyes rest for 20 seconds.\n\n💬 Look at something about 20 feet away for 20 seconds.\n\n⏱️ 20-20-20 · Daily Wellbeing",
   movementRemindersEnabled: false,
   movementReminderIntervalMinutes: 60,
-  movementReminderMessage: "Take a short stretch or movement break.",
+  movementReminderMessage: "🚶 TIME TO MOVE\n\nStand up, take a short walk, and give your body a break.",
 };
 const todayKey = () => new Date().toLocaleDateString("en-CA");
+
+function getSelectedMovementActionValues(message: string) {
+  if (message === RANDOM_MOVEMENT_REMINDER) return [RANDOM_MOVEMENT_REMINDER];
+  if (message.startsWith(SELECTED_MOVEMENT_REMINDERS_PREFIX)) {
+    try {
+      const indices: unknown = JSON.parse(message.slice(SELECTED_MOVEMENT_REMINDERS_PREFIX.length));
+      if (Array.isArray(indices)) return indices.filter((index): index is number => Number.isInteger(index) && index >= 0 && index < MOVEMENT_REMINDER_EXAMPLES.length).map(String);
+    } catch {
+      return [];
+    }
+  }
+  const matchedIndex = MOVEMENT_REMINDER_EXAMPLES.indexOf(message as typeof MOVEMENT_REMINDER_EXAMPLES[number]);
+  return matchedIndex >= 0 ? [String(matchedIndex)] : [];
+}
 
 function readJson<T>(key: string, fallback: T): T {
   try { return JSON.parse(localStorage.getItem(key) ?? "null") ?? fallback; }
@@ -215,7 +230,17 @@ export default function DailyTrackingClient() {
         <div className="flex items-center justify-between gap-4"><div><Text strong>Scheduled movement reminders</Text><div><Text type="secondary">A prompt to stand, stretch, or walk</Text></div></div><Switch aria-label="Enable movement reminders" checked={wellnessSettings.movementRemindersEnabled} onChange={(movementRemindersEnabled) => updateWellnessSettings({ movementRemindersEnabled })} /></div>
         {wellnessSettings.movementRemindersEnabled && <>
           <label className="flex flex-col gap-1.5 text-sm font-medium text-slate-700"><span>Remind me every</span><Select<number> aria-label="Movement reminder interval" value={wellnessSettings.movementReminderIntervalMinutes} onChange={(movementReminderIntervalMinutes) => updateWellnessSettings({ movementReminderIntervalMinutes })} options={[1, 30, 45, 60, 90, 120, 180].map((minutes) => ({ value: minutes, label: minutes === 1 ? "1 minute (testing)" : `${minutes} minutes` }))} /></label>
-          <label className="flex flex-col gap-1.5 text-sm font-medium text-slate-700"><span>Reminder message</span><Input value={wellnessSettings.movementReminderMessage} maxLength={160} onChange={(event) => updateWellnessSettings({ movementReminderMessage: event.target.value })} aria-label="Movement reminder message" /></label>
+          <label className="flex flex-col gap-1.5 text-sm font-medium text-slate-700"><span>Choose one or more suggested actions</span><Select<string[]> mode="multiple" aria-label="Suggested movement reminder actions" placeholder="Choose actions to use" value={getSelectedMovementActionValues(wellnessSettings.movementReminderMessage)} onChange={(selectedValues) => {
+            if (selectedValues.includes(RANDOM_MOVEMENT_REMINDER)) {
+              updateWellnessSettings({ movementReminderMessage: RANDOM_MOVEMENT_REMINDER });
+              return;
+            }
+            updateWellnessSettings({ movementReminderMessage: selectedValues.length
+              ? `${SELECTED_MOVEMENT_REMINDERS_PREFIX}${JSON.stringify(selectedValues.map(Number))}`
+              : "" });
+          }} options={[{ value: RANDOM_MOVEMENT_REMINDER, label: "🎲 All actions (random)" }, ...MOVEMENT_REMINDER_EXAMPLES.map((message, index) => ({ value: String(index), label: message.split("\n")[0] }))]} /></label>
+          <Text type="secondary">One selected action repeats. Multiple selections are picked randomly for each reminder.</Text>
+          {getSelectedMovementActionValues(wellnessSettings.movementReminderMessage).length === 0 && <label className="flex flex-col gap-1.5 text-sm font-medium text-slate-700"><span>Custom reminder message</span><Input.TextArea value={wellnessSettings.movementReminderMessage} maxLength={500} rows={7} onChange={(event) => updateWellnessSettings({ movementReminderMessage: event.target.value })} aria-label="Custom movement reminder message" /></label>}
           <Text type="secondary">Telegram reminders use the destination and delivery switch set in Telegram settings.</Text>
         </>}
       </Space>

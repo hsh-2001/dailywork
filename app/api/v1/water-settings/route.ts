@@ -26,7 +26,7 @@ const defaults = {
   movementGoalMinutes: 30,
   movementRemindersEnabled: false,
   movementReminderIntervalMinutes: 60,
-  movementReminderMessage: "Take a short stretch or movement break.",
+  movementReminderMessage: "🚶 TIME TO MOVE\n\nStand up, take a short walk, and give your body a break.",
 };
 
 export async function GET() {
@@ -142,8 +142,8 @@ export async function PUT(request: NextRequest) {
     const movementGoalMinutes = values.movementGoalMinutes ?? existingHealthSettings?.movementGoalMinutes ?? defaults.movementGoalMinutes;
     const movementRemindersEnabled = values.movementRemindersEnabled ?? existingHealthSettings?.movementRemindersEnabled ?? defaults.movementRemindersEnabled;
     const movementReminderIntervalMinutes = values.movementReminderIntervalMinutes ?? existingHealthSettings?.movementReminderIntervalMinutes ?? defaults.movementReminderIntervalMinutes;
-    const movementReminderMessage = typeof values.movementReminderMessage === "string" && values.movementReminderMessage.trim()
-      ? values.movementReminderMessage.trim()
+    const movementReminderMessage = typeof values.movementReminderMessage === "string"
+      ? values.movementReminderMessage.trim() || defaults.movementReminderMessage
       : existingHealthSettings?.movementReminderMessage ?? defaults.movementReminderMessage;
     const telegramChatId = typeof values.telegramChatId === "string" ? values.telegramChatId.trim() : "";
     const reminderMessage = typeof values.reminderMessage === "string" && values.reminderMessage.trim()

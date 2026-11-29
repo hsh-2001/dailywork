@@ -3,6 +3,7 @@ import { waterReminderSettingsTable } from "../db/tables/water_reminder_settings
 import { healthReminderSettingsTable } from "../db/tables/health_reminder_settings";
 import { and, eq, lte } from "drizzle-orm";
 import { APP_TZ } from "@/utils/datetime";
+import { getRandomMovementReminder } from "@/utils/movement-reminder-messages";
 
 type WaterReminderMessageSettings = {
   telegramChatId: string | null;
@@ -292,7 +293,8 @@ export async function runDueWaterReminders(now = new Date()) {
       .returning({ userId: healthReminderSettingsTable.userId });
     if (!claimed) continue;
 
-    const text = ["🧍 <b>MOVEMENT BREAK</b>", "", escapeTelegramHtml(settings.reminderMessage)].join("\n");
+    const movementMessage = getRandomMovementReminder(settings.reminderMessage);
+    const text = escapeTelegramHtml(movementMessage);
     const sent = await sendTelegramMessage(settings.telegramChatId, text, "Movement reminder");
     if (!sent) {
       await db
