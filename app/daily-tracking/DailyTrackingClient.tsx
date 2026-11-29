@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Alert, App, Button, Card, Col, Input, InputNumber, Progress, Row, Select, Space, Statistic, Switch, Tabs, Tag, Typography } from "antd";
 import { CalendarDays, Check, Droplets, Eye, Minus, PersonStanding, Pencil, Plus, Shuffle, Trash2 } from "lucide-react";
@@ -12,6 +12,7 @@ const WATER_PROGRESS_KEY = "daily-work-water-progress";
 const WELLNESS_PROGRESS_KEY = "daily-work-wellness-progress";
 const WELLNESS_SETTINGS_KEY = "daily-work-wellness-settings";
 const TRACKING_TAB_KEY = "daily-work-tracking-tab";
+const WATER_REMINDER_CLAIMS_KEY = "daily-work-water-reminder-claims";
 
 type Settings = { enabled: boolean; intervalMinutes: number; goalMl: number; servingMl: number; telegramEnabled: boolean; telegramChatId: string; reminderMessage: string };
 type Progress = { date: string; amountMl: number };
@@ -60,8 +61,10 @@ export default function DailyTrackingClient() {
   const [wellnessSettings, setWellnessSettings] = useState(DEFAULT_WELLNESS_SETTINGS);
   const [activeTab, setActiveTab] = useState<TrackingTab>("water");
   const [settingsSaveState, setSettingsSaveState] = useState<"ready" | "saving" | "saved" | "error">("ready");
+  const [settingsLoaded, setSettingsLoaded] = useState(false);
   const [editingMovementActionIndex, setEditingMovementActionIndex] = useState<number | null>(null);
   const settingsEditedDuringLoad = useRef(false);
+  const handledWaterReminderLink = useRef(false);
 
   const persistSettings = (waterSettings: Settings, healthSettings: WellnessSettings) => {
     setSettingsSaveState("saving");
@@ -139,7 +142,8 @@ export default function DailyTrackingClient() {
           setSettingsSaveState("ready");
         }
       })
-      .catch(() => setSettingsSaveState("error"));
+      .catch(() => setSettingsSaveState("error"))
+      .finally(() => setSettingsLoaded(true));
   }, []);
 
   const saveSettings = (next: Settings) => {
@@ -148,7 +152,7 @@ export default function DailyTrackingClient() {
     persistSettings(next, wellnessSettings);
   };
 
-  const addWater = (delta: number) => {
+  const addWater = useCallback((delta: number) => {
     const nextAmount = Math.max(0, amount + delta);
     setAmount(nextAmount);
     localStorage.setItem(WATER_PROGRESS_KEY, JSON.stringify({ date: todayKey(), amountMl: nextAmount }));
@@ -170,7 +174,40 @@ export default function DailyTrackingClient() {
         });
       });
     }
-  };
+  }, [amount, notification, settings.telegramEnabled]);
+
+  useEffect(() => {
+    if (!settingsLoaded || handledWaterReminderLink.current) return;
+    const url = new URL(window.location.href);
+    const amountText = url.searchParams.get("logWater");
+    const reminderId = url.searchParams.get("waterReminderId");
+    if (!amountText && !reminderId) return;
+
+    url.searchParams.delete("logWater");
+    url.searchParams.delete("waterReminderId");
+    window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
+    handledWaterReminderLink.current = true;
+
+    const amountToLog = Number(amountText);
+    if (
+      !Number.isInteger(amountToLog) || amountToLog < 1 || amountToLog > 1000 ||
+      !reminderId || !/^[0-9a-f-]{36}$/i.test(reminderId)
+    ) return;
+
+    const priorClaims = readJson<unknown>(WATER_REMINDER_CLAIMS_KEY, []);
+    const claims = Array.isArray(priorClaims) ? priorClaims.filter((value): value is string => typeof value === "string") : [];
+    if (claims.includes(reminderId)) return;
+
+    localStorage.setItem(WATER_REMINDER_CLAIMS_KEY, JSON.stringify([...claims.slice(-199), reminderId]));
+    void Promise.resolve().then(() => {
+      addWater(amountToLog);
+      notification.success({
+        title: "Water intake logged",
+        description: `${amountToLog.toLocaleString()} ml added from your Telegram reminder.`,
+        placement: "topRight",
+      });
+    });
+  }, [addWater, notification, settingsLoaded]);
 
   const updateWellnessProgress = (updates: Partial<Omit<WellnessProgress, "date">>) => {
     const next = { ...wellnessProgress, ...updates, date: todayKey() };

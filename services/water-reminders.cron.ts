@@ -13,6 +13,9 @@ type WaterReminderMessageSettings = {
   servingMl: number;
   reminderMessage: string;
 };
+type TelegramReplyMarkup = {
+  inline_keyboard: Array<Array<{ text: string; url: string }>>;
+};
 
 const escapeTelegramHtml = (value: string) =>
   value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
@@ -44,8 +47,7 @@ function formatReminderInterval(minutes: number) {
     : `${minutes} minutes`;
 }
 
-function formatWaterReminder(settings: WaterReminderMessageSettings) {
-  const formatMl = (amount: number) => amount.toLocaleString("en-US");
+function getDailyTrackingUrl() {
   let trackingUrl = process.env.DAILY_TRACKING_URL || "https://dailywork-one.pages.dev/daily-tracking/";
   try {
     const parsedUrl = new URL(trackingUrl);
@@ -57,6 +59,12 @@ function formatWaterReminder(settings: WaterReminderMessageSettings) {
     console.error("Invalid DAILY_TRACKING_URL; using the default Daily Tracking page", error);
     trackingUrl = "https://dailywork-one.pages.dev/daily-tracking/";
   }
+  return trackingUrl;
+}
+
+function formatWaterReminder(settings: WaterReminderMessageSettings) {
+  const formatMl = (amount: number) => amount.toLocaleString("en-US");
+  const trackingUrl = getDailyTrackingUrl();
 
   const messageTemplate = settings.reminderMessage;
   if (/\{(?:servingMl|goalMl|interval|trackingUrl)\}/.test(messageTemplate)) {
@@ -79,7 +87,24 @@ function formatWaterReminder(settings: WaterReminderMessageSettings) {
   ].join("\n");
 }
 
-async function sendTelegramMessage(chatId: string | null, text: string, reminderType: string) {
+function buildWaterLogButton(settings: WaterReminderMessageSettings): TelegramReplyMarkup {
+  const url = new URL(getDailyTrackingUrl());
+  url.searchParams.set("logWater", String(settings.servingMl));
+  url.searchParams.set("waterReminderId", crypto.randomUUID());
+  return {
+    inline_keyboard: [[{
+      text: `✅ I drank ${settings.servingMl.toLocaleString("en-US")} ml`,
+      url: url.toString(),
+    }]],
+  };
+}
+
+async function sendTelegramMessage(
+  chatId: string | null,
+  text: string,
+  reminderType: string,
+  replyMarkup?: TelegramReplyMarkup,
+) {
   const destination = chatId || process.env.TELEGRAM_CHAT_ID;
   const token = process.env.TELEGRAM_API_TOKEN;
   const apiCenter = process.env.API_CENTER;
@@ -111,6 +136,7 @@ async function sendTelegramMessage(chatId: string | null, text: string, reminder
         chatId: destination,
         text,
         parse_mode: "HTML",
+        ...(replyMarkup ? { reply_markup: replyMarkup } : {}),
       }),
       signal: AbortSignal.timeout(10_000),
     });
@@ -192,6 +218,7 @@ export async function runDueWaterReminders(now = new Date()) {
       settings.telegramChatId,
       formatWaterReminder(settings),
       "Water reminder",
+      buildWaterLogButton(settings),
     );
     if (!sent) {
       // Keep failed deliveries due so the next cron invocation can retry them.

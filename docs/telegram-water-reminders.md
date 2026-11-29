@@ -4,7 +4,7 @@ This guide covers the one-time Telegram service setup and the settings each user
 
 ## For the app administrator
 
-The backend Worker sends reminders through an API Center service. That service must expose `POST /telegram/send` and accept the bearer credential configured as `TELEGRAM_API_TOKEN`.
+The backend Worker sends reminders through an API Center service. That service must expose `POST /telegram/send`, accept the bearer credential configured as `TELEGRAM_API_TOKEN`, and pass Telegram's optional `reply_markup` field through to the Bot API `sendMessage` method so water reminder buttons are displayed.
 
 1. Configure the Telegram bot and its Telegram Bot API token in your API Center service.
 2. Set these values on the `daily-work` Cloudflare Worker:
@@ -30,6 +30,8 @@ The backend Worker sends reminders through an API Center service. That service m
 Users can customize the water, eye-break, and movement reminder messages in their matching **Daily Tracking** tabs. The eye-break field controls the complete Telegram message, including the 20-20-20 guidance; line breaks are preserved. Movement reminders include five suggested actions with descriptions. Users can select one action to repeat, select multiple actions to have one chosen randomly each time, add or remove actions, and edit each action's title and description. Telegram previews are generated from the title and description. The water message can include `{servingMl}`, `{goalMl}`, `{interval}`, and `{trackingUrl}` placeholders, which are filled from that user's reminder settings. Existing water message text without placeholders keeps the standard hydration details appended.
 
 The **Daily Tracking → Other** tab lets users create, edit, pause, and delete their own routines. Each can have a title, optional description, time, repeat days or a one-time date, and an independent Telegram notification setting. Times use the timezone selected in Telegram settings. Inactive routines and routines with notifications off never send. Custom routines are separate from the built-in water, eye-break, and movement reminders. The worker checks once a minute, sends recurring routines at most once per selected local calendar day, observes the user's quiet hours, retries failed Telegram deliveries, and deactivates a one-time routine after successful delivery.
+
+Water reminder messages include an **I drank … ml** button. Tapping it opens Daily Tracking, adds one serving to today's water progress in that browser, and sends the usual water log confirmation when Telegram delivery is enabled. Each reminder link can only be applied once in a browser. Water progress currently uses browser local storage, so it does not synchronize between devices.
 
 The first interval-based reminder is scheduled one interval after the settings are saved. The site does not need to remain open for Telegram delivery.
 
