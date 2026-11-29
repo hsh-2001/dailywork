@@ -65,15 +65,17 @@ function getDailyTrackingUrl() {
 
 function formatWaterReminder(settings: WaterReminderMessageSettings) {
   const formatMl = (amount: number) => amount.toLocaleString("en-US");
-  const trackingUrl = getDailyTrackingUrl();
 
   const messageTemplate = settings.reminderMessage;
   if (/\{(?:servingMl|goalMl|interval|trackingUrl)\}/.test(messageTemplate)) {
-    return escapeTelegramHtml(messageTemplate)
+    let message = escapeTelegramHtml(messageTemplate)
       .replaceAll("{servingMl}", formatMl(settings.servingMl))
       .replaceAll("{goalMl}", formatMl(settings.goalMl))
-      .replaceAll("{interval}", formatReminderInterval(settings.intervalMinutes))
-      .replaceAll("{trackingUrl}", escapeTelegramHtml(trackingUrl));
+      .replaceAll("{interval}", formatReminderInterval(settings.intervalMinutes));
+    if (messageTemplate.includes("{trackingUrl}")) {
+      message = message.replaceAll("{trackingUrl}", escapeTelegramHtml(getDailyTrackingUrl()));
+    }
+    return message;
   }
 
   return [
