@@ -4,6 +4,7 @@ import type { NextRequest } from "next/server";
 type TelegramCallbackQuery = {
   id: string;
   data: string;
+  chatId: string | null;
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -12,8 +13,13 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 function getCallbackQuery(update: unknown): TelegramCallbackQuery | null {
   if (!isRecord(update) || !isRecord(update.callback_query)) return null;
-  const { id, data } = update.callback_query;
-  return typeof id === "string" && typeof data === "string" ? { id, data } : null;
+  const { id, data, message } = update.callback_query;
+  if (typeof id !== "string" || typeof data !== "string") return null;
+  const chat = isRecord(message) && isRecord(message.chat) ? message.chat : null;
+  const chatId = typeof chat?.id === "number" && Number.isSafeInteger(chat.id)
+    ? String(chat.id)
+    : null;
+  return { id, data, chatId };
 }
 
 function answerCallbackQuery(callbackQueryId: string, text: string) {
@@ -24,16 +30,68 @@ function answerCallbackQuery(callbackQueryId: string, text: string) {
   });
 }
 
-export async function POST(request: NextRequest) {
-  const secret = process.env.TELEGRAM_WEBHOOK_SECRET;
-  if (!secret) {
-    console.error("Telegram webhook rejected because TELEGRAM_WEBHOOK_SECRET is not configured");
-    return Response.json({ error: "Telegram webhook is not configured" }, { status: 503 });
-  }
-  if (request.headers.get("x-telegram-bot-api-secret-token") !== secret) {
-    return Response.json({ error: "Unauthorized" }, { status: 401 });
+async function sendWaterLogConfirmation(chatId: string | null, amountMl: number, totalMl: number) {
+  const token = process.env.TELEGRAM_API_TOKEN;
+  const apiCenter = process.env.API_CENTER;
+  if (!chatId || !token || !apiCenter) {
+    console.error("Water intake was logged, but its Telegram confirmation could not be sent because Telegram is not configured");
+    return false;
   }
 
+  let endpoint: URL;
+  try {
+    const baseUrl = new URL(apiCenter);
+    if (baseUrl.protocol !== "https:" || baseUrl.username || baseUrl.password) {
+      throw new Error("API_CENTER must be an HTTPS URL without embedded credentials");
+    }
+    endpoint = new URL("/telegram/send", baseUrl);
+  } catch (error) {
+    console.error("Water intake was logged, but API_CENTER is invalid", error);
+    return false;
+  }
+
+  try {
+    const response = await fetch(endpoint, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({
+        chatId,
+        text: [
+          "💧 <b>WATER LOGGED</b>",
+          "",
+          `🥤 <b>Just drank</b> · ${amountMl.toLocaleString("en-US")} ml`,
+          `📊 <b>Today's total</b> · ${totalMl.toLocaleString("en-US")} ml`,
+        ].join("\n"),
+        parse_mode: "HTML",
+      }),
+      signal: AbortSignal.timeout(10_000),
+    });
+    const responseBody = await response.text().catch(() => "");
+    let responseData: { ok?: boolean; success?: boolean; description?: string; message?: string } | null = null;
+    try {
+      responseData = responseBody ? JSON.parse(responseBody) : null;
+    } catch {
+      // The sending service may return a non-JSON error body.
+    }
+    if (!response.ok || responseData?.ok === false || responseData?.success === false) {
+      console.error("Unable to send water-log confirmation to Telegram", {
+        status: response.status,
+        responseBody: responseBody.slice(0, 1000) || undefined,
+        requestId: response.headers.get("cf-ray") ?? response.headers.get("x-request-id") ?? undefined,
+      });
+      return false;
+    }
+    return true;
+  } catch (error) {
+    console.error("Unable to send water-log confirmation to Telegram", error);
+    return false;
+  }
+}
+
+export async function POST(request: NextRequest) {
   try {
     const update: unknown = await request.json();
     const callbackQuery = getCallbackQuery(update);
@@ -49,9 +107,12 @@ export async function POST(request: NextRequest) {
     if (result.status === "already_logged") {
       return answerCallbackQuery(callbackQuery.id, "This drink was already logged.");
     }
+    const messageSent = await sendWaterLogConfirmation(callbackQuery.chatId, result.amountMl, result.totalMl);
     return answerCallbackQuery(
       callbackQuery.id,
-      `Logged ${result.amountMl.toLocaleString("en-US")} ml. Today's total: ${result.totalMl.toLocaleString("en-US")} ml.`,
+      messageSent
+        ? `Logged ${result.amountMl.toLocaleString("en-US")} ml.`
+        : "Water logged, but the Telegram confirmation could not be sent.",
     );
   } catch (error) {
     console.error("Unable to process Telegram water reminder button", error);

@@ -172,7 +172,7 @@ export default function DailyTrackingClient() {
         });
       });
     }
-  }, [amount, notification, settings.telegramEnabled]);
+  }, [amount, notification]);
 
   useEffect(() => {
     if (!settingsLoaded) return;
@@ -183,7 +183,7 @@ export default function DailyTrackingClient() {
         const localAmount = local.date === todayKey() ? local.amountMl : 0;
         const response = await fetch("/api/v1/water-log");
         if (!response.ok) throw new Error("Could not load today's water intake");
-        let result = await response.json();
+        const result = await response.json();
         let remoteAmount = Number(result.data?.totalMl ?? 0);
         if (localAmount > remoteAmount) {
           let pendingImport = localAmount - remoteAmount;
@@ -311,7 +311,7 @@ export default function DailyTrackingClient() {
         <div className="flex items-center justify-between gap-4"><div><Text strong>Scheduled movement reminders</Text><div><Text type="secondary">A prompt to stand, stretch, or walk</Text></div></div><Switch aria-label="Enable movement reminders" checked={wellnessSettings.movementRemindersEnabled} onChange={(movementRemindersEnabled) => updateWellnessSettings({ movementRemindersEnabled })} /></div>
         {wellnessSettings.movementRemindersEnabled && <>
           <label className="flex flex-col gap-1.5 text-sm font-medium text-slate-700"><span>Remind me every</span><Select<number> aria-label="Movement reminder interval" value={wellnessSettings.movementReminderIntervalMinutes} onChange={(movementReminderIntervalMinutes) => updateWellnessSettings({ movementReminderIntervalMinutes })} options={[1, 30, 45, 60, 90, 120, 180].map((minutes) => ({ value: minutes, label: minutes === 1 ? "1 minute (testing)" : `${minutes} minutes` }))} /></label>
-          <div className="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-gradient-to-br from-slate-50 via-white to-sky-50/70 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+          <div className="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-linear-to-br from-slate-50 via-white to-sky-50/70 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
             <div className="min-w-0">
               <Text strong className="block text-base">Movement prompts</Text>
               <Text type="secondary">Pick what you’d like to do during a break.</Text>
