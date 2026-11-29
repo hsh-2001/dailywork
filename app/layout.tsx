@@ -18,8 +18,36 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Daily Work",
-  description: "Organize work logs, projects, notes, and daily reports.",
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://dailywork-one.pages.dev"),
+  applicationName: "Daily Work",
+  title: {
+    default: "Daily Work — Work Hours and Wellness Tracker",
+    template: "%s | Daily Work",
+  },
+  description: "Track work hours and projects, review overtime estimates, and build daily water, eye-break, and movement reminders in one personal workspace.",
+  keywords: [
+    "work hours tracker",
+    "overtime tracker",
+    "project time tracking",
+    "daily wellness tracker",
+    "water reminders",
+    "eye break reminders",
+    "movement reminders",
+  ],
+  openGraph: {
+    type: "website",
+    siteName: "Daily Work",
+    title: "Daily Work — Work Hours and Wellness Tracker",
+    description: "Track work hours and projects, review overtime estimates, and build daily wellness reminders in one personal workspace.",
+    images: [{ url: "/daily-work-icon.png", width: 1254, height: 1254, alt: "Daily Work app icon" }],
+  },
+  twitter: {
+    card: "summary",
+    title: "Daily Work — Work Hours and Wellness Tracker",
+    description: "Work logs, overtime estimates, project tracking, and daily wellness reminders in one personal workspace.",
+    images: ["/daily-work-icon.png"],
+  },
+  robots: { index: false, follow: false },
 };
 
 export const viewport: Viewport = {

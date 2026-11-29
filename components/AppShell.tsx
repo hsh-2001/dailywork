@@ -28,7 +28,9 @@ const isRouteActive = (pathname: string, href: string) =>
 export default function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
+  const isLandingPage = pathname === "/";
   const isAuthRoute = pathname.startsWith("/auth/");
+  const isPublicRoute = isLandingPage || isAuthRoute;
   const authSession = useAuthSession();
   const [keyboardOpen, setKeyboardOpen] = useState(false);
   const activeQuickIndex = Math.max(
@@ -37,11 +39,11 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   );
 
   useEffect(() => {
-    if (!isAuthRoute && authSession.isSuccess && !authSession.data) {
+    if (!isPublicRoute && authSession.isSuccess && !authSession.data) {
       const next = `${pathname}${window.location.search}${window.location.hash}`;
       router.replace(`/auth/sign-in?next=${encodeURIComponent(next)}`);
     }
-  }, [authSession.data, authSession.isSuccess, isAuthRoute, pathname, router]);
+  }, [authSession.data, authSession.isSuccess, isPublicRoute, pathname, router]);
 
   useEffect(() => {
     const viewport = window.visualViewport;
@@ -120,7 +122,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
             </span>
           </Link>
 
-          <nav
+          {!isLandingPage && <nav
             aria-label="Main navigation"
             className="relative hidden grid-cols-5 items-center gap-0 rounded-full border border-slate-200/70 bg-slate-100/75 p-1 shadow-inner shadow-slate-900/[0.025] lg:grid"
           >
@@ -155,7 +157,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                 </Link>
               );
             })}
-          </nav>
+          </nav>}
           <AuthControls />
         </div>
         </header>
@@ -167,8 +169,8 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 
       <nav
         aria-label="Quick navigation"
-        aria-hidden={keyboardOpen || isAuthRoute}
-        className={`${keyboardOpen || isAuthRoute ? "hidden" : "fixed inset-x-0 bottom-0 z-20 px-3 pt-2 pb-[calc(env(safe-area-inset-bottom)+0.2rem)]"} lg:hidden`}
+        aria-hidden={keyboardOpen || isPublicRoute}
+        className={`${keyboardOpen || isPublicRoute ? "hidden" : "fixed inset-x-0 bottom-0 z-20 px-3 pt-2 pb-[calc(env(safe-area-inset-bottom)+0.2rem)]"} lg:hidden`}
       >
         <ul className="relative mx-auto grid max-w-xl grid-cols-5 rounded-full border border-slate-200/80 bg-white/90 p-1 shadow-[0_8px_24px_rgba(15,23,42,0.14)] backdrop-blur-2xl">
           <span
