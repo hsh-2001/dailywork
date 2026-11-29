@@ -3,6 +3,7 @@ import { waterReminderSettingsTable } from "../db/tables/water_reminder_settings
 import { and, eq, lte } from "drizzle-orm";
 
 type WaterReminderMessageSettings = {
+  telegramChatId: string | null;
   intervalMinutes: number;
   goalMl: number;
   servingMl: number;
@@ -29,6 +30,16 @@ function formatWaterReminder(settings: WaterReminderMessageSettings) {
     console.error("Invalid DAILY_TRACKING_URL; using the default Daily Tracking page", error);
     trackingUrl = "https://dailywork-one.pages.dev/daily-tracking/";
   }
+
+  const messageTemplate = settings.reminderMessage;
+  if (/\{(?:servingMl|goalMl|interval|trackingUrl)\}/.test(messageTemplate)) {
+    return escapeHtml(messageTemplate)
+      .replaceAll("{servingMl}", formatMl(settings.servingMl))
+      .replaceAll("{goalMl}", formatMl(settings.goalMl))
+      .replaceAll("{interval}", formatReminderInterval(settings.intervalMinutes))
+      .replaceAll("{trackingUrl}", escapeHtml(trackingUrl));
+  }
+
   return [
     "💧 <b>HYDRATION BREAK</b>",
     "",
@@ -42,7 +53,7 @@ function formatWaterReminder(settings: WaterReminderMessageSettings) {
 }
 
 async function sendTelegramReminder(settings: WaterReminderMessageSettings) {
-  const chatId = process.env.TELEGRAM_CHAT_ID;
+  const chatId = settings.telegramChatId || process.env.TELEGRAM_CHAT_ID;
   const token = process.env.TELEGRAM_API_TOKEN;
   const apiCenter = process.env.API_CENTER;
   if (!chatId || !token || !apiCenter) {
@@ -76,10 +87,19 @@ async function sendTelegramReminder(settings: WaterReminderMessageSettings) {
       }),
       signal: AbortSignal.timeout(10_000),
     });
-    if (!response.ok) {
+    const responseBody = await response.text().catch(() => "");
+    let responseData: { ok?: boolean; success?: boolean; description?: string; message?: string } | null = null;
+    try {
+      responseData = responseBody ? JSON.parse(responseBody) : null;
+    } catch {
+      // The sender may return a non-JSON error body.
+    }
+    if (!response.ok || responseData?.ok === false || responseData?.success === false) {
       console.error("Unable to send water reminder to Telegram", {
         status: response.status,
         statusText: response.statusText,
+        error: responseData?.description ?? responseData?.message ?? undefined,
+        responseBody: responseBody.slice(0, 1000) || undefined,
         requestId: response.headers.get("cf-ray") ?? response.headers.get("x-request-id") ?? undefined,
       });
       return false;
@@ -93,7 +113,7 @@ async function sendTelegramReminder(settings: WaterReminderMessageSettings) {
 
 export async function runDueWaterReminders(now = new Date()) {
   const isTelegramConfigured = Boolean(
-    process.env.TELEGRAM_CHAT_ID && process.env.TELEGRAM_API_TOKEN && process.env.API_CENTER,
+    process.env.TELEGRAM_API_TOKEN && process.env.API_CENTER,
   );
   if (!isTelegramConfigured) {
     console.error("Skipping scheduled water reminders because Telegram is not configured");
@@ -103,6 +123,7 @@ export async function runDueWaterReminders(now = new Date()) {
   const dueSettings = await db
     .select({
       userId: waterReminderSettingsTable.userId,
+      telegramChatId: waterReminderSettingsTable.telegramChatId,
       intervalMinutes: waterReminderSettingsTable.intervalMinutes,
       goalMl: waterReminderSettingsTable.goalMl,
       servingMl: waterReminderSettingsTable.servingMl,

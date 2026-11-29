@@ -150,7 +150,7 @@ export async function POST(req: NextRequest) {
       })
       .returning();
 
-    notifyRecordChange(result[0], "created");
+    notifyRecordChange(result[0], "created", user.id);
 
     return ApiResponse.success(result[0], "Record created successfully");
   } catch (error) {

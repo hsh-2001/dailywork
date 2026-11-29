@@ -13,7 +13,6 @@ import {
   LayoutDashboard,
   Settings,
 } from "lucide-react";
-import WaterReminderRuntime from "@/components/WaterReminderRuntime";
 
 const navigation = [
   { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
@@ -197,7 +196,6 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           })}
         </ul>
       </nav>
-      {!isAuthRoute && <WaterReminderRuntime />}
     </div>
   );
 }

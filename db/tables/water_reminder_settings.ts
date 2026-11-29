@@ -9,6 +9,7 @@ export const waterReminderSettingsTable = pgTable(
       .references(() => usersTable.userId, { onDelete: "cascade" }),
     enabled: boolean("enabled").notNull().default(false),
     telegramEnabled: boolean("telegram_enabled").notNull().default(false),
+    telegramChatId: varchar("telegram_chat_id", { length: 255 }),
     intervalMinutes: integer("interval_minutes").notNull().default(60),
     goalMl: integer("goal_ml").notNull().default(2000),
     servingMl: integer("serving_ml").notNull().default(250),
