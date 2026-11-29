@@ -123,7 +123,7 @@ function SettingsForm({ settings }: { settings: BonusCalculationSettings }) {
           onChange={setNormalHolidayMultiplier}
         />
         <MultiplierField
-          label="Weekend multiplier"
+          label="Weekend"
           value={weekendMultiplier}
           onChange={setWeekendMultiplier}
         />

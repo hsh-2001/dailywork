@@ -803,7 +803,7 @@ export default function BonusClient() {
               <Field label="Weekend (Sat–Sun)">
                 <Space.Compact block>
                   <InputNumber
-                    aria-label="Weekend multiplier"
+                    aria-label="Weekend"
                     min={0}
                     max={10}
                     step={0.25}
