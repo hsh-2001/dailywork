@@ -3,7 +3,7 @@ import { waterReminderSettingsTable } from "../db/tables/water_reminder_settings
 import { healthReminderSettingsTable } from "../db/tables/health_reminder_settings";
 import { customSchedulesTable } from "../db/tables/custom_schedules";
 import { waterReminderActionsTable } from "../db/tables/water_intake";
-import { and, eq, isNull, lt, lte, or } from "drizzle-orm";
+import { and, eq, isNull, lt, lte } from "drizzle-orm";
 import { APP_TZ } from "@/utils/datetime";
 import { getRandomMovementReminder } from "@/utils/movement-reminder-messages";
 
@@ -19,7 +19,10 @@ type TelegramReplyMarkup = {
 };
 
 const escapeTelegramHtml = (value: string) =>
-  value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+  value
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;");
 
 type QuietHours = { enabled: boolean; start: string; end: string };
 
@@ -31,15 +34,18 @@ function isQuietTime(now: Date, quietHours: QuietHours, timeZone = APP_TZ) {
     minute: "2-digit",
     hourCycle: "h23",
   }).formatToParts(now);
-  const localMinutes = Number(parts.find((part) => part.type === "hour")?.value ?? 0) * 60
-    + Number(parts.find((part) => part.type === "minute")?.value ?? 0);
+  const localMinutes =
+    Number(parts.find((part) => part.type === "hour")?.value ?? 0) * 60 +
+    Number(parts.find((part) => part.type === "minute")?.value ?? 0);
   const toMinutes = (value: string) => {
     const [hour, minute] = value.split(":").map(Number);
     return hour * 60 + minute;
   };
   const start = toMinutes(quietHours.start);
   const end = toMinutes(quietHours.end);
-  return start < end ? localMinutes >= start && localMinutes < end : localMinutes >= start || localMinutes < end;
+  return start < end
+    ? localMinutes >= start && localMinutes < end
+    : localMinutes >= start || localMinutes < end;
 }
 
 function formatReminderInterval(minutes: number) {
@@ -49,15 +55,26 @@ function formatReminderInterval(minutes: number) {
 }
 
 function getDailyTrackingUrl() {
-  let trackingUrl = process.env.DAILY_TRACKING_URL || "https://dailywork-one.pages.dev/daily-tracking/";
+  let trackingUrl =
+    process.env.DAILY_TRACKING_URL ||
+    "https://dailywork-one.pages.dev/daily-tracking/";
   try {
     const parsedUrl = new URL(trackingUrl);
-    if (parsedUrl.protocol !== "https:" || parsedUrl.username || parsedUrl.password) {
-      throw new Error("DAILY_TRACKING_URL must be an HTTPS URL without embedded credentials");
+    if (
+      parsedUrl.protocol !== "https:" ||
+      parsedUrl.username ||
+      parsedUrl.password
+    ) {
+      throw new Error(
+        "DAILY_TRACKING_URL must be an HTTPS URL without embedded credentials",
+      );
     }
     trackingUrl = parsedUrl.toString();
   } catch (error) {
-    console.error("Invalid DAILY_TRACKING_URL; using the default Daily Tracking page", error);
+    console.error(
+      "Invalid DAILY_TRACKING_URL; using the default Daily Tracking page",
+      error,
+    );
     trackingUrl = "https://dailywork-one.pages.dev/daily-tracking/";
   }
   return trackingUrl;
@@ -65,17 +82,18 @@ function getDailyTrackingUrl() {
 
 function formatWaterReminder(settings: WaterReminderMessageSettings) {
   const formatMl = (amount: number) => amount.toLocaleString("en-US");
+  const trackingUrl = getDailyTrackingUrl();
 
   const messageTemplate = settings.reminderMessage;
   if (/\{(?:servingMl|goalMl|interval|trackingUrl)\}/.test(messageTemplate)) {
-    let message = escapeTelegramHtml(messageTemplate)
+    return escapeTelegramHtml(messageTemplate)
       .replaceAll("{servingMl}", formatMl(settings.servingMl))
       .replaceAll("{goalMl}", formatMl(settings.goalMl))
-      .replaceAll("{interval}", formatReminderInterval(settings.intervalMinutes));
-    if (messageTemplate.includes("{trackingUrl}")) {
-      message = message.replaceAll("{trackingUrl}", escapeTelegramHtml(getDailyTrackingUrl()));
-    }
-    return message;
+      .replaceAll(
+        "{interval}",
+        formatReminderInterval(settings.intervalMinutes),
+      )
+      .replaceAll("{trackingUrl}", escapeTelegramHtml(trackingUrl));
   }
 
   return [
@@ -90,7 +108,10 @@ function formatWaterReminder(settings: WaterReminderMessageSettings) {
   ].join("\n");
 }
 
-async function buildWaterLogButton(userId: string, settings: WaterReminderMessageSettings) {
+async function buildWaterLogButton(
+  userId: string,
+  settings: WaterReminderMessageSettings,
+) {
   const actionId = crypto.randomUUID();
   await db.insert(waterReminderActionsTable).values({
     id: actionId,
@@ -101,10 +122,14 @@ async function buildWaterLogButton(userId: string, settings: WaterReminderMessag
   return {
     actionId,
     markup: {
-      inline_keyboard: [[{
-        text: `✅ I drank ${settings.servingMl.toLocaleString("en-US")} ml`,
-        callback_data: `water:ask:${actionId}`,
-      }]],
+      inline_keyboard: [
+        [
+          {
+            text: `✅ I drank ${settings.servingMl.toLocaleString("en-US")} ml`,
+            callback_data: `water:ask:${actionId}`,
+          },
+        ],
+      ],
     } satisfies TelegramReplyMarkup,
   };
 }
@@ -127,11 +152,16 @@ async function sendTelegramMessage(
   try {
     const baseUrl = new URL(apiCenter);
     if (baseUrl.protocol !== "https:" || baseUrl.username || baseUrl.password) {
-      throw new Error("API_CENTER must be an HTTPS URL without embedded credentials");
+      throw new Error(
+        "API_CENTER must be an HTTPS URL without embedded credentials",
+      );
     }
     endpoint = new URL("/telegram/send", baseUrl);
   } catch (error) {
-    console.error(`Unable to send ${reminderType}: API_CENTER is invalid`, error);
+    console.error(
+      `Unable to send ${reminderType}: API_CENTER is invalid`,
+      error,
+    );
     return false;
   }
 
@@ -151,19 +181,31 @@ async function sendTelegramMessage(
       signal: AbortSignal.timeout(10_000),
     });
     const responseBody = await response.text().catch(() => "");
-    let responseData: { ok?: boolean; success?: boolean; description?: string; message?: string } | null = null;
+    let responseData: {
+      ok?: boolean;
+      success?: boolean;
+      description?: string;
+      message?: string;
+    } | null = null;
     try {
       responseData = responseBody ? JSON.parse(responseBody) : null;
     } catch {
       // The sender may return a non-JSON error body.
     }
-    if (!response.ok || responseData?.ok === false || responseData?.success === false) {
+    if (
+      !response.ok ||
+      responseData?.ok === false ||
+      responseData?.success === false
+    ) {
       console.error(`Unable to send ${reminderType} to Telegram`, {
         status: response.status,
         statusText: response.statusText,
         error: responseData?.description ?? responseData?.message ?? undefined,
         responseBody: responseBody.slice(0, 1000) || undefined,
-        requestId: response.headers.get("cf-ray") ?? response.headers.get("x-request-id") ?? undefined,
+        requestId:
+          response.headers.get("cf-ray") ??
+          response.headers.get("x-request-id") ??
+          undefined,
       });
       return false;
     }
@@ -179,12 +221,16 @@ export async function runDueWaterReminders(now = new Date()) {
     process.env.TELEGRAM_API_TOKEN && process.env.API_CENTER,
   );
   if (!isTelegramConfigured) {
-    console.error("Skipping scheduled Telegram reminders because Telegram is not configured");
+    console.error(
+      "Skipping scheduled Telegram reminders because Telegram is not configured",
+    );
     return;
   }
 
   try {
-    await db.delete(waterReminderActionsTable).where(lt(waterReminderActionsTable.expiresAt, now));
+    await db
+      .delete(waterReminderActionsTable)
+      .where(lt(waterReminderActionsTable.expiresAt, now));
   } catch (error) {
     // Reminder delivery should continue if callback-action cleanup is temporarily unavailable.
     console.error("Unable to clean up expired water reminder actions", error);
@@ -204,80 +250,76 @@ export async function runDueWaterReminders(now = new Date()) {
       nextReminderAt: waterReminderSettingsTable.nextReminderAt,
     })
     .from(waterReminderSettingsTable)
-    .where(and(
-      eq(waterReminderSettingsTable.enabled, true),
-      eq(waterReminderSettingsTable.telegramEnabled, true),
-      or(
+    .where(
+      and(
+        eq(waterReminderSettingsTable.enabled, true),
+        eq(waterReminderSettingsTable.telegramEnabled, true),
         lte(waterReminderSettingsTable.nextReminderAt, now),
-        isNull(waterReminderSettingsTable.nextReminderAt),
       ),
-    ))
+    )
     .limit(100);
 
   for (const settings of dueSettings) {
-    if (!settings.nextReminderAt) {
-      // Recover enabled schedules created before nextReminderAt was initialized.
-      const nextReminderAt = new Date(now.getTime() + settings.intervalMinutes * 60_000);
-      const [initialized] = await db
-        .update(waterReminderSettingsTable)
-        .set({ nextReminderAt, updatedAt: now })
-        .where(and(
-          eq(waterReminderSettingsTable.userId, settings.userId),
-          eq(waterReminderSettingsTable.enabled, true),
-          eq(waterReminderSettingsTable.telegramEnabled, true),
-          isNull(waterReminderSettingsTable.nextReminderAt),
-        ))
-        .returning({ userId: waterReminderSettingsTable.userId });
-      if (initialized) {
-        console.info("Initialized a missing water reminder schedule", { nextReminderAt });
-      }
+    if (!settings.nextReminderAt) continue;
+    if (
+      isQuietTime(now, {
+        enabled: settings.quietHoursEnabled,
+        start: settings.quietHoursStart,
+        end: settings.quietHoursEnd,
+      })
+    )
       continue;
-    }
-    if (isQuietTime(now, { enabled: settings.quietHoursEnabled, start: settings.quietHoursStart, end: settings.quietHoursEnd })) continue;
 
     // Claim this occurrence before sending so overlapping invocations do not duplicate it.
-    const claimedNextReminderAt = new Date(now.getTime() + settings.intervalMinutes * 60_000);
+    const claimedNextReminderAt = new Date(
+      now.getTime() + settings.intervalMinutes * 60_000,
+    );
     const [claimed] = await db
       .update(waterReminderSettingsTable)
       .set({
         nextReminderAt: claimedNextReminderAt,
         updatedAt: now,
       })
-      .where(and(
-        eq(waterReminderSettingsTable.userId, settings.userId),
-        eq(waterReminderSettingsTable.nextReminderAt, settings.nextReminderAt),
-        lte(waterReminderSettingsTable.nextReminderAt, now),
-      ))
+      .where(
+        and(
+          eq(waterReminderSettingsTable.userId, settings.userId),
+          eq(
+            waterReminderSettingsTable.nextReminderAt,
+            settings.nextReminderAt,
+          ),
+          lte(waterReminderSettingsTable.nextReminderAt, now),
+        ),
+      )
       .returning({ userId: waterReminderSettingsTable.userId });
 
     if (!claimed) continue;
-    let waterAction: Awaited<ReturnType<typeof buildWaterLogButton>> | null = null;
-    try {
-      waterAction = await buildWaterLogButton(settings.userId, settings);
-    } catch (error) {
-      // A missing or temporarily unavailable action table must not block the reminder itself.
-      console.error("Unable to create water reminder action; sending reminder without its drink button", error);
-    }
+    const waterAction = await buildWaterLogButton(settings.userId, settings);
     const sent = await sendTelegramMessage(
       settings.telegramChatId,
       formatWaterReminder(settings),
       "Water reminder",
-      waterAction?.markup,
+      waterAction.markup,
     );
     if (!sent) {
-      if (waterAction) {
-        await db.delete(waterReminderActionsTable).where(eq(waterReminderActionsTable.id, waterAction.actionId)).catch((error) => {
+      await db
+        .delete(waterReminderActionsTable)
+        .where(eq(waterReminderActionsTable.id, waterAction.actionId))
+        .catch((error) => {
           console.error("Unable to delete unsent water reminder action", error);
         });
-      }
       // Keep failed deliveries due so the next cron invocation can retry them.
       await db
         .update(waterReminderSettingsTable)
         .set({ nextReminderAt: settings.nextReminderAt, updatedAt: now })
-        .where(and(
-          eq(waterReminderSettingsTable.userId, settings.userId),
-          eq(waterReminderSettingsTable.nextReminderAt, claimedNextReminderAt),
-        ));
+        .where(
+          and(
+            eq(waterReminderSettingsTable.userId, settings.userId),
+            eq(
+              waterReminderSettingsTable.nextReminderAt,
+              claimedNextReminderAt,
+            ),
+          ),
+        );
     }
   }
 
@@ -297,38 +339,66 @@ export async function runDueWaterReminders(now = new Date()) {
       waterReminderSettingsTable,
       eq(healthReminderSettingsTable.userId, waterReminderSettingsTable.userId),
     )
-    .where(and(
-      eq(waterReminderSettingsTable.telegramEnabled, true),
-      eq(healthReminderSettingsTable.eyeRemindersEnabled, true),
-      lte(healthReminderSettingsTable.nextEyeReminderAt, now),
-    ))
+    .where(
+      and(
+        eq(waterReminderSettingsTable.telegramEnabled, true),
+        eq(healthReminderSettingsTable.eyeRemindersEnabled, true),
+        lte(healthReminderSettingsTable.nextEyeReminderAt, now),
+      ),
+    )
     .limit(100);
 
   for (const settings of dueEyeReminders) {
     if (!settings.nextReminderAt) continue;
-    if (isQuietTime(now, { enabled: settings.quietHoursEnabled, start: settings.quietHoursStart, end: settings.quietHoursEnd })) continue;
-    const claimedNextReminderAt = new Date(now.getTime() + settings.intervalMinutes * 60_000);
+    if (
+      isQuietTime(now, {
+        enabled: settings.quietHoursEnabled,
+        start: settings.quietHoursStart,
+        end: settings.quietHoursEnd,
+      })
+    )
+      continue;
+    const claimedNextReminderAt = new Date(
+      now.getTime() + settings.intervalMinutes * 60_000,
+    );
     const [claimed] = await db
       .update(healthReminderSettingsTable)
       .set({ nextEyeReminderAt: claimedNextReminderAt, updatedAt: now })
-      .where(and(
-        eq(healthReminderSettingsTable.userId, settings.userId),
-        eq(healthReminderSettingsTable.nextEyeReminderAt, settings.nextReminderAt),
-        lte(healthReminderSettingsTable.nextEyeReminderAt, now),
-      ))
+      .where(
+        and(
+          eq(healthReminderSettingsTable.userId, settings.userId),
+          eq(
+            healthReminderSettingsTable.nextEyeReminderAt,
+            settings.nextReminderAt,
+          ),
+          lte(healthReminderSettingsTable.nextEyeReminderAt, now),
+        ),
+      )
       .returning({ userId: healthReminderSettingsTable.userId });
     if (!claimed) continue;
 
-    const text = escapeTelegramHtml(settings.reminderMessage || "👁️ EYE RESET\n\n🎯 Look about 20 feet away.\n⏱️ Let your eyes rest for 20 seconds.\n\n💬 Look at something about 20 feet away for 20 seconds.\n\n⏱️ 20-20-20 · Daily Wellbeing");
-    const sent = await sendTelegramMessage(settings.telegramChatId, text, "Eye break reminder");
+    const text = escapeTelegramHtml(
+      settings.reminderMessage ||
+        "👁️ EYE RESET\n\n🎯 Look about 20 feet away.\n⏱️ Let your eyes rest for 20 seconds.\n\n💬 Look at something about 20 feet away for 20 seconds.\n\n⏱️ 20-20-20 · Daily Wellbeing",
+    );
+    const sent = await sendTelegramMessage(
+      settings.telegramChatId,
+      text,
+      "Eye break reminder",
+    );
     if (!sent) {
       await db
         .update(healthReminderSettingsTable)
         .set({ nextEyeReminderAt: settings.nextReminderAt, updatedAt: now })
-        .where(and(
-          eq(healthReminderSettingsTable.userId, settings.userId),
-          eq(healthReminderSettingsTable.nextEyeReminderAt, claimedNextReminderAt),
-        ));
+        .where(
+          and(
+            eq(healthReminderSettingsTable.userId, settings.userId),
+            eq(
+              healthReminderSettingsTable.nextEyeReminderAt,
+              claimedNextReminderAt,
+            ),
+          ),
+        );
     }
   }
 
@@ -339,7 +409,8 @@ export async function runDueWaterReminders(now = new Date()) {
       quietHoursEnabled: waterReminderSettingsTable.quietHoursEnabled,
       quietHoursStart: waterReminderSettingsTable.quietHoursStart,
       quietHoursEnd: waterReminderSettingsTable.quietHoursEnd,
-      intervalMinutes: healthReminderSettingsTable.movementReminderIntervalMinutes,
+      intervalMinutes:
+        healthReminderSettingsTable.movementReminderIntervalMinutes,
       reminderMessage: healthReminderSettingsTable.movementReminderMessage,
       actionMessages: healthReminderSettingsTable.movementReminderActions,
       nextReminderAt: healthReminderSettingsTable.nextMovementReminderAt,
@@ -349,39 +420,70 @@ export async function runDueWaterReminders(now = new Date()) {
       waterReminderSettingsTable,
       eq(healthReminderSettingsTable.userId, waterReminderSettingsTable.userId),
     )
-    .where(and(
-      eq(waterReminderSettingsTable.telegramEnabled, true),
-      eq(healthReminderSettingsTable.movementRemindersEnabled, true),
-      lte(healthReminderSettingsTable.nextMovementReminderAt, now),
-    ))
+    .where(
+      and(
+        eq(waterReminderSettingsTable.telegramEnabled, true),
+        eq(healthReminderSettingsTable.movementRemindersEnabled, true),
+        lte(healthReminderSettingsTable.nextMovementReminderAt, now),
+      ),
+    )
     .limit(100);
 
   for (const settings of dueMovementReminders) {
     if (!settings.nextReminderAt) continue;
-    if (isQuietTime(now, { enabled: settings.quietHoursEnabled, start: settings.quietHoursStart, end: settings.quietHoursEnd })) continue;
-    const claimedNextReminderAt = new Date(now.getTime() + settings.intervalMinutes * 60_000);
+    if (
+      isQuietTime(now, {
+        enabled: settings.quietHoursEnabled,
+        start: settings.quietHoursStart,
+        end: settings.quietHoursEnd,
+      })
+    )
+      continue;
+    const claimedNextReminderAt = new Date(
+      now.getTime() + settings.intervalMinutes * 60_000,
+    );
     const [claimed] = await db
       .update(healthReminderSettingsTable)
       .set({ nextMovementReminderAt: claimedNextReminderAt, updatedAt: now })
-      .where(and(
-        eq(healthReminderSettingsTable.userId, settings.userId),
-        eq(healthReminderSettingsTable.nextMovementReminderAt, settings.nextReminderAt),
-        lte(healthReminderSettingsTable.nextMovementReminderAt, now),
-      ))
+      .where(
+        and(
+          eq(healthReminderSettingsTable.userId, settings.userId),
+          eq(
+            healthReminderSettingsTable.nextMovementReminderAt,
+            settings.nextReminderAt,
+          ),
+          lte(healthReminderSettingsTable.nextMovementReminderAt, now),
+        ),
+      )
       .returning({ userId: healthReminderSettingsTable.userId });
     if (!claimed) continue;
 
-    const movementMessage = getRandomMovementReminder(settings.reminderMessage, settings.actionMessages);
+    const movementMessage = getRandomMovementReminder(
+      settings.reminderMessage,
+      settings.actionMessages,
+    );
     const text = escapeTelegramHtml(movementMessage);
-    const sent = await sendTelegramMessage(settings.telegramChatId, text, "Movement reminder");
+    const sent = await sendTelegramMessage(
+      settings.telegramChatId,
+      text,
+      "Movement reminder",
+    );
     if (!sent) {
       await db
         .update(healthReminderSettingsTable)
-        .set({ nextMovementReminderAt: settings.nextReminderAt, updatedAt: now })
-        .where(and(
-          eq(healthReminderSettingsTable.userId, settings.userId),
-          eq(healthReminderSettingsTable.nextMovementReminderAt, claimedNextReminderAt),
-        ));
+        .set({
+          nextMovementReminderAt: settings.nextReminderAt,
+          updatedAt: now,
+        })
+        .where(
+          and(
+            eq(healthReminderSettingsTable.userId, settings.userId),
+            eq(
+              healthReminderSettingsTable.nextMovementReminderAt,
+              claimedNextReminderAt,
+            ),
+          ),
+        );
     }
   }
 
@@ -408,11 +510,13 @@ export async function runDueWaterReminders(now = new Date()) {
       waterReminderSettingsTable,
       eq(customSchedulesTable.userId, waterReminderSettingsTable.userId),
     )
-    .where(and(
-      eq(customSchedulesTable.enabled, true),
-      eq(customSchedulesTable.notificationEnabled, true),
-      eq(waterReminderSettingsTable.telegramEnabled, true),
-    ))
+    .where(
+      and(
+        eq(customSchedulesTable.enabled, true),
+        eq(customSchedulesTable.notificationEnabled, true),
+        eq(waterReminderSettingsTable.telegramEnabled, true),
+      ),
+    )
     .limit(500);
 
   const weekdayNumber: Record<string, number> = {
@@ -451,7 +555,8 @@ export async function runDueWaterReminders(now = new Date()) {
         hourCycle: "h23",
       }).formatToParts(now);
     }
-    const part = (type: Intl.DateTimeFormatPartTypes) => localParts.find((value) => value.type === type)?.value ?? "";
+    const part = (type: Intl.DateTimeFormatPartTypes) =>
+      localParts.find((value) => value.type === type)?.value ?? "";
     const localDate = `${part("year")}-${part("month")}-${part("day")}`;
     const localTime = `${part("hour")}:${part("minute")}`;
     const localWeekday = weekdayNumber[part("weekday")];
@@ -464,10 +569,15 @@ export async function runDueWaterReminders(now = new Date()) {
       schedule.lastTriggeredOn === localDate ||
       isQuietTime(
         now,
-        { enabled: schedule.quietHoursEnabled, start: schedule.quietHoursStart, end: schedule.quietHoursEnd },
+        {
+          enabled: schedule.quietHoursEnabled,
+          start: schedule.quietHoursStart,
+          end: schedule.quietHoursEnd,
+        },
         schedule.timeZone || APP_TZ,
       )
-    ) continue;
+    )
+      continue;
 
     const claimConditions = [
       eq(customSchedulesTable.id, schedule.id),
@@ -486,28 +596,38 @@ export async function runDueWaterReminders(now = new Date()) {
 
     const message = [
       `${schedule.icon || "🔔"} <b>${escapeTelegramHtml(schedule.title)}</b>`,
-      ...(schedule.description ? ["", escapeTelegramHtml(schedule.description)] : []),
+      ...(schedule.description
+        ? ["", escapeTelegramHtml(schedule.description)]
+        : []),
       "",
       "<i>Daily reminder · Daily Work</i>",
     ].join("\n");
-    const sent = await sendTelegramMessage(schedule.telegramChatId, message, "Custom schedule reminder");
+    const sent = await sendTelegramMessage(
+      schedule.telegramChatId,
+      message,
+      "Custom schedule reminder",
+    );
     if (sent && schedule.scheduleDate) {
       await db
         .update(customSchedulesTable)
         .set({ enabled: false, updatedAt: now })
-        .where(and(
-          eq(customSchedulesTable.id, schedule.id),
-          eq(customSchedulesTable.scheduleDate, schedule.scheduleDate),
-          eq(customSchedulesTable.lastTriggeredOn, localDate),
-        ));
+        .where(
+          and(
+            eq(customSchedulesTable.id, schedule.id),
+            eq(customSchedulesTable.scheduleDate, schedule.scheduleDate),
+            eq(customSchedulesTable.lastTriggeredOn, localDate),
+          ),
+        );
     } else if (!sent) {
       await db
         .update(customSchedulesTable)
         .set({ lastTriggeredOn: schedule.lastTriggeredOn, updatedAt: now })
-        .where(and(
-          eq(customSchedulesTable.id, schedule.id),
-          eq(customSchedulesTable.lastTriggeredOn, localDate),
-        ));
+        .where(
+          and(
+            eq(customSchedulesTable.id, schedule.id),
+            eq(customSchedulesTable.lastTriggeredOn, localDate),
+          ),
+        );
     }
   }
 }
