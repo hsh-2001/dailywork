@@ -2,8 +2,33 @@ import db from "@/db/db";
 import { waterReminderSettingsTable } from "@/db/tables/water_reminder_settings";
 import { getCurrentAuthUser } from "@/lib/auth/current-user";
 import { ApiResponse } from "@/shares/types/apiResponse";
-import { eq } from "drizzle-orm";
+import { waterIntakeLogsTable } from "@/db/tables/water_intake";
+import { and, eq, sum } from "drizzle-orm";
 import type { NextRequest } from "next/server";
+import { APP_TZ } from "@/utils/datetime";
+
+function todayInAppTimeZone() {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: APP_TZ, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+}
+
+async function getTotal(userId: string, loggedOn: string) {
+  const [result] = await db.select({ total: sum(waterIntakeLogsTable.amountMl) })
+    .from(waterIntakeLogsTable)
+    .where(and(eq(waterIntakeLogsTable.userId, userId), eq(waterIntakeLogsTable.loggedOn, loggedOn)));
+  return Math.max(0, Number(result?.total ?? 0));
+}
+
+export async function GET() {
+  try {
+    const user = await getCurrentAuthUser();
+    if (!user) return ApiResponse.failed("Authentication required", "UNAUTHORIZED", 401);
+    const totalMl = await getTotal(user.id, todayInAppTimeZone());
+    return ApiResponse.success({ totalMl });
+  } catch (error) {
+    console.error("Unable to load water intake", error);
+    return ApiResponse.failed("Unable to load water intake", "DB_ERROR", 500);
+  }
+}
 
 export async function POST(request: NextRequest) {
   try {
@@ -15,13 +40,25 @@ export async function POST(request: NextRequest) {
       return ApiResponse.failed("A water log entry is required", "INVALID_INPUT", 400);
     }
     const values = body as Record<string, unknown>;
-    const { amountMl, totalMl } = values;
-    if (
-      typeof amountMl !== "number" || !Number.isInteger(amountMl) || amountMl < 1 || amountMl > 1000 ||
-      typeof totalMl !== "number" || !Number.isInteger(totalMl) || totalMl < amountMl || totalMl > 100_000
-    ) {
+    const { amountMl } = values;
+    const silent = values.silent === true;
+    if (typeof amountMl !== "number" || !Number.isInteger(amountMl) || amountMl === 0 || Math.abs(amountMl) > 1000) {
       return ApiResponse.failed("Water amounts are invalid", "INVALID_INPUT", 400);
     }
+
+    const loggedOn = todayInAppTimeZone();
+    const currentTotal = await getTotal(user.id, loggedOn);
+    const adjustedAmount = amountMl < 0 ? Math.max(amountMl, -currentTotal) : amountMl;
+    if (adjustedAmount === 0) return ApiResponse.success({ sent: false, totalMl: currentTotal });
+
+    await db.insert(waterIntakeLogsTable).values({
+      userId: user.id,
+      amountMl: adjustedAmount,
+      loggedOn,
+      source: "manual",
+    });
+    const totalMl = await getTotal(user.id, loggedOn);
+    if (adjustedAmount < 1) return ApiResponse.success({ sent: false, totalMl });
 
     const [settings] = await db
       .select({
@@ -32,8 +69,8 @@ export async function POST(request: NextRequest) {
       .from(waterReminderSettingsTable)
       .where(eq(waterReminderSettingsTable.userId, user.id))
       .limit(1);
-    if (!settings?.telegramEnabled) {
-      return ApiResponse.success({ sent: false }, "Telegram water messages are disabled.");
+    if (!settings?.telegramEnabled || silent) {
+      return ApiResponse.success({ sent: false, totalMl }, "Telegram water messages are disabled.");
     }
 
     const chatId = settings.telegramChatId || process.env.TELEGRAM_CHAT_ID;

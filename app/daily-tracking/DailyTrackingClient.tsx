@@ -12,7 +12,6 @@ const WATER_PROGRESS_KEY = "daily-work-water-progress";
 const WELLNESS_PROGRESS_KEY = "daily-work-wellness-progress";
 const WELLNESS_SETTINGS_KEY = "daily-work-wellness-settings";
 const TRACKING_TAB_KEY = "daily-work-tracking-tab";
-const WATER_REMINDER_CLAIMS_KEY = "daily-work-water-reminder-claims";
 
 type Settings = { enabled: boolean; intervalMinutes: number; goalMl: number; servingMl: number; telegramEnabled: boolean; telegramChatId: string; reminderMessage: string };
 type Progress = { date: string; amountMl: number };
@@ -64,7 +63,6 @@ export default function DailyTrackingClient() {
   const [settingsLoaded, setSettingsLoaded] = useState(false);
   const [editingMovementActionIndex, setEditingMovementActionIndex] = useState<number | null>(null);
   const settingsEditedDuringLoad = useRef(false);
-  const handledWaterReminderLink = useRef(false);
 
   const persistSettings = (waterSettings: Settings, healthSettings: WellnessSettings) => {
     setSettingsSaveState("saving");
@@ -156,7 +154,7 @@ export default function DailyTrackingClient() {
     const nextAmount = Math.max(0, amount + delta);
     setAmount(nextAmount);
     localStorage.setItem(WATER_PROGRESS_KEY, JSON.stringify({ date: todayKey(), amountMl: nextAmount }));
-    if (delta > 0 && settings.telegramEnabled) {
+    if (delta !== 0) {
       void fetch("/api/v1/water-log", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -177,37 +175,42 @@ export default function DailyTrackingClient() {
   }, [amount, notification, settings.telegramEnabled]);
 
   useEffect(() => {
-    if (!settingsLoaded || handledWaterReminderLink.current) return;
-    const url = new URL(window.location.href);
-    const amountText = url.searchParams.get("logWater");
-    const reminderId = url.searchParams.get("waterReminderId");
-    if (!amountText && !reminderId) return;
-
-    url.searchParams.delete("logWater");
-    url.searchParams.delete("waterReminderId");
-    window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
-    handledWaterReminderLink.current = true;
-
-    const amountToLog = Number(amountText);
-    if (
-      !Number.isInteger(amountToLog) || amountToLog < 1 || amountToLog > 1000 ||
-      !reminderId || !/^[0-9a-f-]{36}$/i.test(reminderId)
-    ) return;
-
-    const priorClaims = readJson<unknown>(WATER_REMINDER_CLAIMS_KEY, []);
-    const claims = Array.isArray(priorClaims) ? priorClaims.filter((value): value is string => typeof value === "string") : [];
-    if (claims.includes(reminderId)) return;
-
-    localStorage.setItem(WATER_REMINDER_CLAIMS_KEY, JSON.stringify([...claims.slice(-199), reminderId]));
-    void Promise.resolve().then(() => {
-      addWater(amountToLog);
-      notification.success({
-        title: "Water intake logged",
-        description: `${amountToLog.toLocaleString()} ml added from your Telegram reminder.`,
-        placement: "topRight",
-      });
-    });
-  }, [addWater, notification, settingsLoaded]);
+    if (!settingsLoaded) return;
+    let cancelled = false;
+    const syncWaterProgress = async () => {
+      try {
+        const local = readJson<Progress>(WATER_PROGRESS_KEY, { date: todayKey(), amountMl: 0 });
+        const localAmount = local.date === todayKey() ? local.amountMl : 0;
+        const response = await fetch("/api/v1/water-log");
+        if (!response.ok) throw new Error("Could not load today's water intake");
+        let result = await response.json();
+        let remoteAmount = Number(result.data?.totalMl ?? 0);
+        if (localAmount > remoteAmount) {
+          let pendingImport = localAmount - remoteAmount;
+          while (pendingImport > 0) {
+            const importResponse = await fetch("/api/v1/water-log", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ amountMl: Math.min(pendingImport, 1000), silent: true }),
+            });
+            if (!importResponse.ok) return;
+            const importResult = await importResponse.json();
+            const importedAmount = Number(importResult.data?.totalMl ?? remoteAmount);
+            pendingImport -= importedAmount - remoteAmount;
+            remoteAmount = importedAmount;
+          }
+        }
+        if (!cancelled) {
+          setAmount(remoteAmount);
+          localStorage.setItem(WATER_PROGRESS_KEY, JSON.stringify({ date: todayKey(), amountMl: remoteAmount }));
+        }
+      } catch (error) {
+        console.error("Unable to sync water intake", error);
+      }
+    };
+    void syncWaterProgress();
+    return () => { cancelled = true; };
+  }, [settingsLoaded]);
 
   const updateWellnessProgress = (updates: Partial<Omit<WellnessProgress, "date">>) => {
     const next = { ...wellnessProgress, ...updates, date: todayKey() };

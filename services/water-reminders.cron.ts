@@ -2,7 +2,8 @@ import db from "../db/db";
 import { waterReminderSettingsTable } from "../db/tables/water_reminder_settings";
 import { healthReminderSettingsTable } from "../db/tables/health_reminder_settings";
 import { customSchedulesTable } from "../db/tables/custom_schedules";
-import { and, eq, isNull, lte } from "drizzle-orm";
+import { waterReminderActionsTable } from "../db/tables/water_intake";
+import { and, eq, isNull, lt, lte } from "drizzle-orm";
 import { APP_TZ } from "@/utils/datetime";
 import { getRandomMovementReminder } from "@/utils/movement-reminder-messages";
 
@@ -14,7 +15,7 @@ type WaterReminderMessageSettings = {
   reminderMessage: string;
 };
 type TelegramReplyMarkup = {
-  inline_keyboard: Array<Array<{ text: string; url: string }>>;
+  inline_keyboard: Array<Array<{ text: string; callback_data: string }>>;
 };
 
 const escapeTelegramHtml = (value: string) =>
@@ -87,15 +88,22 @@ function formatWaterReminder(settings: WaterReminderMessageSettings) {
   ].join("\n");
 }
 
-function buildWaterLogButton(settings: WaterReminderMessageSettings): TelegramReplyMarkup {
-  const url = new URL(getDailyTrackingUrl());
-  url.searchParams.set("logWater", String(settings.servingMl));
-  url.searchParams.set("waterReminderId", crypto.randomUUID());
+async function buildWaterLogButton(userId: string, settings: WaterReminderMessageSettings) {
+  const actionId = crypto.randomUUID();
+  await db.insert(waterReminderActionsTable).values({
+    id: actionId,
+    userId,
+    amountMl: settings.servingMl,
+    expiresAt: new Date(Date.now() + 24 * 60 * 60_000),
+  });
   return {
-    inline_keyboard: [[{
-      text: `✅ I drank ${settings.servingMl.toLocaleString("en-US")} ml`,
-      url: url.toString(),
-    }]],
+    actionId,
+    markup: {
+      inline_keyboard: [[{
+        text: `✅ I drank ${settings.servingMl.toLocaleString("en-US")} ml`,
+        callback_data: `water:${actionId}`,
+      }]],
+    } satisfies TelegramReplyMarkup,
   };
 }
 
@@ -173,6 +181,8 @@ export async function runDueWaterReminders(now = new Date()) {
     return;
   }
 
+  await db.delete(waterReminderActionsTable).where(lt(waterReminderActionsTable.expiresAt, now));
+
   const dueSettings = await db
     .select({
       userId: waterReminderSettingsTable.userId,
@@ -214,13 +224,15 @@ export async function runDueWaterReminders(now = new Date()) {
       .returning({ userId: waterReminderSettingsTable.userId });
 
     if (!claimed) continue;
+    const waterAction = await buildWaterLogButton(settings.userId, settings);
     const sent = await sendTelegramMessage(
       settings.telegramChatId,
       formatWaterReminder(settings),
       "Water reminder",
-      buildWaterLogButton(settings),
+      waterAction.markup,
     );
     if (!sent) {
+      await db.delete(waterReminderActionsTable).where(eq(waterReminderActionsTable.id, waterAction.actionId));
       // Keep failed deliveries due so the next cron invocation can retry them.
       await db
         .update(waterReminderSettingsTable)
