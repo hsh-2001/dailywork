@@ -18,7 +18,7 @@ export const waterReminderSettingsTable = pgTable(
     eyeBreakGoal: integer("eye_break_goal").notNull().default(8),
     eyeRemindersEnabled: boolean("eye_reminders_enabled").notNull().default(false),
     eyeReminderIntervalMinutes: integer("eye_reminder_interval_minutes").notNull().default(20),
-    eyeReminderMessage: varchar("eye_reminder_message", { length: 500 }).notNull().default("Look at something about 20 feet away for 20 seconds."),
+    eyeReminderMessage: varchar("eye_reminder_message", { length: 500 }).notNull().default(""),
     nextEyeReminderAt: timestamp("next_eye_reminder_at"),
     movementGoalMinutes: integer("movement_goal_minutes").notNull().default(30),
     movementRemindersEnabled: boolean("movement_reminders_enabled").notNull().default(false),

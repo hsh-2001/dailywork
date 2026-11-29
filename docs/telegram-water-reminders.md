@@ -16,7 +16,7 @@ The backend Worker sends reminders through an API Center service. That service m
 
    `API_CENTER` is the HTTPS base URL for the sending service. `TELEGRAM_API_TOKEN` is the bearer token that service expects. `TELEGRAM_CHAT_ID` is optional and acts as a default destination for users who leave their own destination blank.
 
-3. Ensure the database has the reminder settings and the per-user Telegram destination column. Apply the SQL migrations, including [`0019_water_reminder_telegram_chat_id.sql`](../drizzle/0019_water_reminder_telegram_chat_id.sql) and [`0021_health_reminder_settings.sql`](../drizzle/0021_health_reminder_settings.sql), then run `pnpm db:push`.
+3. Ensure the database has the reminder settings and the per-user Telegram destination column. Apply the SQL migrations, including [`0019_water_reminder_telegram_chat_id.sql`](../drizzle/0019_water_reminder_telegram_chat_id.sql), [`0021_health_reminder_settings.sql`](../drizzle/0021_health_reminder_settings.sql), [`0022_modern_eye_reminder_message.sql`](../drizzle/0022_modern_eye_reminder_message.sql), and [`0023_remove_default_eye_reminder_message.sql`](../drizzle/0023_remove_default_eye_reminder_message.sql), then run `pnpm db:push`.
 4. Deploy the backend Worker with `pnpm deploy`. The Worker has a cron trigger that checks for due reminders every minute.
 
 ## For each user
@@ -25,9 +25,9 @@ The backend Worker sends reminders through an API Center service. That service m
 2. In a public supergroup, open the group profile and copy its `t.me/...` link. Enter the username with an `@` in front. For example, `t.me/dailywork0001` becomes `@dailywork0001`. Telegram's Bot API accepts public supergroup usernames; your API Center service must pass the string through as `chat_id`.
 3. In Daily Work, open **Settings → Telegram**, enter the group username or numeric chat ID, and save it. Leave the field blank to use the administrator’s configured default destination, if any.
 4. Select **Send test message** to verify the saved destination immediately. The result reports whether the message was delivered or why the sender rejected it.
-5. Open **Daily Tracking → Settings** and turn on **Send to Telegram**. Each newly added drink is sent to the configured group. Enable the scheduled water, eye-break, and movement reminders you want, then set each interval and message. These reminders are delivered by the Worker cron even when the site is closed.
+5. In **Settings → Telegram**, turn on Telegram delivery and, if desired, scheduled water reminders. Set the water interval in **Daily Tracking → Water**. Enable eye-break and movement schedules in their respective tabs. Each reminder uses its own interval and optional message, and the Worker cron delivers it when the site is closed.
 
-Users can customize the water, eye-break, and movement reminder messages in **Daily Tracking → Settings**. The water message can include `{servingMl}`, `{goalMl}`, `{interval}`, and `{trackingUrl}` placeholders, which are filled from that user's reminder settings. Existing water message text without placeholders keeps the standard hydration details appended.
+Users can customize the water, eye-break, and movement reminder messages in their matching **Daily Tracking** tabs. The eye-break message is optional; the reminder still includes the 20-20-20 guidance. The water message can include `{servingMl}`, `{goalMl}`, `{interval}`, and `{trackingUrl}` placeholders, which are filled from that user's reminder settings. Existing water message text without placeholders keeps the standard hydration details appended.
 
 The first reminder is scheduled one interval after the settings are saved. The site does not need to remain open for Telegram delivery.
 

@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Alert, App, Button, Card, Col, Input, InputNumber, Progress, Row, Select, Space, Statistic, Switch, Tabs, Tag, Typography } from "antd";
-import { Check, Droplets, Eye, Minus, PersonStanding, Plus, Send } from "lucide-react";
+import { Check, Droplets, Eye, Minus, PersonStanding, Plus } from "lucide-react";
 
 const WATER_SETTINGS_KEY = "daily-work-water-settings";
 const WATER_PROGRESS_KEY = "daily-work-water-progress";
@@ -30,7 +30,7 @@ const DEFAULT_WELLNESS_SETTINGS: WellnessSettings = {
   movementGoalMinutes: 30,
   eyeRemindersEnabled: false,
   eyeReminderIntervalMinutes: 20,
-  eyeReminderMessage: "Look at something about 20 feet away for 20 seconds.",
+  eyeReminderMessage: "",
   movementRemindersEnabled: false,
   movementReminderIntervalMinutes: 60,
   movementReminderMessage: "Take a short stretch or movement break.",
@@ -150,10 +150,6 @@ export default function DailyTrackingClient() {
     }
   };
 
-  const enableReminders = () => {
-    saveSettings({ ...settings, enabled: true });
-  };
-
   const updateWellnessProgress = (updates: Partial<Omit<WellnessProgress, "date">>) => {
     const next = { ...wellnessProgress, ...updates, date: todayKey() };
     setWellnessProgress(next);
@@ -176,12 +172,18 @@ export default function DailyTrackingClient() {
           <Col xs={24} sm={12}><label className="flex flex-col gap-1.5 text-sm font-medium text-slate-700"><span>Serving size</span><InputNumber min={100} max={1000} step={50} value={settings.servingMl} suffix="ml" aria-label="Water serving size" onChange={(servingMl) => typeof servingMl === "number" && saveSettings({ ...settings, servingMl })} style={{ width: "100%" }} /></label></Col>
         </Row>
       </Card>
-      <Card variant="borderless" className="shadow-sm" style={{ borderRadius: 20 }} title="Water reminders" extra={<Tag variant="filled" color={settings.enabled ? "success" : "default"}>{settings.enabled ? "On" : "Off"}</Tag>}>
+      <Card variant="borderless" className="shadow-sm" style={{ borderRadius: 20 }} title="Water reminders" extra={<Tag variant="filled" color={settings.enabled && settings.telegramEnabled ? "success" : "default"}>{settings.enabled && settings.telegramEnabled ? "On" : "Off"}</Tag>}>
         <Space orientation="vertical" size={14} style={{ display: "flex" }}>
-          <div className="flex items-center justify-between gap-4"><div><label htmlFor="water-reminders-switch"><Text strong>Scheduled reminders</Text></label><div><Text type="secondary">Get a reminder to drink water.</Text></div></div><Switch id="water-reminders-switch" checked={settings.enabled} onChange={(enabled) => enabled ? void enableReminders() : saveSettings({ ...settings, enabled: false })} /></div>
+          <div className="flex items-center justify-between gap-4">
+            <div>
+              <label htmlFor="water-reminders-switch"><Text strong>Scheduled water reminders</Text></label>
+              <div><Text type="secondary">Send a water reminder on your chosen schedule.</Text></div>
+            </div>
+            <Switch id="water-reminders-switch" checked={settings.enabled} onChange={(enabled) => saveSettings({ ...settings, enabled })} />
+          </div>
           {settings.enabled && <div><Text strong>Remind me every</Text><Select<number> aria-label="Reminder interval" value={settings.intervalMinutes} onChange={(intervalMinutes) => saveSettings({ ...settings, intervalMinutes })} options={[1, 5, 10, 15, 20, 30, 45, 60, 90, 120].map((minute) => ({ value: minute, label: minute === 1 ? "1 minute (testing)" : minute < 60 ? `${minute} minutes` : `${minute / 60} hour${minute === 60 ? "" : "s"}` }))} style={{ width: "100%", marginTop: 8 }} /></div>}
-          <div className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 p-3"><div className="flex items-start gap-3"><Send size={17} className="mt-0.5 text-sky-700" /><div><label htmlFor="water-telegram-switch"><Text strong>Send to Telegram</Text></label><div><Text type="secondary">Reminders and logged drinks</Text></div></div></div><Switch id="water-telegram-switch" checked={settings.telegramEnabled} onChange={(telegramEnabled) => saveSettings({ ...settings, telegramEnabled })} /></div>
-          {settings.telegramEnabled && <Link href="/settings/telegram" className="w-fit text-sm font-medium text-sky-700 hover:text-sky-800 hover:underline">Change Telegram destination →</Link>}
+          <Text type="secondary">Telegram delivery must also be enabled in Settings → Telegram.</Text>
+          <Link href="/settings/telegram" className="w-fit text-sm font-medium text-sky-700 hover:text-sky-800 hover:underline">Open Telegram settings →</Link>
           {settings.telegramEnabled && <div><label htmlFor="water-reminder-message" className="text-sm font-medium text-slate-700">Custom reminder message</label><Input.TextArea id="water-reminder-message" aria-label="Custom reminder message" maxLength={500} rows={2} value={settings.reminderMessage} onChange={(event) => setSettings({ ...settings, reminderMessage: event.target.value })} onBlur={() => saveSettings(settings)} placeholder="Write a short reminder" className="mt-1.5" /></div>}
           {settingsSaveState === "error" ? <Alert type="warning" showIcon title="Settings could not sync" description="Water reminder settings could not be saved." /> : settingsSaveState === "saving" ? <Text type="secondary" aria-live="polite">Saving…</Text> : settingsSaveState === "saved" ? <Text type="success" aria-live="polite">Settings saved</Text> : null}
         </Space>
@@ -195,8 +197,8 @@ export default function DailyTrackingClient() {
         <div className="flex items-center justify-between gap-4"><div><Text strong>Scheduled eye reminders</Text><div><Text type="secondary">20-20-20 eye rest routine</Text></div></div><Switch aria-label="Enable eye break reminders" checked={wellnessSettings.eyeRemindersEnabled} onChange={(eyeRemindersEnabled) => updateWellnessSettings({ eyeRemindersEnabled })} /></div>
         {wellnessSettings.eyeRemindersEnabled && <>
           <label className="flex flex-col gap-1.5 text-sm font-medium text-slate-700"><span>Remind me every</span><Select<number> aria-label="Eye break reminder interval" value={wellnessSettings.eyeReminderIntervalMinutes} onChange={(eyeReminderIntervalMinutes) => updateWellnessSettings({ eyeReminderIntervalMinutes })} options={[1, 20, 30, 45, 60, 90, 120].map((minutes) => ({ value: minutes, label: minutes === 1 ? "1 minute (testing)" : `${minutes} minutes` }))} /></label>
-          <label className="flex flex-col gap-1.5 text-sm font-medium text-slate-700"><span>Reminder message</span><Input value={wellnessSettings.eyeReminderMessage} maxLength={160} onChange={(event) => updateWellnessSettings({ eyeReminderMessage: event.target.value })} aria-label="Eye break reminder message" /></label>
-          <Text type="secondary">Telegram reminders use the destination and switch set in Water settings.</Text>
+          <label className="flex flex-col gap-1.5 text-sm font-medium text-slate-700"><span>Optional message</span><Input value={wellnessSettings.eyeReminderMessage} maxLength={160} placeholder="Add a personal note" onChange={(event) => updateWellnessSettings({ eyeReminderMessage: event.target.value })} aria-label="Optional eye break reminder message" /></label>
+          <Text type="secondary">Telegram reminders use the destination and delivery switch set in Telegram settings.</Text>
         </>}
       </Space>
     </Card>
@@ -209,7 +211,7 @@ export default function DailyTrackingClient() {
         {wellnessSettings.movementRemindersEnabled && <>
           <label className="flex flex-col gap-1.5 text-sm font-medium text-slate-700"><span>Remind me every</span><Select<number> aria-label="Movement reminder interval" value={wellnessSettings.movementReminderIntervalMinutes} onChange={(movementReminderIntervalMinutes) => updateWellnessSettings({ movementReminderIntervalMinutes })} options={[1, 30, 45, 60, 90, 120, 180].map((minutes) => ({ value: minutes, label: minutes === 1 ? "1 minute (testing)" : `${minutes} minutes` }))} /></label>
           <label className="flex flex-col gap-1.5 text-sm font-medium text-slate-700"><span>Reminder message</span><Input value={wellnessSettings.movementReminderMessage} maxLength={160} onChange={(event) => updateWellnessSettings({ movementReminderMessage: event.target.value })} aria-label="Movement reminder message" /></label>
-          <Text type="secondary">Telegram reminders use the destination and switch set in Water settings.</Text>
+          <Text type="secondary">Telegram reminders use the destination and delivery switch set in Telegram settings.</Text>
         </>}
       </Space>
     </Card>

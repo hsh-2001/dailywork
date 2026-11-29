@@ -16,7 +16,7 @@ const defaults = {
   eyeBreakGoal: 8,
   eyeRemindersEnabled: false,
   eyeReminderIntervalMinutes: 20,
-  eyeReminderMessage: "Look at something about 20 feet away for 20 seconds.",
+  eyeReminderMessage: "",
   movementGoalMinutes: 30,
   movementRemindersEnabled: false,
   movementReminderIntervalMinutes: 60,
@@ -100,7 +100,7 @@ export async function PUT(request: NextRequest) {
     const eyeBreakGoal = values.eyeBreakGoal ?? existingSettings?.eyeBreakGoal ?? defaults.eyeBreakGoal;
     const eyeRemindersEnabled = values.eyeRemindersEnabled ?? existingSettings?.eyeRemindersEnabled ?? defaults.eyeRemindersEnabled;
     const eyeReminderIntervalMinutes = values.eyeReminderIntervalMinutes ?? existingSettings?.eyeReminderIntervalMinutes ?? defaults.eyeReminderIntervalMinutes;
-    const eyeReminderMessage = typeof values.eyeReminderMessage === "string" && values.eyeReminderMessage.trim()
+    const eyeReminderMessage = typeof values.eyeReminderMessage === "string"
       ? values.eyeReminderMessage.trim()
       : existingSettings?.eyeReminderMessage ?? defaults.eyeReminderMessage;
     const movementGoalMinutes = values.movementGoalMinutes ?? existingSettings?.movementGoalMinutes ?? defaults.movementGoalMinutes;

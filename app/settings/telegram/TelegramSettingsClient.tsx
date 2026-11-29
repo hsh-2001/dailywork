@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { App, Button, Input } from "antd";
+import { App, Button, Input, Switch } from "antd";
 
 type WaterSettings = {
   enabled: boolean;
@@ -70,7 +70,7 @@ export default function TelegramSettingsClient() {
         throw new Error(result?.message ?? "Unable to save Telegram settings.");
       }
       setSaved(true);
-      notification.success({ title: "Telegram destination saved.", placement: "topRight" });
+      notification.success({ title: "Telegram settings saved.", placement: "topRight" });
     } catch (cause) {
       const errorText = cause instanceof Error ? cause.message : "Unable to save Telegram settings.";
       const hint = errorText === "Unable to save water reminder settings"
@@ -129,9 +129,31 @@ export default function TelegramSettingsClient() {
         </p>
       </div>
 
+      <section className="max-w-xl space-y-4 rounded-2xl border border-slate-200 bg-slate-50 p-4" aria-label="Telegram delivery settings">
+        <div>
+          <h2 className="text-sm font-semibold text-slate-900">Telegram delivery</h2>
+          <p className="mt-1 text-xs text-slate-500">Choose which notifications the app sends to your Telegram group.</p>
+        </div>
+        <div className="flex items-center justify-between gap-4">
+          <div>
+            <label htmlFor="telegram-delivery-switch" className="text-sm font-medium text-slate-800">Send notifications to Telegram</label>
+            <p className="mt-0.5 text-xs text-slate-500">Work logs, drink logs, and scheduled reminders.</p>
+          </div>
+          <Switch
+            id="telegram-delivery-switch"
+            checked={settings.telegramEnabled}
+            disabled={loading || saving}
+            onChange={(telegramEnabled) => {
+              setSettings((current) => ({ ...current, telegramEnabled }));
+              setSaved(false);
+            }}
+          />
+        </div>
+      </section>
+
       <div className="flex flex-wrap gap-2">
         <Button type="primary" loading={saving} disabled={loading || testing} onClick={() => void save()}>
-          Save destination
+          Save settings
         </Button>
         <Button loading={testing} disabled={loading || saving || !saved || !settings.telegramChatId.trim()} onClick={() => void sendTestMessage()}>
           Send test message

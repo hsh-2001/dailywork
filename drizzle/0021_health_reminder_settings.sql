@@ -2,7 +2,7 @@ ALTER TABLE "water_reminder_settings"
   ADD COLUMN "eye_break_goal" integer NOT NULL DEFAULT 8,
   ADD COLUMN "eye_reminders_enabled" boolean NOT NULL DEFAULT false,
   ADD COLUMN "eye_reminder_interval_minutes" integer NOT NULL DEFAULT 20,
-  ADD COLUMN "eye_reminder_message" varchar(500) NOT NULL DEFAULT 'Look at something about 20 feet away for 20 seconds.',
+  ADD COLUMN "eye_reminder_message" varchar(500) NOT NULL DEFAULT '',
   ADD COLUMN "next_eye_reminder_at" timestamp,
   ADD COLUMN "movement_goal_minutes" integer NOT NULL DEFAULT 30,
   ADD COLUMN "movement_reminders_enabled" boolean NOT NULL DEFAULT false,

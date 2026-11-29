@@ -206,7 +206,15 @@ export async function runDueWaterReminders(now = new Date()) {
       .returning({ userId: waterReminderSettingsTable.userId });
     if (!claimed) continue;
 
-    const text = ["👁 <b>EYE BREAK</b>", "", escapeTelegramHtml(settings.reminderMessage)].join("\n");
+    const text = [
+      "👁️ <b>EYE RESET</b>",
+      "",
+      "🎯 Look about 20 feet away.",
+      "⏱ Let your eyes rest for 20 seconds.",
+      ...(settings.reminderMessage ? ["", `💬 ${escapeTelegramHtml(settings.reminderMessage)}`] : []),
+      "",
+      "⏱ <i>20-20-20 · Daily Wellbeing</i>",
+    ].join("\n");
     const sent = await sendTelegramMessage(settings.telegramChatId, text, "Eye break reminder");
     if (!sent) {
       await db
