@@ -6,7 +6,7 @@ import { ApiResponse } from "@/shares/types/apiResponse";
 import { eq } from "drizzle-orm";
 import type { NextRequest } from "next/server";
 import { APP_TZ } from "@/utils/datetime";
-import { DEFAULT_MOVEMENT_REMINDER_MESSAGES } from "@/utils/movement-reminder-messages";
+import { DEFAULT_MOVEMENT_REMINDER_ACTIONS, normalizeMovementReminderActions } from "@/utils/movement-reminder-messages";
 
 const defaults = {
   enabled: false,
@@ -28,7 +28,7 @@ const defaults = {
   movementRemindersEnabled: false,
   movementReminderIntervalMinutes: 60,
   movementReminderMessage: "🚶 TIME TO MOVE\n\nStand up, take a short walk, and give your body a break.",
-  movementReminderActions: DEFAULT_MOVEMENT_REMINDER_MESSAGES,
+  movementReminderActions: DEFAULT_MOVEMENT_REMINDER_ACTIONS,
 };
 
 export async function GET() {
@@ -76,6 +76,7 @@ export async function GET() {
         ...defaults,
         ...waterSettings,
         ...healthSettings,
+        movementReminderActions: normalizeMovementReminderActions(healthSettings?.movementReminderActions),
         eyeReminderMessage: healthSettings?.eyeReminderMessage || defaults.eyeReminderMessage,
         telegramChatId: waterSettings?.telegramChatId ?? "",
       },
@@ -149,11 +150,9 @@ export async function PUT(request: NextRequest) {
     const movementReminderMessage = typeof values.movementReminderMessage === "string"
       ? values.movementReminderMessage.trim() || defaults.movementReminderMessage
       : existingHealthSettings?.movementReminderMessage ?? defaults.movementReminderMessage;
-    const movementReminderActions = Array.isArray(values.movementReminderActions)
-      && values.movementReminderActions.length === DEFAULT_MOVEMENT_REMINDER_MESSAGES.length
-      && values.movementReminderActions.every((message) => typeof message === "string")
-      ? values.movementReminderActions as string[]
-      : existingHealthSettings?.movementReminderActions ?? defaults.movementReminderActions;
+    const movementReminderActions = normalizeMovementReminderActions(
+      values.movementReminderActions ?? existingHealthSettings?.movementReminderActions ?? defaults.movementReminderActions,
+    );
     const telegramChatId = typeof values.telegramChatId === "string" ? values.telegramChatId.trim() : "";
     const reminderMessage = typeof values.reminderMessage === "string" && values.reminderMessage.trim()
       ? values.reminderMessage.trim()
@@ -182,7 +181,10 @@ export async function PUT(request: NextRequest) {
       typeof movementRemindersEnabled !== "boolean" ||
       typeof movementReminderIntervalMinutes !== "number" || !Number.isInteger(movementReminderIntervalMinutes) || movementReminderIntervalMinutes < 1 || movementReminderIntervalMinutes > 240 ||
       movementReminderMessage.length > 500 ||
-      movementReminderActions.some((message) => message.length > 500)
+      movementReminderActions.length > 20 ||
+      movementReminderActions.some((action) =>
+        action.title.length > 100 || action.description.length > 300 || action.message.length > 500,
+      )
     ) {
       return ApiResponse.failed("Water reminder settings are outside the allowed ranges", "INVALID_INPUT", 400);
     }
