@@ -2,12 +2,14 @@ import db from "@/db/db";
 import { customSchedulesTable } from "@/db/tables/custom_schedules";
 import { getCurrentAuthUser } from "@/lib/auth/current-user";
 import { ApiResponse } from "@/shares/types/apiResponse";
+import { CUSTOM_SCHEDULE_ICON_SET, DEFAULT_CUSTOM_SCHEDULE_ICON } from "@/utils/custom-schedule-icons";
 import { APP_TZ } from "@/utils/datetime";
 import { and, eq } from "drizzle-orm";
 import type { NextRequest } from "next/server";
 
 type ScheduleInput = {
   title: string;
+  icon: string;
   description: string;
   scheduledTime: string;
   scheduleDate: string | null;
@@ -20,6 +22,7 @@ function parseScheduleInput(value: unknown): ScheduleInput | null {
   if (typeof value !== "object" || value === null || Array.isArray(value)) return null;
   const input = value as Record<string, unknown>;
   if (typeof input.title !== "string" || !input.title.trim() || input.title.trim().length > 100) return null;
+  if (input.icon !== undefined && (typeof input.icon !== "string" || !CUSTOM_SCHEDULE_ICON_SET.has(input.icon))) return null;
   if (input.description !== undefined && (typeof input.description !== "string" || input.description.length > 500)) return null;
   if (typeof input.scheduledTime !== "string" || !/^([01]\d|2[0-3]):[0-5]\d$/.test(input.scheduledTime)) return null;
   const scheduleDate = input.scheduleDate === undefined ? null : input.scheduleDate;
@@ -32,6 +35,7 @@ function parseScheduleInput(value: unknown): ScheduleInput | null {
   if (typeof input.notificationEnabled !== "boolean" || typeof input.enabled !== "boolean") return null;
   return {
     title: input.title.trim(),
+    icon: typeof input.icon === "string" ? input.icon : DEFAULT_CUSTOM_SCHEDULE_ICON,
     description: typeof input.description === "string" ? input.description.trim() : "",
     scheduledTime: input.scheduledTime,
     scheduleDate,

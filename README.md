@@ -5,7 +5,7 @@
 This project uses the OpenNext Cloudflare adapter to run the Next.js app on Workers.
 
 1. Install dependencies with `pnpm install`.
-2. Before deploying schema changes, apply the SQL migrations in `drizzle/` in numeric order through `drizzle/0032_custom_schedules_one_time_date.sql`, then run `pnpm db:push` to sync the schema.
+2. Before deploying schema changes, apply the SQL migrations in `drizzle/` in numeric order through `drizzle/0033_custom_schedule_icon.sql`, then run `pnpm db:push` to sync the schema.
 3. For local Worker preview, keep `NEXTJS_ENV=development` in `.dev.vars`. Local secrets and application variables belong in `.env` (already gitignored).
 4. Set production secrets before the first deploy:
 

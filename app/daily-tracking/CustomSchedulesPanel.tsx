@@ -1,15 +1,16 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import Link from "next/link";
-import { Alert, App, Button, Card, Checkbox, Col, DatePicker, Divider, Empty, Flex, Form, Input, Modal, Popconfirm, Radio, Row, Skeleton, Space, Switch, Tag, TimePicker, Typography } from "antd";
-import { Bell, CalendarDays, Clock3, Pencil, Plus, Trash2 } from "lucide-react";
+import { Alert, App, Button, Card, Checkbox, Col, DatePicker, Divider, Empty, Flex, Form, Input, Modal, Popconfirm, Radio, Row, Select, Skeleton, Space, Switch, Tag, TimePicker, Typography } from "antd";
+import { Bell, Clock3, Pencil, Plus, Trash2 } from "lucide-react";
 import dayjs from "dayjs";
 import { APP_TZ } from "@/utils/datetime";
+import { CUSTOM_SCHEDULE_ICONS, DEFAULT_CUSTOM_SCHEDULE_ICON, type CustomScheduleIcon } from "@/utils/custom-schedule-icons";
 
 type CustomSchedule = {
   id: number;
   title: string;
+  icon: CustomScheduleIcon;
   description: string;
   scheduledTime: string;
   scheduleDate: string | null;
@@ -36,6 +37,7 @@ const WEEKDAY_DAYS = [1, 2, 3, 4, 5];
 const WEEKEND_DAYS = [6, 7];
 const EMPTY_DRAFT: ScheduleDraft = {
   title: "",
+  icon: DEFAULT_CUSTOM_SCHEDULE_ICON,
   description: "",
   scheduledTime: "09:00",
   scheduleDate: null,
@@ -141,6 +143,7 @@ export default function CustomSchedulesPanel() {
     setEditingId(schedule.id);
     setDraft({
       title: schedule.title,
+      icon: schedule.icon || DEFAULT_CUSTOM_SCHEDULE_ICON,
       description: schedule.description,
       scheduledTime: schedule.scheduledTime,
       scheduleDate: schedule.scheduleDate,
@@ -280,20 +283,8 @@ export default function CustomSchedulesPanel() {
               </Space>
             )}
           </Flex>
-          <Button type="primary" size="large" icon={<Plus size={16} />} onClick={openCreate}>Add schedule</Button>
+          <Button type="primary" size="small" icon={<Plus size={16} />} onClick={openCreate}>Add schedule</Button>
         </Flex>
-        <Divider style={{ margin: "16px 0 12px" }} />
-        <Flex align="center" gap={8}>
-          <Clock3 size={15} aria-hidden="true" />
-          <Text type="secondary">Schedule times use {APP_TZ}.</Text>
-        </Flex>
-        <Alert
-          type="info"
-          showIcon
-          style={{ marginTop: 12, borderRadius: 12 }}
-          message="Telegram delivery"
-          description={<span>Notifications use the destination and delivery switch in your Telegram settings. <Link href="/settings/telegram">Manage Telegram settings</Link></span>}
-        />
       </Card>
 
       {loadError && <Alert type="error" showIcon title="Schedules could not load" description={loadError} action={<Button size="small" onClick={() => void loadSchedules()}>Retry</Button>} />}
@@ -306,7 +297,7 @@ export default function CustomSchedulesPanel() {
             image={Empty.PRESENTED_IMAGE_SIMPLE}
             description="No custom schedules yet. Add a routine to create your first reminder."
           >
-            <Button type="primary" icon={<Plus size={16} />} onClick={openCreate}>Add your first schedule</Button>
+            <Button type="primary" size="small" icon={<Plus size={16} />} onClick={openCreate}>Add your first schedule</Button>
           </Empty>
         </Card>
       ) : (
@@ -317,7 +308,7 @@ export default function CustomSchedulesPanel() {
                 <Flex align="flex-start" justify="space-between" gap={12}>
                   <Flex align="flex-start" gap={12} style={{ minWidth: 0 }}>
                     <span style={{ display: "inline-flex", flexShrink: 0, alignItems: "center", justifyContent: "center", width: 42, height: 42, borderRadius: 14, background: schedule.enabled ? "#eef2ff" : "#f1f5f9", color: schedule.enabled ? "#4f46e5" : "#64748b" }}>
-                      <CalendarDays size={19} aria-hidden="true" />
+                      <span aria-hidden="true" style={{ fontSize: 22, lineHeight: 1 }}>{schedule.icon || DEFAULT_CUSTOM_SCHEDULE_ICON}</span>
                     </span>
                     <Flex vertical gap={4} style={{ minWidth: 0 }}>
                       <Text strong style={{ fontSize: 16, overflowWrap: "anywhere" }}>{schedule.title}</Text>
@@ -325,15 +316,16 @@ export default function CustomSchedulesPanel() {
                     </Flex>
                   </Flex>
                   <Space size={4} style={{ flexShrink: 0 }}>
-                    <Button type="text" icon={<Pencil size={16} />} aria-label={`Edit ${schedule.title}`} title={`Edit ${schedule.title}`} onClick={() => openEdit(schedule)} />
+                    <Button type="text" size="small" icon={<Pencil size={16} />} aria-label={`Edit ${schedule.title}`} title={`Edit ${schedule.title}`} onClick={() => openEdit(schedule)} />
                     <Popconfirm
                       title="Delete this schedule?"
                       description="This action cannot be undone."
                       okText="Delete"
-                      okButtonProps={{ danger: true }}
+                      okButtonProps={{ danger: true, size: "small" }}
+                      cancelButtonProps={{ size: "small" }}
                       onConfirm={() => deleteSchedule(schedule)}
                     >
-                      <Button type="text" danger icon={<Trash2 size={16} />} aria-label={`Delete ${schedule.title}`} title={`Delete ${schedule.title}`} loading={busyScheduleId === schedule.id} />
+                      <Button type="text" size="small" danger icon={<Trash2 size={16} />} aria-label={`Delete ${schedule.title}`} title={`Delete ${schedule.title}`} loading={busyScheduleId === schedule.id} />
                     </Popconfirm>
                   </Space>
                 </Flex>
@@ -351,6 +343,7 @@ export default function CustomSchedulesPanel() {
                 <Flex align="center" justify="space-between" gap={12}>
                   <Text type="secondary">{schedule.enabled ? "Schedule is active" : "Schedule is paused"}</Text>
                   <Switch
+                    size="small"
                     checked={schedule.enabled}
                     loading={busyScheduleId === schedule.id}
                     aria-label={`${schedule.enabled ? "Disable" : "Enable"} ${schedule.title}`}
@@ -370,6 +363,8 @@ export default function CustomSchedulesPanel() {
         onOk={() => void saveSchedule()}
         okText={editingId === null ? "Create schedule" : "Save changes"}
         cancelText="Cancel"
+        okButtonProps={{ size: "small" }}
+        cancelButtonProps={{ size: "small" }}
         confirmLoading={saving}
         destroyOnHidden
         width={600}
@@ -377,16 +372,34 @@ export default function CustomSchedulesPanel() {
         <Form layout="vertical" style={{ marginTop: 16 }}>
           {formError && <Alert type="error" showIcon title={formError} style={{ marginBottom: 16 }} />}
           <Form.Item label="Schedule name" required style={{ marginBottom: 16 }}>
-            <Input autoFocus size="large" maxLength={100} value={draft.title} placeholder="e.g. Take a short walk" onChange={(event) => setDraft((current) => ({ ...current, title: event.target.value }))} />
+            <Flex gap={8}>
+              <Select
+                size="small"
+                value={draft.icon}
+                onChange={(icon: CustomScheduleIcon) => setDraft((current) => ({ ...current, icon }))}
+                options={CUSTOM_SCHEDULE_ICONS.map((icon) => ({
+                  value: icon,
+                  label: <span style={{ fontSize: 20, lineHeight: 1 }}>{icon}</span>,
+                }))}
+                optionRender={(option) => (
+                  <span style={{ display: "inline-flex", alignItems: "center", minHeight: 28, fontSize: 20 }}>
+                    {option.value as string}
+                  </span>
+                )}
+                aria-label="Choose a reminder icon"
+                style={{ width: 76, flexShrink: 0 }}
+              />
+              <Input autoFocus size="small" maxLength={100} value={draft.title} placeholder="e.g. Take a short walk" onChange={(event) => setDraft((current) => ({ ...current, title: event.target.value }))} />
+            </Flex>
           </Form.Item>
           <Form.Item label="Description (optional)" style={{ marginBottom: 16 }}>
-            <Input.TextArea maxLength={500} showCount rows={3} value={draft.description} placeholder="Add a note to include with this reminder" onChange={(event) => setDraft((current) => ({ ...current, description: event.target.value }))} />
+            <Input.TextArea size="small" maxLength={500} showCount rows={3} value={draft.description} placeholder="Add a note to include with this reminder" onChange={(event) => setDraft((current) => ({ ...current, description: event.target.value }))} />
           </Form.Item>
           <Row gutter={16}>
             <Col xs={24} sm={repeatPreset === "once" ? 12 : 24}>
               <Form.Item label="Schedule time" required style={{ marginBottom: 16 }}>
                 <TimePicker
-                  size="large"
+                  size="small"
                   format="HH:mm"
                   allowClear={false}
                   value={draft.scheduledTime ? dayjs(`2000-01-01T${draft.scheduledTime}`) : null}
@@ -399,7 +412,7 @@ export default function CustomSchedulesPanel() {
               <Col xs={24} sm={12}>
                 <Form.Item label="Schedule date" required style={{ marginBottom: 16 }}>
                   <DatePicker
-                    size="large"
+                    size="small"
                     value={draft.scheduleDate ? dayjs(draft.scheduleDate) : null}
                     format="DD MMM YYYY"
                     disabledDate={(date) => date.format("YYYY-MM-DD") < dayjs().tz(APP_TZ).format("YYYY-MM-DD")}
@@ -412,6 +425,7 @@ export default function CustomSchedulesPanel() {
           </Row>
           <Form.Item label="Repeat" style={{ marginBottom: 8 }}>
             <Radio.Group
+              size="small"
               value={repeatPreset}
               optionType="button"
               buttonStyle="solid"
@@ -445,7 +459,7 @@ export default function CustomSchedulesPanel() {
                   <Text strong>Telegram notification</Text>
                   <Text type="secondary">Send a message at the scheduled time.</Text>
                 </Flex>
-                <Switch checked={draft.notificationEnabled} onChange={(notificationEnabled) => setDraft((current) => ({ ...current, notificationEnabled }))} />
+                <Switch size="small" checked={draft.notificationEnabled} onChange={(notificationEnabled) => setDraft((current) => ({ ...current, notificationEnabled }))} />
               </Flex>
               <Divider style={{ margin: 0 }} />
               <Flex align="center" justify="space-between" gap={16}>
@@ -453,7 +467,7 @@ export default function CustomSchedulesPanel() {
                   <Text strong>Schedule status</Text>
                   <Text type="secondary">Inactive schedules never send notifications.</Text>
                 </Flex>
-                <Switch checked={draft.enabled} onChange={(enabled) => setDraft((current) => ({ ...current, enabled }))} />
+                <Switch size="small" checked={draft.enabled} onChange={(enabled) => setDraft((current) => ({ ...current, enabled }))} />
               </Flex>
             </Space>
           </Card>

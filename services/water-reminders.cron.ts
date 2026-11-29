@@ -341,6 +341,7 @@ export async function runDueWaterReminders(now = new Date()) {
       id: customSchedulesTable.id,
       userId: customSchedulesTable.userId,
       title: customSchedulesTable.title,
+      icon: customSchedulesTable.icon,
       description: customSchedulesTable.description,
       scheduledTime: customSchedulesTable.scheduledTime,
       scheduleDate: customSchedulesTable.scheduleDate,
@@ -435,7 +436,7 @@ export async function runDueWaterReminders(now = new Date()) {
     if (!claimed) continue;
 
     const message = [
-      `🔔 <b>${escapeTelegramHtml(schedule.title)}</b>`,
+      `${schedule.icon || "🔔"} <b>${escapeTelegramHtml(schedule.title)}</b>`,
       ...(schedule.description ? ["", escapeTelegramHtml(schedule.description)] : []),
       "",
       "<i>Daily reminder · Daily Work</i>",

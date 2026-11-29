@@ -9,6 +9,7 @@ export const customSchedulesTable = pgTable(
       .notNull()
       .references(() => usersTable.userId, { onDelete: "cascade" }),
     title: varchar("title", { length: 100 }).notNull(),
+    icon: varchar("icon", { length: 16 }).notNull().default("🔔"),
     description: varchar("description", { length: 500 }).notNull().default(""),
     scheduledTime: varchar("scheduled_time", { length: 5 }).notNull(),
     scheduleDate: varchar("schedule_date", { length: 10 }),
