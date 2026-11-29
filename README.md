@@ -5,7 +5,7 @@
 This project uses the OpenNext Cloudflare adapter to run the Next.js app on Workers.
 
 1. Install dependencies with `pnpm install`.
-2. Before deploying schema changes, apply the SQL migrations in `drizzle/` in numeric order through `drizzle/0030_custom_movement_actions.sql`, then run `pnpm db:push` to sync the schema.
+2. Before deploying schema changes, apply the SQL migrations in `drizzle/` in numeric order through `drizzle/0032_custom_schedules_one_time_date.sql`, then run `pnpm db:push` to sync the schema.
 3. For local Worker preview, keep `NEXTJS_ENV=development` in `.dev.vars`. Local secrets and application variables belong in `.env` (already gitignored).
 4. Set production secrets before the first deploy:
 
@@ -18,7 +18,7 @@ This project uses the OpenNext Cloudflare adapter to run the Next.js app on Work
 
    Configure `API_CENTER` and `TELEGRAM_API_TOKEN` as Worker secrets if the Telegram integration is used. `TELEGRAM_CHAT_ID` is an optional default destination; users can set their own group ID or @username in Settings → Telegram. See [the Telegram water reminder setup guide](docs/telegram-water-reminders.md) for setup and troubleshooting. Set `DAILY_TRACKING_URL` to the public Daily Tracking page URL if the app uses a custom domain; otherwise the reminder links to `dailywork-one.pages.dev`.
 
-   The backend Worker runs a Cron Trigger every minute. Water preferences are stored in `water_reminder_settings`; eye and movement preferences are stored separately in `health_reminder_settings`. The scheduled handler sends reminders when their schedules are due and Telegram delivery is enabled. Cron schedules use UTC.
+   The backend Worker runs a Cron Trigger every minute. Water preferences are stored in `water_reminder_settings`; eye and movement preferences are stored separately in `health_reminder_settings`; user-created Daily Tracking routines are stored in `custom_schedules`. The scheduled handler sends reminders when their schedules are due and Telegram delivery is enabled. The trigger runs in UTC, and custom routine times are evaluated in the user's Telegram settings timezone.
 5. Build and run the Worker locally with `pnpm preview`.
 6. Deploy with `pnpm deploy`.
 

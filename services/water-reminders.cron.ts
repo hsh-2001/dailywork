@@ -1,7 +1,8 @@
 import db from "../db/db";
 import { waterReminderSettingsTable } from "../db/tables/water_reminder_settings";
 import { healthReminderSettingsTable } from "../db/tables/health_reminder_settings";
-import { and, eq, lte } from "drizzle-orm";
+import { customSchedulesTable } from "../db/tables/custom_schedules";
+import { and, eq, isNull, lte } from "drizzle-orm";
 import { APP_TZ } from "@/utils/datetime";
 import { getRandomMovementReminder } from "@/utils/movement-reminder-messages";
 
@@ -18,10 +19,10 @@ const escapeTelegramHtml = (value: string) =>
 
 type QuietHours = { enabled: boolean; start: string; end: string };
 
-function isQuietTime(now: Date, quietHours: QuietHours) {
+function isQuietTime(now: Date, quietHours: QuietHours, timeZone = APP_TZ) {
   if (!quietHours.enabled) return false;
   const parts = new Intl.DateTimeFormat("en-GB", {
-    timeZone: APP_TZ,
+    timeZone,
     hour: "2-digit",
     minute: "2-digit",
     hourCycle: "h23",
@@ -67,7 +68,7 @@ function formatWaterReminder(settings: WaterReminderMessageSettings) {
   }
 
   return [
-    "💧 <b>HYDRATION BREAK</b>",
+    "💧 <b>ផឹកទឹក HYDRATION BREAK</b>",
     "",
     escapeTelegramHtml(settings.reminderMessage),
     "",
@@ -304,6 +305,131 @@ export async function runDueWaterReminders(now = new Date()) {
         .where(and(
           eq(healthReminderSettingsTable.userId, settings.userId),
           eq(healthReminderSettingsTable.nextMovementReminderAt, claimedNextReminderAt),
+        ));
+    }
+  }
+
+  const customSchedules = await db
+    .select({
+      id: customSchedulesTable.id,
+      userId: customSchedulesTable.userId,
+      title: customSchedulesTable.title,
+      description: customSchedulesTable.description,
+      scheduledTime: customSchedulesTable.scheduledTime,
+      scheduleDate: customSchedulesTable.scheduleDate,
+      daysOfWeek: customSchedulesTable.daysOfWeek,
+      lastTriggeredOn: customSchedulesTable.lastTriggeredOn,
+      telegramChatId: waterReminderSettingsTable.telegramChatId,
+      telegramEnabled: waterReminderSettingsTable.telegramEnabled,
+      quietHoursEnabled: waterReminderSettingsTable.quietHoursEnabled,
+      quietHoursStart: waterReminderSettingsTable.quietHoursStart,
+      quietHoursEnd: waterReminderSettingsTable.quietHoursEnd,
+      timeZone: waterReminderSettingsTable.timeZone,
+    })
+    .from(customSchedulesTable)
+    .innerJoin(
+      waterReminderSettingsTable,
+      eq(customSchedulesTable.userId, waterReminderSettingsTable.userId),
+    )
+    .where(and(
+      eq(customSchedulesTable.enabled, true),
+      eq(customSchedulesTable.notificationEnabled, true),
+      eq(waterReminderSettingsTable.telegramEnabled, true),
+    ))
+    .limit(500);
+
+  const weekdayNumber: Record<string, number> = {
+    Mon: 1,
+    Tue: 2,
+    Wed: 3,
+    Thu: 4,
+    Fri: 5,
+    Sat: 6,
+    Sun: 7,
+  };
+
+  for (const schedule of customSchedules) {
+    if (!schedule.telegramChatId && !process.env.TELEGRAM_CHAT_ID) continue;
+    let localParts: Intl.DateTimeFormatPart[];
+    try {
+      localParts = new Intl.DateTimeFormat("en-GB", {
+        timeZone: schedule.timeZone || APP_TZ,
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+        weekday: "short",
+        hour: "2-digit",
+        minute: "2-digit",
+        hourCycle: "h23",
+      }).formatToParts(now);
+    } catch {
+      localParts = new Intl.DateTimeFormat("en-GB", {
+        timeZone: APP_TZ,
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+        weekday: "short",
+        hour: "2-digit",
+        minute: "2-digit",
+        hourCycle: "h23",
+      }).formatToParts(now);
+    }
+    const part = (type: Intl.DateTimeFormatPartTypes) => localParts.find((value) => value.type === type)?.value ?? "";
+    const localDate = `${part("year")}-${part("month")}-${part("day")}`;
+    const localTime = `${part("hour")}:${part("minute")}`;
+    const localWeekday = weekdayNumber[part("weekday")];
+    const scheduleDayMatches = schedule.scheduleDate
+      ? schedule.scheduleDate === localDate
+      : Boolean(localWeekday && schedule.daysOfWeek.includes(localWeekday));
+    if (
+      !scheduleDayMatches ||
+      schedule.scheduledTime > localTime ||
+      schedule.lastTriggeredOn === localDate ||
+      isQuietTime(
+        now,
+        { enabled: schedule.quietHoursEnabled, start: schedule.quietHoursStart, end: schedule.quietHoursEnd },
+        schedule.timeZone || APP_TZ,
+      )
+    ) continue;
+
+    const claimConditions = [
+      eq(customSchedulesTable.id, schedule.id),
+      eq(customSchedulesTable.enabled, true),
+      eq(customSchedulesTable.notificationEnabled, true),
+      schedule.lastTriggeredOn
+        ? eq(customSchedulesTable.lastTriggeredOn, schedule.lastTriggeredOn)
+        : isNull(customSchedulesTable.lastTriggeredOn),
+    ];
+    const [claimed] = await db
+      .update(customSchedulesTable)
+      .set({ lastTriggeredOn: localDate, updatedAt: now })
+      .where(and(...claimConditions))
+      .returning({ id: customSchedulesTable.id });
+    if (!claimed) continue;
+
+    const message = [
+      `🔔 <b>${escapeTelegramHtml(schedule.title)}</b>`,
+      ...(schedule.description ? ["", escapeTelegramHtml(schedule.description)] : []),
+      "",
+      "<i>Daily reminder · Daily Work</i>",
+    ].join("\n");
+    const sent = await sendTelegramMessage(schedule.telegramChatId, message, "Custom schedule reminder");
+    if (sent && schedule.scheduleDate) {
+      await db
+        .update(customSchedulesTable)
+        .set({ enabled: false, updatedAt: now })
+        .where(and(
+          eq(customSchedulesTable.id, schedule.id),
+          eq(customSchedulesTable.scheduleDate, schedule.scheduleDate),
+          eq(customSchedulesTable.lastTriggeredOn, localDate),
+        ));
+    } else if (!sent) {
+      await db
+        .update(customSchedulesTable)
+        .set({ lastTriggeredOn: schedule.lastTriggeredOn, updatedAt: now })
+        .where(and(
+          eq(customSchedulesTable.id, schedule.id),
+          eq(customSchedulesTable.lastTriggeredOn, localDate),
         ));
     }
   }
