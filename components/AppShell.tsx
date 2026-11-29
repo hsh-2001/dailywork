@@ -95,8 +95,8 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <div className={`min-h-screen ${keyboardOpen || isAuthRoute ? "pb-0" : "pb-24"} lg:pb-0`}>
       {!isAuthRoute && (
-        <header className="sticky top-0 z-30 border-b border-slate-200/70 bg-white/85 pt-[env(safe-area-inset-top)] shadow-[0_2px_12px_rgba(15,23,42,0.025)] backdrop-blur-2xl">
-        <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-3 px-4 sm:h-16 sm:px-6 lg:px-8">
+        <header className="sticky top-0 z-30 border-b border-slate-200/60 bg-white/80 pt-[env(safe-area-inset-top)] shadow-[0_4px_24px_rgba(15,23,42,0.035)] backdrop-blur-2xl">
+        <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-3 px-4 sm:h-16 sm:px-6 lg:h-[4.5rem] lg:px-8">
           <Link
             href="/dashboard"
             className="group flex min-w-0 items-center gap-2.5 rounded-xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-slate-500 sm:gap-3"
@@ -107,14 +107,14 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
               width={40}
               height={40}
               unoptimized
-              className="size-8 rounded-lg object-cover shadow-sm ring-1 ring-slate-900/5 transition-transform group-hover:scale-[1.03] sm:size-9 sm:rounded-xl"
+              className="size-8 rounded-lg object-cover shadow-md shadow-indigo-950/10 ring-1 ring-white transition-transform group-hover:scale-[1.03] sm:size-10 sm:rounded-xl"
               priority
             />
             <span className="min-w-0">
-              <span className="block truncate text-sm font-bold leading-tight tracking-tight text-slate-900 sm:text-[0.95rem]">
+              <span className="block truncate text-sm font-bold leading-tight tracking-tight text-slate-950 sm:text-base">
                 Daily Work
               </span>
-              <span className="mt-0.5 hidden text-[11px] leading-tight text-slate-500 sm:block">
+              <span className="mt-0.5 hidden text-[11px] leading-tight tracking-wide text-slate-500 lg:block">
                 Your work, organized
               </span>
             </span>
@@ -122,8 +122,16 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 
           <nav
             aria-label="Main navigation"
-            className="hidden items-center gap-0.5 rounded-2xl border border-slate-200/70 bg-slate-50/80 p-1 lg:flex"
+            className="relative hidden grid-cols-5 items-center gap-0 rounded-full border border-slate-200/70 bg-slate-100/75 p-1 shadow-inner shadow-slate-900/[0.025] lg:grid"
           >
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute bottom-1 left-1 top-1 z-0 rounded-full border border-indigo-100 bg-white shadow-[0_4px_12px_rgba(79,70,229,0.12)] transition-transform duration-500 [transition-timing-function:cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
+              style={{
+                width: "calc((100% - 0.5rem) / 5)",
+                transform: `translateX(${activeQuickIndex * 100}%)`,
+              }}
+            />
             {navigation.map(({ label, href, icon: Icon }) => {
               const active = isRouteActive(pathname, href);
               return (
@@ -131,18 +139,19 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                   key={href}
                   href={href}
                   aria-current={active ? "page" : undefined}
-                  className={`relative flex h-8 items-center gap-2 rounded-lg px-2.5 text-[13px] font-semibold transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-500 lg:px-3 ${
+                  className={`group relative z-10 flex h-9 items-center justify-center gap-1.5 rounded-full px-1.5 text-xs font-semibold transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 xl:px-2 ${
                     active
-                      ? "bg-white text-slate-900 shadow-sm ring-1 ring-slate-200/70"
-                      : "text-slate-600 hover:bg-white/80 hover:text-slate-950"
+                      ? "text-indigo-700"
+                      : "text-slate-600 hover:bg-white/75 hover:text-slate-950"
                   }`}
                 >
                   <Icon
-                    size={16}
+                    size={15}
                     strokeWidth={active ? 2.2 : 1.8}
                     aria-hidden="true"
+                    className={`shrink-0 transition-transform duration-200 group-hover:-translate-y-0.5 motion-reduce:transform-none ${active ? "nav-active-icon" : ""}`}
                   />
-                  {label}
+                  <span className="whitespace-nowrap">{label}</span>
                 </Link>
               );
             })}
