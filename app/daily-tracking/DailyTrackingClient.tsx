@@ -3,8 +3,9 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Alert, App, Button, Card, Col, Input, InputNumber, Progress, Row, Select, Space, Statistic, Switch, Tabs, Tag, Typography } from "antd";
-import { Check, Droplets, Eye, Minus, PersonStanding, Pencil, Plus, Shuffle, Trash2 } from "lucide-react";
+import { CalendarDays, Check, Droplets, Eye, Minus, PersonStanding, Pencil, Plus, Shuffle, Trash2 } from "lucide-react";
 import { DEFAULT_MOVEMENT_REMINDER_ACTIONS, RANDOM_MOVEMENT_REMINDER, SELECTED_MOVEMENT_REMINDERS_PREFIX, buildMovementReminderMessage, getSelectedMovementActionIndices, normalizeMovementReminderActions, type MovementReminderAction } from "@/utils/movement-reminder-messages";
+import CustomSchedulesPanel from "./CustomSchedulesPanel";
 
 const WATER_SETTINGS_KEY = "daily-work-water-settings";
 const WATER_PROGRESS_KEY = "daily-work-water-progress";
@@ -15,7 +16,7 @@ const TRACKING_TAB_KEY = "daily-work-tracking-tab";
 type Settings = { enabled: boolean; intervalMinutes: number; goalMl: number; servingMl: number; telegramEnabled: boolean; telegramChatId: string; reminderMessage: string };
 type Progress = { date: string; amountMl: number };
 type WellnessProgress = { date: string; eyeBreaks: number; movementMinutes: number };
-type TrackingTab = "water" | "eyes" | "body";
+type TrackingTab = "water" | "eyes" | "body" | "other";
 type WellnessSettings = {
   eyeBreakGoal: number;
   movementGoalMinutes: number;
@@ -78,17 +79,19 @@ export default function DailyTrackingClient() {
 
   useEffect(() => {
     const savedTab = localStorage.getItem(TRACKING_TAB_KEY);
-    if (savedTab === "water" || savedTab === "eyes" || savedTab === "body") setActiveTab(savedTab);
     const localSaved = readJson<Partial<Settings> | null>(WATER_SETTINGS_KEY, null);
     const localSettings = { ...DEFAULT_SETTINGS, ...localSaved };
-    if (localSaved) setSettings(localSettings);
     const progress = readJson<Progress>(WATER_PROGRESS_KEY, { date: todayKey(), amountMl: 0 });
-    setAmount(progress.date === todayKey() ? progress.amountMl : 0);
     const savedWellness = readJson<WellnessProgress>(WELLNESS_PROGRESS_KEY, DEFAULT_WELLNESS_PROGRESS);
-    setWellnessProgress(savedWellness.date === todayKey() ? savedWellness : { ...DEFAULT_WELLNESS_PROGRESS, date: todayKey() });
     const localWellnessSettings = { ...DEFAULT_WELLNESS_SETTINGS, ...readJson<Partial<WellnessSettings>>(WELLNESS_SETTINGS_KEY, {}) };
     localWellnessSettings.movementReminderActions = normalizeMovementReminderActions(localWellnessSettings.movementReminderActions);
-    setWellnessSettings(localWellnessSettings);
+    void Promise.resolve().then(() => {
+      if (savedTab === "water" || savedTab === "eyes" || savedTab === "body" || savedTab === "other") setActiveTab(savedTab);
+      if (localSaved) setSettings(localSettings);
+      setAmount(progress.date === todayKey() ? progress.amountMl : 0);
+      setWellnessProgress(savedWellness.date === todayKey() ? savedWellness : { ...DEFAULT_WELLNESS_PROGRESS, date: todayKey() });
+      setWellnessSettings(localWellnessSettings);
+    });
     void fetch("/api/v1/water-settings")
       .then(async (response) => {
         if (!response.ok) throw new Error("Could not load water settings");
@@ -410,11 +413,13 @@ export default function DailyTrackingClient() {
         {movementSettingsPanel}
       </Space>
     ),
+    other: <CustomSchedulesPanel />,
   };
   const tabItems = [
     { key: "water" as const, label: "Water", icon: Droplets },
     { key: "eyes" as const, label: "Eye care", icon: Eye },
     { key: "body" as const, label: "Movement", icon: PersonStanding },
+    { key: "other" as const, label: "Other", icon: CalendarDays },
   ];
 
   return (
@@ -423,7 +428,7 @@ export default function DailyTrackingClient() {
         <div className="mb-6">
           <Text type="secondary" style={{ fontSize: 12, letterSpacing: "0.12em", textTransform: "uppercase" }}>Daily Tracking</Text>
           <Title level={2} style={{ margin: "4px 0 0" }}>Daily wellbeing</Title>
-          <Text type="secondary">Track hydration, eye breaks, and movement.</Text>
+          <Text type="secondary">Track hydration, eye breaks, movement, and your own routines.</Text>
         </div>
 
         <Tabs
@@ -431,7 +436,7 @@ export default function DailyTrackingClient() {
           activeKey={activeTab}
           tabBarGutter={4}
           onChange={(key) => {
-            if (key !== "water" && key !== "eyes" && key !== "body") return;
+            if (key !== "water" && key !== "eyes" && key !== "body" && key !== "other") return;
             setActiveTab(key);
             localStorage.setItem(TRACKING_TAB_KEY, key);
           }}

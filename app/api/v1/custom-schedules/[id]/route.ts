@@ -1,0 +1,136 @@
+import db from "@/db/db";
+import { customSchedulesTable } from "@/db/tables/custom_schedules";
+import { getCurrentAuthUser } from "@/lib/auth/current-user";
+import { ApiResponse } from "@/shares/types/apiResponse";
+import { APP_TZ } from "@/utils/datetime";
+import { and, eq } from "drizzle-orm";
+import type { NextRequest } from "next/server";
+
+type ScheduleInput = {
+  title: string;
+  description: string;
+  scheduledTime: string;
+  scheduleDate: string | null;
+  daysOfWeek: number[];
+  notificationEnabled: boolean;
+  enabled: boolean;
+};
+
+function parseScheduleInput(value: unknown): ScheduleInput | null {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return null;
+  const input = value as Record<string, unknown>;
+  if (typeof input.title !== "string" || !input.title.trim() || input.title.trim().length > 100) return null;
+  if (input.description !== undefined && (typeof input.description !== "string" || input.description.length > 500)) return null;
+  if (typeof input.scheduledTime !== "string" || !/^([01]\d|2[0-3]):[0-5]\d$/.test(input.scheduledTime)) return null;
+  const scheduleDate = input.scheduleDate === undefined ? null : input.scheduleDate;
+  if (scheduleDate !== null && (typeof scheduleDate !== "string" || !isValidScheduleDate(scheduleDate))) return null;
+  if (typeof scheduleDate === "string" && scheduleDate < todayInAppTimezone()) return null;
+  if (
+    !Array.isArray(input.daysOfWeek) || (!scheduleDate && input.daysOfWeek.length === 0) ||
+    input.daysOfWeek.some((day) => typeof day !== "number" || !Number.isInteger(day) || day < 1 || day > 7)
+  ) return null;
+  if (typeof input.notificationEnabled !== "boolean" || typeof input.enabled !== "boolean") return null;
+  return {
+    title: input.title.trim(),
+    description: typeof input.description === "string" ? input.description.trim() : "",
+    scheduledTime: input.scheduledTime,
+    scheduleDate,
+    daysOfWeek: scheduleDate ? [] : [...new Set(input.daysOfWeek as number[])].sort((a, b) => a - b),
+    notificationEnabled: input.notificationEnabled,
+    enabled: input.enabled,
+  };
+}
+
+function isValidScheduleDate(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const [year, month, day] = value.split("-").map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
+}
+
+function todayInAppTimezone() {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: APP_TZ,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(new Date());
+  const part = (type: Intl.DateTimeFormatPartTypes) => parts.find((item) => item.type === type)?.value ?? "";
+  return `${part("year")}-${part("month")}-${part("day")}`;
+}
+
+export async function PUT(
+  request: NextRequest,
+  context: { params: Promise<{ id: string }> },
+) {
+  try {
+    const user = await getCurrentAuthUser();
+    if (!user) return ApiResponse.failed("Authentication required", "UNAUTHORIZED", 401);
+    const id = Number((await context.params).id);
+    if (!Number.isInteger(id) || id <= 0) return ApiResponse.failed("Schedule not found", "NOT_FOUND", 404);
+
+    let body: unknown;
+    try {
+      body = await request.json();
+    } catch {
+      return ApiResponse.failed("A valid JSON body is required", "INVALID_INPUT", 400);
+    }
+    const input = parseScheduleInput(body);
+    if (!input) return ApiResponse.failed("Check the schedule name, time, date, and repeat days", "INVALID_INPUT", 400);
+
+    const existingSchedules = await db
+      .select({
+        id: customSchedulesTable.id,
+        title: customSchedulesTable.title,
+        scheduledTime: customSchedulesTable.scheduledTime,
+        scheduleDate: customSchedulesTable.scheduleDate,
+        daysOfWeek: customSchedulesTable.daysOfWeek,
+      })
+      .from(customSchedulesTable)
+      .where(eq(customSchedulesTable.userId, user.id));
+    const duplicate = existingSchedules.some((schedule) =>
+      schedule.id !== id &&
+      schedule.title.toLocaleLowerCase() === input.title.toLocaleLowerCase() &&
+      schedule.scheduledTime === input.scheduledTime &&
+      schedule.scheduleDate === input.scheduleDate &&
+      schedule.daysOfWeek.length === input.daysOfWeek.length &&
+      schedule.daysOfWeek.every((day, index) => day === input.daysOfWeek[index]),
+    );
+    if (duplicate) return ApiResponse.failed("A schedule with this name, time, and repeat days already exists", "DUPLICATE_SCHEDULE", 409);
+
+    const [schedule] = await db
+      .update(customSchedulesTable)
+      .set({ ...input, updatedAt: new Date() })
+      .where(and(eq(customSchedulesTable.id, id), eq(customSchedulesTable.userId, user.id)))
+      .returning();
+    if (!schedule) return ApiResponse.failed("Schedule not found", "NOT_FOUND", 404);
+
+    return ApiResponse.success(schedule, "Schedule updated");
+  } catch (error) {
+    console.error("Unable to update custom schedule", error);
+    return ApiResponse.failed("Unable to update custom schedule", "DB_ERROR", 500);
+  }
+}
+
+export async function DELETE(
+  _request: NextRequest,
+  context: { params: Promise<{ id: string }> },
+) {
+  try {
+    const user = await getCurrentAuthUser();
+    if (!user) return ApiResponse.failed("Authentication required", "UNAUTHORIZED", 401);
+    const id = Number((await context.params).id);
+    if (!Number.isInteger(id) || id <= 0) return ApiResponse.failed("Schedule not found", "NOT_FOUND", 404);
+
+    const [schedule] = await db
+      .delete(customSchedulesTable)
+      .where(and(eq(customSchedulesTable.id, id), eq(customSchedulesTable.userId, user.id)))
+      .returning({ id: customSchedulesTable.id });
+    if (!schedule) return ApiResponse.failed("Schedule not found", "NOT_FOUND", 404);
+
+    return ApiResponse.success(schedule, "Schedule deleted");
+  } catch (error) {
+    console.error("Unable to delete custom schedule", error);
+    return ApiResponse.failed("Unable to delete custom schedule", "DB_ERROR", 500);
+  }
+}

@@ -291,7 +291,7 @@ export default function OTRecordClient() {
                         setDateRange([value, value && to && value.isAfter(to, "day") ? value : to]);
                       }}
                       placeholder="From date"
-                      suffixIcon={<CalendarDays size={15} />}
+                      suffix={<CalendarDays size={15} />}
                       className="w-full!"
                     />
                   )}
@@ -319,7 +319,7 @@ export default function OTRecordClient() {
                         setDateRange([value && from && value.isBefore(from, "day") ? value : from, value]);
                       }}
                       placeholder="To date"
-                      suffixIcon={<CalendarDays size={15} />}
+                      suffix={<CalendarDays size={15} />}
                       className="w-full!"
                     />
                   )}

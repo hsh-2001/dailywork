@@ -520,7 +520,7 @@ export default function BonusClient() {
                   }}
                   placeholder="From date"
                   size="large"
-                  suffixIcon={<CalendarDays size={15} />}
+                  suffix={<CalendarDays size={15} />}
                   className="w-full!"
                 />}
                 {isMobile ? (
@@ -546,7 +546,7 @@ export default function BonusClient() {
                   }}
                   placeholder="To date"
                   size="large"
-                  suffixIcon={<CalendarDays size={15} />}
+                  suffix={<CalendarDays size={15} />}
                   className="w-full!"
                 />}
                 <Select

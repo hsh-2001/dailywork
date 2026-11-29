@@ -1,0 +1,466 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { Alert, App, Button, Card, Checkbox, Col, DatePicker, Divider, Empty, Flex, Form, Input, Modal, Popconfirm, Radio, Row, Skeleton, Space, Switch, Tag, TimePicker, Typography } from "antd";
+import { Bell, CalendarDays, Clock3, Pencil, Plus, Trash2 } from "lucide-react";
+import dayjs from "dayjs";
+import { APP_TZ } from "@/utils/datetime";
+
+type CustomSchedule = {
+  id: number;
+  title: string;
+  description: string;
+  scheduledTime: string;
+  scheduleDate: string | null;
+  daysOfWeek: number[];
+  notificationEnabled: boolean;
+  enabled: boolean;
+  lastTriggeredOn: string | null;
+};
+
+type ScheduleDraft = Omit<CustomSchedule, "id" | "lastTriggeredOn">;
+type RepeatPreset = "once" | "daily" | "weekdays" | "weekends" | "custom";
+
+const DAYS = [
+  { value: 1, label: "Mon", fullLabel: "Monday" },
+  { value: 2, label: "Tue", fullLabel: "Tuesday" },
+  { value: 3, label: "Wed", fullLabel: "Wednesday" },
+  { value: 4, label: "Thu", fullLabel: "Thursday" },
+  { value: 5, label: "Fri", fullLabel: "Friday" },
+  { value: 6, label: "Sat", fullLabel: "Saturday" },
+  { value: 7, label: "Sun", fullLabel: "Sunday" },
+];
+const DAILY_DAYS = [1, 2, 3, 4, 5, 6, 7];
+const WEEKDAY_DAYS = [1, 2, 3, 4, 5];
+const WEEKEND_DAYS = [6, 7];
+const EMPTY_DRAFT: ScheduleDraft = {
+  title: "",
+  description: "",
+  scheduledTime: "09:00",
+  scheduleDate: null,
+  daysOfWeek: DAILY_DAYS,
+  notificationEnabled: true,
+  enabled: true,
+};
+const { Text, Title } = Typography;
+
+function getRepeatPreset(days: number[]): RepeatPreset {
+  const sorted = [...days].sort((a, b) => a - b);
+  if (sorted.length === DAILY_DAYS.length && sorted.every((day, i) => day === DAILY_DAYS[i])) return "daily";
+  if (sorted.length === WEEKDAY_DAYS.length && sorted.every((day, i) => day === WEEKDAY_DAYS[i])) return "weekdays";
+  if (sorted.length === WEEKEND_DAYS.length && sorted.every((day, i) => day === WEEKEND_DAYS[i])) return "weekends";
+  return "custom";
+}
+
+function formatDays(days: number[]) {
+  const sorted = [...days].sort((a, b) => a - b);
+  if (sorted.length === 7) return "Every day";
+  if (sorted.length === 5 && sorted.every((day, i) => day === WEEKDAY_DAYS[i])) return "Weekdays";
+  if (sorted.length === 2 && sorted.every((day, i) => day === WEEKEND_DAYS[i])) return "Weekends";
+  return sorted.map((day) => DAYS.find((item) => item.value === day)?.label).filter(Boolean).join(", ");
+}
+
+async function readResponse(response: Response) {
+  const result = await response.json().catch(() => null) as { message?: string; data?: unknown } | null;
+  if (!response.ok) throw new Error(result?.message || "Unable to save this schedule.");
+  return result?.data;
+}
+
+async function fetchSchedules(): Promise<CustomSchedule[]> {
+  const data = await readResponse(await fetch("/api/v1/custom-schedules"));
+  return Array.isArray(data) ? data as CustomSchedule[] : [];
+}
+
+function hasDuplicate(candidate: ScheduleDraft, schedules: CustomSchedule[], excludeId?: number) {
+  const candidateDays = [...candidate.daysOfWeek].sort((a, b) => a - b);
+  return schedules.some((schedule) =>
+    schedule.id !== excludeId &&
+    schedule.title.trim().toLocaleLowerCase() === candidate.title.trim().toLocaleLowerCase() &&
+    schedule.scheduledTime === candidate.scheduledTime &&
+    schedule.scheduleDate === candidate.scheduleDate &&
+    schedule.daysOfWeek.length === candidateDays.length &&
+    [...schedule.daysOfWeek].sort((a, b) => a - b).every((day, index) => day === candidateDays[index]),
+  );
+}
+
+export default function CustomSchedulesPanel() {
+  const { notification } = App.useApp();
+  const [schedules, setSchedules] = useState<CustomSchedule[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
+  const [modalOpen, setModalOpen] = useState(false);
+  const [editingId, setEditingId] = useState<number | null>(null);
+  const [draft, setDraft] = useState<ScheduleDraft>(EMPTY_DRAFT);
+  const [repeatPreset, setRepeatPreset] = useState<RepeatPreset>("daily");
+  const [formError, setFormError] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [busyScheduleId, setBusyScheduleId] = useState<number | null>(null);
+
+  const loadSchedules = useCallback(async () => {
+    setLoading(true);
+    setLoadError("");
+    try {
+      const data = await readResponse(await fetch("/api/v1/custom-schedules"));
+      setSchedules(Array.isArray(data) ? data as CustomSchedule[] : []);
+    } catch (error) {
+      setLoadError(error instanceof Error ? error.message : "Unable to load your schedules.");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    void fetchSchedules()
+      .then((data) => {
+        if (active) setSchedules(data);
+      })
+      .catch((error: unknown) => {
+        if (active) setLoadError(error instanceof Error ? error.message : "Unable to load your schedules.");
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => { active = false; };
+  }, []);
+
+  const sortedSchedules = useMemo(() => [...schedules].sort((a, b) =>
+    a.scheduledTime.localeCompare(b.scheduledTime) || a.title.localeCompare(b.title),
+  ), [schedules]);
+
+  const openCreate = () => {
+    setEditingId(null);
+    setDraft({ ...EMPTY_DRAFT, daysOfWeek: [...DAILY_DAYS] });
+    setRepeatPreset("daily");
+    setFormError("");
+    setModalOpen(true);
+  };
+
+  const openEdit = (schedule: CustomSchedule) => {
+    setEditingId(schedule.id);
+    setDraft({
+      title: schedule.title,
+      description: schedule.description,
+      scheduledTime: schedule.scheduledTime,
+      scheduleDate: schedule.scheduleDate,
+      daysOfWeek: [...schedule.daysOfWeek],
+      notificationEnabled: schedule.notificationEnabled,
+      enabled: schedule.enabled,
+    });
+    setRepeatPreset(schedule.scheduleDate ? "once" : getRepeatPreset(schedule.daysOfWeek));
+    setFormError("");
+    setModalOpen(true);
+  };
+
+  const saveSchedule = async () => {
+    const title = draft.title.trim();
+    if (!title) return setFormError("Enter a schedule name.");
+    if (!draft.scheduledTime || !/^([01]\d|2[0-3]):[0-5]\d$/.test(draft.scheduledTime)) {
+      return setFormError("Choose a valid schedule time.");
+    }
+    if (repeatPreset === "once" && !draft.scheduleDate) return setFormError("Choose a schedule date.");
+    if (!draft.scheduleDate && !draft.daysOfWeek.length) return setFormError("Select at least one day.");
+    if (draft.scheduleDate && draft.scheduleDate < dayjs().tz(APP_TZ).format("YYYY-MM-DD")) {
+      return setFormError("Choose today or a future date.");
+    }
+    if (hasDuplicate({ ...draft, title }, schedules, editingId ?? undefined)) {
+      return setFormError("A schedule with this name, time, and date or repeat days already exists.");
+    }
+
+    setSaving(true);
+    setFormError("");
+    try {
+      const response = await fetch(editingId === null
+        ? "/api/v1/custom-schedules"
+        : `/api/v1/custom-schedules/${editingId}`, {
+        method: editingId === null ? "POST" : "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...draft, title, description: draft.description.trim() }),
+      });
+      const saved = await readResponse(response) as CustomSchedule;
+      setSchedules((current) => editingId === null
+        ? [...current, saved]
+        : current.map((schedule) => schedule.id === saved.id ? saved : schedule));
+      setModalOpen(false);
+      notification.success({
+        title: editingId === null ? "Schedule created" : "Schedule updated",
+        placement: "topRight",
+      });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Unable to save this schedule.";
+      setFormError(message);
+      notification.error({ title: message, placement: "topRight" });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const toggleSchedule = async (schedule: CustomSchedule, enabled: boolean) => {
+    setBusyScheduleId(schedule.id);
+    try {
+      const response = await fetch(`/api/v1/custom-schedules/${schedule.id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...schedule, enabled }),
+      });
+      const saved = await readResponse(response) as CustomSchedule;
+      setSchedules((current) => current.map((item) => item.id === saved.id ? saved : item));
+      notification.success({
+        title: enabled ? "Schedule enabled" : "Schedule disabled",
+        placement: "topRight",
+      });
+    } catch (error) {
+      notification.error({
+        title: error instanceof Error ? error.message : "Unable to update this schedule.",
+        placement: "topRight",
+      });
+    } finally {
+      setBusyScheduleId(null);
+    }
+  };
+
+  const deleteSchedule = async (schedule: CustomSchedule) => {
+    setBusyScheduleId(schedule.id);
+    try {
+      await readResponse(await fetch(`/api/v1/custom-schedules/${schedule.id}`, { method: "DELETE" }));
+      setSchedules((current) => current.filter((item) => item.id !== schedule.id));
+      notification.success({ title: "Schedule deleted", placement: "topRight" });
+    } catch (error) {
+      notification.error({
+        title: error instanceof Error ? error.message : "Unable to delete this schedule.",
+        placement: "topRight",
+      });
+    } finally {
+      setBusyScheduleId(null);
+    }
+  };
+
+  const changeRepeatPreset = (preset: RepeatPreset) => {
+    setRepeatPreset(preset);
+    if (preset === "once") {
+      setDraft((current) => ({ ...current, scheduleDate: dayjs().tz(APP_TZ).format("YYYY-MM-DD"), daysOfWeek: [] }));
+    } else if (preset === "daily") {
+      setDraft((current) => ({ ...current, scheduleDate: null, daysOfWeek: [...DAILY_DAYS] }));
+    } else if (preset === "weekdays") {
+      setDraft((current) => ({ ...current, scheduleDate: null, daysOfWeek: [...WEEKDAY_DAYS] }));
+    } else if (preset === "weekends") {
+      setDraft((current) => ({ ...current, scheduleDate: null, daysOfWeek: [...WEEKEND_DAYS] }));
+    } else {
+      setDraft((current) => ({
+        ...current,
+        scheduleDate: null,
+        daysOfWeek: current.daysOfWeek.length ? current.daysOfWeek : [...DAILY_DAYS],
+      }));
+    }
+  };
+
+  const selectedDaysLabel = formatDays(draft.daysOfWeek);
+  const repeatDescription: Record<RepeatPreset, string> = {
+    once: "Send once on the date you choose, then pause this schedule.",
+    daily: "Send every day at the selected time.",
+    weekdays: "Send Monday through Friday.",
+    weekends: "Send on Saturday and Sunday.",
+    custom: "Choose the days of the week for this routine.",
+  };
+
+  return (
+    <Space orientation="vertical" size={16} style={{ display: "flex", width: "100%", minWidth: 0 }}>
+      <Card variant="borderless" style={{ borderRadius: 20 }}>
+        <Flex wrap="wrap" justify="space-between" align="center" gap={16}>
+          <Flex vertical gap={8}>
+            <Title level={4} style={{ margin: 0 }}>Your routines</Title>
+            <Text type="secondary">Build reminders around the activities that make your day work better.</Text>
+            {!loading && !loadError && (
+              <Space size={8} wrap>
+                <Tag color="blue">{schedules.length} {schedules.length === 1 ? "schedule" : "schedules"}</Tag>
+                <Tag color={schedules.some((schedule) => schedule.enabled) ? "success" : undefined}>
+                  {schedules.filter((schedule) => schedule.enabled).length} active
+                </Tag>
+              </Space>
+            )}
+          </Flex>
+          <Button type="primary" size="large" icon={<Plus size={16} />} onClick={openCreate}>Add schedule</Button>
+        </Flex>
+        <Divider style={{ margin: "16px 0 12px" }} />
+        <Flex align="center" gap={8}>
+          <Clock3 size={15} aria-hidden="true" />
+          <Text type="secondary">Schedule times use {APP_TZ}.</Text>
+        </Flex>
+        <Alert
+          type="info"
+          showIcon
+          style={{ marginTop: 12, borderRadius: 12 }}
+          message="Telegram delivery"
+          description={<span>Notifications use the destination and delivery switch in your Telegram settings. <Link href="/settings/telegram">Manage Telegram settings</Link></span>}
+        />
+      </Card>
+
+      {loadError && <Alert type="error" showIcon title="Schedules could not load" description={loadError} action={<Button size="small" onClick={() => void loadSchedules()}>Retry</Button>} />}
+
+      {loading ? (
+        <Card variant="borderless" style={{ borderRadius: 20 }}><Skeleton active paragraph={{ rows: 4 }} /></Card>
+      ) : sortedSchedules.length === 0 ? (
+        <Card variant="borderless" style={{ borderRadius: 20 }}>
+          <Empty
+            image={Empty.PRESENTED_IMAGE_SIMPLE}
+            description="No custom schedules yet. Add a routine to create your first reminder."
+          >
+            <Button type="primary" icon={<Plus size={16} />} onClick={openCreate}>Add your first schedule</Button>
+          </Empty>
+        </Card>
+      ) : (
+        <Row gutter={[16, 16]}>
+          {sortedSchedules.map((schedule) => (
+            <Col key={schedule.id} xs={24} lg={12}>
+              <Card variant="borderless" styles={{ body: { padding: 20 } }} style={{ borderRadius: 20, height: "100%", opacity: schedule.enabled ? 1 : 0.72 }}>
+                <Flex align="flex-start" justify="space-between" gap={12}>
+                  <Flex align="flex-start" gap={12} style={{ minWidth: 0 }}>
+                    <span style={{ display: "inline-flex", flexShrink: 0, alignItems: "center", justifyContent: "center", width: 42, height: 42, borderRadius: 14, background: schedule.enabled ? "#eef2ff" : "#f1f5f9", color: schedule.enabled ? "#4f46e5" : "#64748b" }}>
+                      <CalendarDays size={19} aria-hidden="true" />
+                    </span>
+                    <Flex vertical gap={4} style={{ minWidth: 0 }}>
+                      <Text strong style={{ fontSize: 16, overflowWrap: "anywhere" }}>{schedule.title}</Text>
+                      {schedule.description && <Text type="secondary" style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere", lineHeight: 1.55 }}>{schedule.description}</Text>}
+                    </Flex>
+                  </Flex>
+                  <Space size={4} style={{ flexShrink: 0 }}>
+                    <Button type="text" icon={<Pencil size={16} />} aria-label={`Edit ${schedule.title}`} title={`Edit ${schedule.title}`} onClick={() => openEdit(schedule)} />
+                    <Popconfirm
+                      title="Delete this schedule?"
+                      description="This action cannot be undone."
+                      okText="Delete"
+                      okButtonProps={{ danger: true }}
+                      onConfirm={() => deleteSchedule(schedule)}
+                    >
+                      <Button type="text" danger icon={<Trash2 size={16} />} aria-label={`Delete ${schedule.title}`} title={`Delete ${schedule.title}`} loading={busyScheduleId === schedule.id} />
+                    </Popconfirm>
+                  </Space>
+                </Flex>
+                <Flex wrap="wrap" gap={8} style={{ marginTop: 18 }}>
+                  <Tag bordered={false} icon={<Clock3 size={13} />} color="blue">{schedule.scheduledTime}</Tag>
+                  <Tag bordered={false} color="purple">{schedule.scheduleDate ? `Once · ${dayjs(schedule.scheduleDate).format("D MMM YYYY")}` : formatDays(schedule.daysOfWeek)}</Tag>
+                  <Tag bordered={false} icon={<Bell size={13} />} color={schedule.notificationEnabled ? "gold" : undefined}>
+                    {schedule.notificationEnabled ? "Telegram on" : "No notification"}
+                  </Tag>
+                  <Tag bordered={false} color={schedule.enabled ? "success" : undefined}>
+                    {schedule.enabled ? "Active" : "Inactive"}
+                  </Tag>
+                </Flex>
+                <Divider style={{ margin: "16px 0 12px" }} />
+                <Flex align="center" justify="space-between" gap={12}>
+                  <Text type="secondary">{schedule.enabled ? "Schedule is active" : "Schedule is paused"}</Text>
+                  <Switch
+                    checked={schedule.enabled}
+                    loading={busyScheduleId === schedule.id}
+                    aria-label={`${schedule.enabled ? "Disable" : "Enable"} ${schedule.title}`}
+                    onChange={(enabled) => void toggleSchedule(schedule, enabled)}
+                  />
+                </Flex>
+              </Card>
+            </Col>
+          ))}
+        </Row>
+      )}
+
+      <Modal
+        title={editingId === null ? "Add schedule" : "Edit schedule"}
+        open={modalOpen}
+        onCancel={() => setModalOpen(false)}
+        onOk={() => void saveSchedule()}
+        okText={editingId === null ? "Create schedule" : "Save changes"}
+        cancelText="Cancel"
+        confirmLoading={saving}
+        destroyOnHidden
+        width={600}
+      >
+        <Form layout="vertical" style={{ marginTop: 16 }}>
+          {formError && <Alert type="error" showIcon title={formError} style={{ marginBottom: 16 }} />}
+          <Form.Item label="Schedule name" required style={{ marginBottom: 16 }}>
+            <Input autoFocus size="large" maxLength={100} value={draft.title} placeholder="e.g. Take a short walk" onChange={(event) => setDraft((current) => ({ ...current, title: event.target.value }))} />
+          </Form.Item>
+          <Form.Item label="Description (optional)" style={{ marginBottom: 16 }}>
+            <Input.TextArea maxLength={500} showCount rows={3} value={draft.description} placeholder="Add a note to include with this reminder" onChange={(event) => setDraft((current) => ({ ...current, description: event.target.value }))} />
+          </Form.Item>
+          <Row gutter={16}>
+            <Col xs={24} sm={repeatPreset === "once" ? 12 : 24}>
+              <Form.Item label="Schedule time" required style={{ marginBottom: 16 }}>
+                <TimePicker
+                  size="large"
+                  format="HH:mm"
+                  allowClear={false}
+                  value={draft.scheduledTime ? dayjs(`2000-01-01T${draft.scheduledTime}`) : null}
+                  onChange={(time) => setDraft((current) => ({ ...current, scheduledTime: time?.format("HH:mm") ?? "" }))}
+                  style={{ width: "100%" }}
+                />
+              </Form.Item>
+            </Col>
+            {repeatPreset === "once" && (
+              <Col xs={24} sm={12}>
+                <Form.Item label="Schedule date" required style={{ marginBottom: 16 }}>
+                  <DatePicker
+                    size="large"
+                    value={draft.scheduleDate ? dayjs(draft.scheduleDate) : null}
+                    format="DD MMM YYYY"
+                    disabledDate={(date) => date.format("YYYY-MM-DD") < dayjs().tz(APP_TZ).format("YYYY-MM-DD")}
+                    onChange={(date) => setDraft((current) => ({ ...current, scheduleDate: date?.format("YYYY-MM-DD") ?? null }))}
+                    style={{ width: "100%" }}
+                  />
+                </Form.Item>
+              </Col>
+            )}
+          </Row>
+          <Form.Item label="Repeat" style={{ marginBottom: 8 }}>
+            <Radio.Group
+              value={repeatPreset}
+              optionType="button"
+              buttonStyle="solid"
+              onChange={(event) => changeRepeatPreset(event.target.value as RepeatPreset)}
+            >
+              <Radio.Button value="once">Once</Radio.Button>
+              <Radio.Button value="daily">Daily</Radio.Button>
+              <Radio.Button value="weekdays">Weekdays</Radio.Button>
+              <Radio.Button value="weekends">Weekends</Radio.Button>
+              <Radio.Button value="custom">Custom</Radio.Button>
+            </Radio.Group>
+          </Form.Item>
+          <Text type="secondary" style={{ display: "block", marginBottom: 16 }}>{repeatDescription[repeatPreset]}</Text>
+          {repeatPreset === "custom" && (
+            <Form.Item label="Days of week" required style={{ marginBottom: 16 }}>
+              <Checkbox.Group
+                value={draft.daysOfWeek}
+                options={DAYS.map(({ value, label }) => ({ value, label }))}
+                onChange={(values) => setDraft((current) => ({
+                  ...current,
+                  daysOfWeek: (values as number[]).sort((a, b) => a - b),
+                }))}
+              />
+              {!draft.daysOfWeek.length && <Text type="danger">Select at least one day.</Text>}
+            </Form.Item>
+          )}
+          <Card size="small" variant="outlined" styles={{ body: { padding: 16 } }}>
+            <Space orientation="vertical" size={12} style={{ display: "flex" }}>
+              <Flex align="center" justify="space-between" gap={16}>
+                <Flex vertical>
+                  <Text strong>Telegram notification</Text>
+                  <Text type="secondary">Send a message at the scheduled time.</Text>
+                </Flex>
+                <Switch checked={draft.notificationEnabled} onChange={(notificationEnabled) => setDraft((current) => ({ ...current, notificationEnabled }))} />
+              </Flex>
+              <Divider style={{ margin: 0 }} />
+              <Flex align="center" justify="space-between" gap={16}>
+                <Flex vertical>
+                  <Text strong>Schedule status</Text>
+                  <Text type="secondary">Inactive schedules never send notifications.</Text>
+                </Flex>
+                <Switch checked={draft.enabled} onChange={(enabled) => setDraft((current) => ({ ...current, enabled }))} />
+              </Flex>
+            </Space>
+          </Card>
+          <Text type="secondary" style={{ display: "block", marginTop: 12 }}>Times use {APP_TZ}. Turn on Telegram delivery in Settings → Telegram to receive messages.</Text>
+          {selectedDaysLabel && <span className="sr-only">Repeats on {selectedDaysLabel}</span>}
+        </Form>
+      </Modal>
+    </Space>
+  );
+}
