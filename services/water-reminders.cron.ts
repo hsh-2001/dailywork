@@ -10,6 +10,9 @@ type WaterReminderMessageSettings = {
   reminderMessage: string;
 };
 
+const escapeTelegramHtml = (value: string) =>
+  value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+
 function formatReminderInterval(minutes: number) {
   return minutes % 60 === 0
     ? `${minutes / 60} hour${minutes === 60 ? "" : "s"}`
@@ -18,7 +21,6 @@ function formatReminderInterval(minutes: number) {
 
 function formatWaterReminder(settings: WaterReminderMessageSettings) {
   const formatMl = (amount: number) => amount.toLocaleString("en-US");
-  const escapeHtml = (value: string) => value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
   let trackingUrl = process.env.DAILY_TRACKING_URL || "https://dailywork-one.pages.dev/daily-tracking/";
   try {
     const parsedUrl = new URL(trackingUrl);
@@ -33,17 +35,17 @@ function formatWaterReminder(settings: WaterReminderMessageSettings) {
 
   const messageTemplate = settings.reminderMessage;
   if (/\{(?:servingMl|goalMl|interval|trackingUrl)\}/.test(messageTemplate)) {
-    return escapeHtml(messageTemplate)
+    return escapeTelegramHtml(messageTemplate)
       .replaceAll("{servingMl}", formatMl(settings.servingMl))
       .replaceAll("{goalMl}", formatMl(settings.goalMl))
       .replaceAll("{interval}", formatReminderInterval(settings.intervalMinutes))
-      .replaceAll("{trackingUrl}", escapeHtml(trackingUrl));
+      .replaceAll("{trackingUrl}", escapeTelegramHtml(trackingUrl));
   }
 
   return [
     "💧 <b>HYDRATION BREAK</b>",
     "",
-    escapeHtml(settings.reminderMessage),
+    escapeTelegramHtml(settings.reminderMessage),
     "",
     `🥤 <b>Drink now</b> · ${formatMl(settings.servingMl)} ml`,
     `🎯 <b>Daily target</b> · ${formatMl(settings.goalMl)} ml`,
