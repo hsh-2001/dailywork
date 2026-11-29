@@ -1,6 +1,7 @@
 import db from "../db/db";
 import { waterReminderSettingsTable } from "../db/tables/water_reminder_settings";
 import { and, eq, lte } from "drizzle-orm";
+import { APP_TZ } from "@/utils/datetime";
 
 type WaterReminderMessageSettings = {
   telegramChatId: string | null;
@@ -12,6 +13,27 @@ type WaterReminderMessageSettings = {
 
 const escapeTelegramHtml = (value: string) =>
   value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+
+type QuietHours = { enabled: boolean; start: string; end: string };
+
+function isQuietTime(now: Date, quietHours: QuietHours) {
+  if (!quietHours.enabled) return false;
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: APP_TZ,
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(now);
+  const localMinutes = Number(parts.find((part) => part.type === "hour")?.value ?? 0) * 60
+    + Number(parts.find((part) => part.type === "minute")?.value ?? 0);
+  const toMinutes = (value: string) => {
+    const [hour, minute] = value.split(":").map(Number);
+    return hour * 60 + minute;
+  };
+  const start = toMinutes(quietHours.start);
+  const end = toMinutes(quietHours.end);
+  return start < end ? localMinutes >= start && localMinutes < end : localMinutes >= start || localMinutes < end;
+}
 
 function formatReminderInterval(minutes: number) {
   return minutes % 60 === 0
@@ -126,6 +148,9 @@ export async function runDueWaterReminders(now = new Date()) {
     .select({
       userId: waterReminderSettingsTable.userId,
       telegramChatId: waterReminderSettingsTable.telegramChatId,
+      quietHoursEnabled: waterReminderSettingsTable.quietHoursEnabled,
+      quietHoursStart: waterReminderSettingsTable.quietHoursStart,
+      quietHoursEnd: waterReminderSettingsTable.quietHoursEnd,
       intervalMinutes: waterReminderSettingsTable.intervalMinutes,
       goalMl: waterReminderSettingsTable.goalMl,
       servingMl: waterReminderSettingsTable.servingMl,
@@ -142,6 +167,7 @@ export async function runDueWaterReminders(now = new Date()) {
 
   for (const settings of dueSettings) {
     if (!settings.nextReminderAt) continue;
+    if (isQuietTime(now, { enabled: settings.quietHoursEnabled, start: settings.quietHoursStart, end: settings.quietHoursEnd })) continue;
 
     // Claim this occurrence before sending so overlapping invocations do not duplicate it.
     const claimedNextReminderAt = new Date(now.getTime() + settings.intervalMinutes * 60_000);
@@ -180,6 +206,9 @@ export async function runDueWaterReminders(now = new Date()) {
     .select({
       userId: waterReminderSettingsTable.userId,
       telegramChatId: waterReminderSettingsTable.telegramChatId,
+      quietHoursEnabled: waterReminderSettingsTable.quietHoursEnabled,
+      quietHoursStart: waterReminderSettingsTable.quietHoursStart,
+      quietHoursEnd: waterReminderSettingsTable.quietHoursEnd,
       intervalMinutes: waterReminderSettingsTable.eyeReminderIntervalMinutes,
       reminderMessage: waterReminderSettingsTable.eyeReminderMessage,
       nextReminderAt: waterReminderSettingsTable.nextEyeReminderAt,
@@ -194,6 +223,7 @@ export async function runDueWaterReminders(now = new Date()) {
 
   for (const settings of dueEyeReminders) {
     if (!settings.nextReminderAt) continue;
+    if (isQuietTime(now, { enabled: settings.quietHoursEnabled, start: settings.quietHoursStart, end: settings.quietHoursEnd })) continue;
     const claimedNextReminderAt = new Date(now.getTime() + settings.intervalMinutes * 60_000);
     const [claimed] = await db
       .update(waterReminderSettingsTable)
@@ -231,6 +261,9 @@ export async function runDueWaterReminders(now = new Date()) {
     .select({
       userId: waterReminderSettingsTable.userId,
       telegramChatId: waterReminderSettingsTable.telegramChatId,
+      quietHoursEnabled: waterReminderSettingsTable.quietHoursEnabled,
+      quietHoursStart: waterReminderSettingsTable.quietHoursStart,
+      quietHoursEnd: waterReminderSettingsTable.quietHoursEnd,
       intervalMinutes: waterReminderSettingsTable.movementReminderIntervalMinutes,
       reminderMessage: waterReminderSettingsTable.movementReminderMessage,
       nextReminderAt: waterReminderSettingsTable.nextMovementReminderAt,
@@ -245,6 +278,7 @@ export async function runDueWaterReminders(now = new Date()) {
 
   for (const settings of dueMovementReminders) {
     if (!settings.nextReminderAt) continue;
+    if (isQuietTime(now, { enabled: settings.quietHoursEnabled, start: settings.quietHoursStart, end: settings.quietHoursEnd })) continue;
     const claimedNextReminderAt = new Date(now.getTime() + settings.intervalMinutes * 60_000);
     const [claimed] = await db
       .update(waterReminderSettingsTable)

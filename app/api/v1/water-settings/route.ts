@@ -4,11 +4,16 @@ import { getCurrentAuthUser } from "@/lib/auth/current-user";
 import { ApiResponse } from "@/shares/types/apiResponse";
 import { eq } from "drizzle-orm";
 import type { NextRequest } from "next/server";
+import { APP_TZ } from "@/utils/datetime";
 
 const defaults = {
   enabled: false,
   telegramEnabled: false,
   telegramChatId: "",
+  quietHoursEnabled: true,
+  quietHoursStart: "22:00",
+  quietHoursEnd: "07:00",
+  timeZone: APP_TZ,
   intervalMinutes: 60,
   goalMl: 2000,
   servingMl: 250,
@@ -33,6 +38,10 @@ export async function GET() {
         enabled: waterReminderSettingsTable.enabled,
         telegramEnabled: waterReminderSettingsTable.telegramEnabled,
         telegramChatId: waterReminderSettingsTable.telegramChatId,
+        quietHoursEnabled: waterReminderSettingsTable.quietHoursEnabled,
+        quietHoursStart: waterReminderSettingsTable.quietHoursStart,
+        quietHoursEnd: waterReminderSettingsTable.quietHoursEnd,
+        timeZone: waterReminderSettingsTable.timeZone,
         intervalMinutes: waterReminderSettingsTable.intervalMinutes,
         goalMl: waterReminderSettingsTable.goalMl,
         servingMl: waterReminderSettingsTable.servingMl,
@@ -80,6 +89,10 @@ export async function PUT(request: NextRequest) {
       .select({
         enabled: waterReminderSettingsTable.enabled,
         telegramEnabled: waterReminderSettingsTable.telegramEnabled,
+        quietHoursEnabled: waterReminderSettingsTable.quietHoursEnabled,
+        quietHoursStart: waterReminderSettingsTable.quietHoursStart,
+        quietHoursEnd: waterReminderSettingsTable.quietHoursEnd,
+        timeZone: waterReminderSettingsTable.timeZone,
         intervalMinutes: waterReminderSettingsTable.intervalMinutes,
         nextReminderAt: waterReminderSettingsTable.nextReminderAt,
         reminderMessage: waterReminderSettingsTable.reminderMessage,
@@ -113,9 +126,16 @@ export async function PUT(request: NextRequest) {
     const reminderMessage = typeof values.reminderMessage === "string" && values.reminderMessage.trim()
       ? values.reminderMessage.trim()
       : existingSettings?.reminderMessage ?? defaults.reminderMessage;
+    const quietHoursEnabled = typeof values.quietHoursEnabled === "boolean" ? values.quietHoursEnabled : existingSettings?.quietHoursEnabled ?? defaults.quietHoursEnabled;
+    const quietHoursStart = typeof values.quietHoursStart === "string" ? values.quietHoursStart : existingSettings?.quietHoursStart ?? defaults.quietHoursStart;
+    const quietHoursEnd = typeof values.quietHoursEnd === "string" ? values.quietHoursEnd : existingSettings?.quietHoursEnd ?? defaults.quietHoursEnd;
+    const timeZone = APP_TZ;
+    const validClockTime = (value: unknown): value is string => typeof value === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(value);
     if (
       typeof enabled !== "boolean" ||
       typeof telegramEnabled !== "boolean" ||
+      typeof quietHoursEnabled !== "boolean" ||
+      !validClockTime(quietHoursStart) || !validClockTime(quietHoursEnd) || quietHoursStart === quietHoursEnd ||
       telegramChatId.length > 255 ||
       (telegramChatId !== "" && !/^(?:-?\d+|@[A-Za-z0-9_]{5,32})$/.test(telegramChatId)) ||
       typeof intervalMinutes !== "number" || !Number.isInteger(intervalMinutes) || intervalMinutes < 1 || intervalMinutes > 240 ||
@@ -148,15 +168,19 @@ export async function PUT(request: NextRequest) {
     const nextMovementReminderAt = scheduleNext(movementRemindersEnabled && telegramEnabled, movementScheduleChanged, existingSettings?.nextMovementReminderAt, movementReminderIntervalMinutes);
     const [settings] = await db
       .insert(waterReminderSettingsTable)
-      .values({ userId: user.id, enabled, telegramEnabled, telegramChatId: telegramChatId || null, intervalMinutes, goalMl, servingMl, reminderMessage, nextReminderAt, eyeBreakGoal, eyeRemindersEnabled, eyeReminderIntervalMinutes, eyeReminderMessage, nextEyeReminderAt, movementGoalMinutes, movementRemindersEnabled, movementReminderIntervalMinutes, movementReminderMessage, nextMovementReminderAt })
+      .values({ userId: user.id, enabled, telegramEnabled, telegramChatId: telegramChatId || null, quietHoursEnabled, quietHoursStart, quietHoursEnd, timeZone, intervalMinutes, goalMl, servingMl, reminderMessage, nextReminderAt, eyeBreakGoal, eyeRemindersEnabled, eyeReminderIntervalMinutes, eyeReminderMessage, nextEyeReminderAt, movementGoalMinutes, movementRemindersEnabled, movementReminderIntervalMinutes, movementReminderMessage, nextMovementReminderAt })
       .onConflictDoUpdate({
         target: waterReminderSettingsTable.userId,
-        set: { enabled, telegramEnabled, telegramChatId: telegramChatId || null, intervalMinutes, goalMl, servingMl, reminderMessage, nextReminderAt, eyeBreakGoal, eyeRemindersEnabled, eyeReminderIntervalMinutes, eyeReminderMessage, nextEyeReminderAt, movementGoalMinutes, movementRemindersEnabled, movementReminderIntervalMinutes, movementReminderMessage, nextMovementReminderAt, updatedAt: new Date() },
+        set: { enabled, telegramEnabled, telegramChatId: telegramChatId || null, quietHoursEnabled, quietHoursStart, quietHoursEnd, timeZone, intervalMinutes, goalMl, servingMl, reminderMessage, nextReminderAt, eyeBreakGoal, eyeRemindersEnabled, eyeReminderIntervalMinutes, eyeReminderMessage, nextEyeReminderAt, movementGoalMinutes, movementRemindersEnabled, movementReminderIntervalMinutes, movementReminderMessage, nextMovementReminderAt, updatedAt: new Date() },
       })
       .returning({
         enabled: waterReminderSettingsTable.enabled,
         telegramEnabled: waterReminderSettingsTable.telegramEnabled,
         telegramChatId: waterReminderSettingsTable.telegramChatId,
+        quietHoursEnabled: waterReminderSettingsTable.quietHoursEnabled,
+        quietHoursStart: waterReminderSettingsTable.quietHoursStart,
+        quietHoursEnd: waterReminderSettingsTable.quietHoursEnd,
+        timeZone: waterReminderSettingsTable.timeZone,
         intervalMinutes: waterReminderSettingsTable.intervalMinutes,
         goalMl: waterReminderSettingsTable.goalMl,
         servingMl: waterReminderSettingsTable.servingMl,

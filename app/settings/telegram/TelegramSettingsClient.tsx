@@ -1,12 +1,18 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { App, Button, Input, Switch } from "antd";
+import { App, Button, Input, Switch, TimePicker } from "antd";
+import { APP_TZ } from "@/utils/datetime";
+import dayjs from "dayjs";
 
 type WaterSettings = {
   enabled: boolean;
   telegramEnabled: boolean;
   telegramChatId: string;
+  quietHoursEnabled: boolean;
+  quietHoursStart: string;
+  quietHoursEnd: string;
+  timeZone: string;
   intervalMinutes: number;
   goalMl: number;
   servingMl: number;
@@ -17,6 +23,10 @@ const defaults: WaterSettings = {
   enabled: false,
   telegramEnabled: false,
   telegramChatId: "",
+  quietHoursEnabled: true,
+  quietHoursStart: "22:00",
+  quietHoursEnd: "07:00",
+  timeZone: APP_TZ,
   intervalMinutes: 60,
   goalMl: 2000,
   servingMl: 250,
@@ -39,8 +49,8 @@ export default function TelegramSettingsClient() {
           throw new Error(result?.message ?? "Unable to load Telegram settings.");
         }
         if (!result.data?.settings) throw new Error("Telegram settings were not returned.");
-        setSettings({ ...defaults, ...result.data.settings, telegramChatId: result.data.settings.telegramChatId ?? "" });
-        setSaved(Boolean(result.data.settings.telegramChatId));
+        setSettings({ ...defaults, ...result.data.settings, telegramChatId: result.data.settings.telegramChatId ?? "", timeZone: APP_TZ });
+        setSaved(Boolean(result.data.settings.telegramChatId) && result.data.settings.timeZone === APP_TZ);
       })
       .catch((cause: unknown) => {
         const errorText = cause instanceof Error ? cause.message : "Unable to load Telegram settings.";
@@ -57,6 +67,10 @@ export default function TelegramSettingsClient() {
   }, [notification]);
 
   const save = async () => {
+    if (settings.quietHoursEnabled && settings.quietHoursStart === settings.quietHoursEnd) {
+      notification.error({ title: "Choose different start and end times for quiet hours.", placement: "topRight" });
+      return;
+    }
     setSaving(true);
     setSaved(false);
     try {
@@ -149,6 +163,21 @@ export default function TelegramSettingsClient() {
             }}
           />
         </div>
+      </section>
+
+      <section className="max-w-xl space-y-4 rounded-2xl border border-slate-200 bg-slate-50 p-4" aria-label="Notification quiet hours">
+        <div>
+          <h2 className="text-sm font-semibold text-slate-900">Quiet hours</h2>
+          <p className="mt-1 text-xs text-slate-500">Scheduled water, eye care, and movement reminders wait until quiet hours end. Times match OT records ({APP_TZ}).</p>
+        </div>
+        <div className="flex items-center justify-between gap-4">
+          <label htmlFor="quiet-hours-switch" className="text-sm font-medium text-slate-800">Pause scheduled reminders overnight</label>
+          <Switch id="quiet-hours-switch" checked={settings.quietHoursEnabled} disabled={loading || saving} onChange={(quietHoursEnabled) => { setSettings((current) => ({ ...current, quietHoursEnabled })); setSaved(false); }} />
+        </div>
+        {settings.quietHoursEnabled && <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <label className="space-y-1 text-sm font-medium text-slate-700">From<TimePicker format="HH:mm" allowClear={false} value={dayjs(`2000-01-01T${settings.quietHoursStart}`)} disabled={loading || saving} onChange={(time) => { if (time) { setSettings((current) => ({ ...current, quietHoursStart: time.format("HH:mm") })); setSaved(false); } }} className="w-full" /></label>
+          <label className="space-y-1 text-sm font-medium text-slate-700">Until<TimePicker format="HH:mm" allowClear={false} value={dayjs(`2000-01-01T${settings.quietHoursEnd}`)} disabled={loading || saving} onChange={(time) => { if (time) { setSettings((current) => ({ ...current, quietHoursEnd: time.format("HH:mm") })); setSaved(false); } }} className="w-full" /></label>
+        </div>}
       </section>
 
       <div className="flex flex-wrap gap-2">
