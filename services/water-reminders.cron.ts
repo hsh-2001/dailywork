@@ -121,10 +121,11 @@ export async function runDueWaterReminders(now = new Date()) {
     if (!settings.nextReminderAt) continue;
 
     // Claim this occurrence before sending so overlapping invocations do not duplicate it.
+    const claimedNextReminderAt = new Date(now.getTime() + settings.intervalMinutes * 60_000);
     const [claimed] = await db
       .update(waterReminderSettingsTable)
       .set({
-        nextReminderAt: new Date(now.getTime() + settings.intervalMinutes * 60_000),
+        nextReminderAt: claimedNextReminderAt,
         updatedAt: now,
       })
       .where(and(
@@ -135,6 +136,16 @@ export async function runDueWaterReminders(now = new Date()) {
       .returning({ userId: waterReminderSettingsTable.userId });
 
     if (!claimed) continue;
-    await sendTelegramReminder(settings);
+    const sent = await sendTelegramReminder(settings);
+    if (!sent) {
+      // Keep failed deliveries due so the next cron invocation can retry them.
+      await db
+        .update(waterReminderSettingsTable)
+        .set({ nextReminderAt: settings.nextReminderAt, updatedAt: now })
+        .where(and(
+          eq(waterReminderSettingsTable.userId, settings.userId),
+          eq(waterReminderSettingsTable.nextReminderAt, claimedNextReminderAt),
+        ));
+    }
   }
 }
