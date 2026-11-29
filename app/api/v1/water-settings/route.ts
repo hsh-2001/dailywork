@@ -6,6 +6,7 @@ import { ApiResponse } from "@/shares/types/apiResponse";
 import { eq } from "drizzle-orm";
 import type { NextRequest } from "next/server";
 import { APP_TZ } from "@/utils/datetime";
+import { DEFAULT_MOVEMENT_REMINDER_MESSAGES } from "@/utils/movement-reminder-messages";
 
 const defaults = {
   enabled: false,
@@ -27,6 +28,7 @@ const defaults = {
   movementRemindersEnabled: false,
   movementReminderIntervalMinutes: 60,
   movementReminderMessage: "🚶 TIME TO MOVE\n\nStand up, take a short walk, and give your body a break.",
+  movementReminderActions: DEFAULT_MOVEMENT_REMINDER_MESSAGES,
 };
 
 export async function GET() {
@@ -62,6 +64,7 @@ export async function GET() {
           movementRemindersEnabled: healthReminderSettingsTable.movementRemindersEnabled,
           movementReminderIntervalMinutes: healthReminderSettingsTable.movementReminderIntervalMinutes,
           movementReminderMessage: healthReminderSettingsTable.movementReminderMessage,
+          movementReminderActions: healthReminderSettingsTable.movementReminderActions,
         })
         .from(healthReminderSettingsTable)
         .where(eq(healthReminderSettingsTable.userId, user.id))
@@ -127,6 +130,7 @@ export async function PUT(request: NextRequest) {
           movementRemindersEnabled: healthReminderSettingsTable.movementRemindersEnabled,
           movementReminderIntervalMinutes: healthReminderSettingsTable.movementReminderIntervalMinutes,
           movementReminderMessage: healthReminderSettingsTable.movementReminderMessage,
+          movementReminderActions: healthReminderSettingsTable.movementReminderActions,
           nextMovementReminderAt: healthReminderSettingsTable.nextMovementReminderAt,
         })
         .from(healthReminderSettingsTable)
@@ -145,6 +149,11 @@ export async function PUT(request: NextRequest) {
     const movementReminderMessage = typeof values.movementReminderMessage === "string"
       ? values.movementReminderMessage.trim() || defaults.movementReminderMessage
       : existingHealthSettings?.movementReminderMessage ?? defaults.movementReminderMessage;
+    const movementReminderActions = Array.isArray(values.movementReminderActions)
+      && values.movementReminderActions.length === DEFAULT_MOVEMENT_REMINDER_MESSAGES.length
+      && values.movementReminderActions.every((message) => typeof message === "string")
+      ? values.movementReminderActions as string[]
+      : existingHealthSettings?.movementReminderActions ?? defaults.movementReminderActions;
     const telegramChatId = typeof values.telegramChatId === "string" ? values.telegramChatId.trim() : "";
     const reminderMessage = typeof values.reminderMessage === "string" && values.reminderMessage.trim()
       ? values.reminderMessage.trim()
@@ -172,7 +181,8 @@ export async function PUT(request: NextRequest) {
       typeof movementGoalMinutes !== "number" || !Number.isInteger(movementGoalMinutes) || movementGoalMinutes < 5 || movementGoalMinutes > 300 ||
       typeof movementRemindersEnabled !== "boolean" ||
       typeof movementReminderIntervalMinutes !== "number" || !Number.isInteger(movementReminderIntervalMinutes) || movementReminderIntervalMinutes < 1 || movementReminderIntervalMinutes > 240 ||
-      movementReminderMessage.length > 500
+      movementReminderMessage.length > 500 ||
+      movementReminderActions.some((message) => message.length > 500)
     ) {
       return ApiResponse.failed("Water reminder settings are outside the allowed ranges", "INVALID_INPUT", 400);
     }
@@ -213,6 +223,7 @@ export async function PUT(request: NextRequest) {
       movementRemindersEnabled,
       movementReminderIntervalMinutes,
       movementReminderMessage,
+      movementReminderActions,
       nextMovementReminderAt,
     };
     const [waterRows, healthRows] = await db.batch([
@@ -252,6 +263,7 @@ export async function PUT(request: NextRequest) {
           movementRemindersEnabled: healthReminderSettingsTable.movementRemindersEnabled,
           movementReminderIntervalMinutes: healthReminderSettingsTable.movementReminderIntervalMinutes,
           movementReminderMessage: healthReminderSettingsTable.movementReminderMessage,
+          movementReminderActions: healthReminderSettingsTable.movementReminderActions,
         }),
     ]);
 

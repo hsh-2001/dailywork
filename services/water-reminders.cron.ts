@@ -264,6 +264,7 @@ export async function runDueWaterReminders(now = new Date()) {
       quietHoursEnd: waterReminderSettingsTable.quietHoursEnd,
       intervalMinutes: healthReminderSettingsTable.movementReminderIntervalMinutes,
       reminderMessage: healthReminderSettingsTable.movementReminderMessage,
+      actionMessages: healthReminderSettingsTable.movementReminderActions,
       nextReminderAt: healthReminderSettingsTable.nextMovementReminderAt,
     })
     .from(healthReminderSettingsTable)
@@ -293,7 +294,7 @@ export async function runDueWaterReminders(now = new Date()) {
       .returning({ userId: healthReminderSettingsTable.userId });
     if (!claimed) continue;
 
-    const movementMessage = getRandomMovementReminder(settings.reminderMessage);
+    const movementMessage = getRandomMovementReminder(settings.reminderMessage, settings.actionMessages);
     const text = escapeTelegramHtml(movementMessage);
     const sent = await sendTelegramMessage(settings.telegramChatId, text, "Movement reminder");
     if (!sent) {

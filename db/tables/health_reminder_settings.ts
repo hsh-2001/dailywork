@@ -1,5 +1,6 @@
 import { usersTable } from "@/db/tables/users";
-import { boolean, index, integer, pgTable, timestamp, varchar } from "drizzle-orm/pg-core";
+import { boolean, index, integer, jsonb, pgTable, timestamp, varchar } from "drizzle-orm/pg-core";
+import { DEFAULT_MOVEMENT_REMINDER_MESSAGES } from "@/utils/movement-reminder-messages";
 
 export const healthReminderSettingsTable = pgTable(
   "health_reminder_settings",
@@ -20,6 +21,10 @@ export const healthReminderSettingsTable = pgTable(
     movementReminderMessage: varchar("movement_reminder_message", { length: 500 })
       .notNull()
       .default("🚶 TIME TO MOVE\n\nStand up, take a short walk, and give your body a break."),
+    movementReminderActions: jsonb("movement_reminder_actions")
+      .$type<string[]>()
+      .notNull()
+      .default(DEFAULT_MOVEMENT_REMINDER_MESSAGES),
     nextMovementReminderAt: timestamp("next_movement_reminder_at"),
     updatedAt: timestamp("updated_at").notNull().defaultNow(),
   },
