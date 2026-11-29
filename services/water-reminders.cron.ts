@@ -1,5 +1,6 @@
 import db from "../db/db";
 import { waterReminderSettingsTable } from "../db/tables/water_reminder_settings";
+import { healthReminderSettingsTable } from "../db/tables/health_reminder_settings";
 import { and, eq, lte } from "drizzle-orm";
 import { APP_TZ } from "@/utils/datetime";
 
@@ -204,20 +205,24 @@ export async function runDueWaterReminders(now = new Date()) {
 
   const dueEyeReminders = await db
     .select({
-      userId: waterReminderSettingsTable.userId,
+      userId: healthReminderSettingsTable.userId,
       telegramChatId: waterReminderSettingsTable.telegramChatId,
       quietHoursEnabled: waterReminderSettingsTable.quietHoursEnabled,
       quietHoursStart: waterReminderSettingsTable.quietHoursStart,
       quietHoursEnd: waterReminderSettingsTable.quietHoursEnd,
-      intervalMinutes: waterReminderSettingsTable.eyeReminderIntervalMinutes,
-      reminderMessage: waterReminderSettingsTable.eyeReminderMessage,
-      nextReminderAt: waterReminderSettingsTable.nextEyeReminderAt,
+      intervalMinutes: healthReminderSettingsTable.eyeReminderIntervalMinutes,
+      reminderMessage: healthReminderSettingsTable.eyeReminderMessage,
+      nextReminderAt: healthReminderSettingsTable.nextEyeReminderAt,
     })
-    .from(waterReminderSettingsTable)
+    .from(healthReminderSettingsTable)
+    .innerJoin(
+      waterReminderSettingsTable,
+      eq(healthReminderSettingsTable.userId, waterReminderSettingsTable.userId),
+    )
     .where(and(
       eq(waterReminderSettingsTable.telegramEnabled, true),
-      eq(waterReminderSettingsTable.eyeRemindersEnabled, true),
-      lte(waterReminderSettingsTable.nextEyeReminderAt, now),
+      eq(healthReminderSettingsTable.eyeRemindersEnabled, true),
+      lte(healthReminderSettingsTable.nextEyeReminderAt, now),
     ))
     .limit(100);
 
@@ -226,53 +231,49 @@ export async function runDueWaterReminders(now = new Date()) {
     if (isQuietTime(now, { enabled: settings.quietHoursEnabled, start: settings.quietHoursStart, end: settings.quietHoursEnd })) continue;
     const claimedNextReminderAt = new Date(now.getTime() + settings.intervalMinutes * 60_000);
     const [claimed] = await db
-      .update(waterReminderSettingsTable)
+      .update(healthReminderSettingsTable)
       .set({ nextEyeReminderAt: claimedNextReminderAt, updatedAt: now })
       .where(and(
-        eq(waterReminderSettingsTable.userId, settings.userId),
-        eq(waterReminderSettingsTable.nextEyeReminderAt, settings.nextReminderAt),
-        lte(waterReminderSettingsTable.nextEyeReminderAt, now),
+        eq(healthReminderSettingsTable.userId, settings.userId),
+        eq(healthReminderSettingsTable.nextEyeReminderAt, settings.nextReminderAt),
+        lte(healthReminderSettingsTable.nextEyeReminderAt, now),
       ))
-      .returning({ userId: waterReminderSettingsTable.userId });
+      .returning({ userId: healthReminderSettingsTable.userId });
     if (!claimed) continue;
 
-    const text = [
-      "👁️ <b>EYE RESET</b>",
-      "",
-      "🎯 Look about 20 feet away.",
-      "⏱ Let your eyes rest for 20 seconds.",
-      ...(settings.reminderMessage ? ["", `💬 ${escapeTelegramHtml(settings.reminderMessage)}`] : []),
-      "",
-      "⏱ <i>20-20-20 · Daily Wellbeing</i>",
-    ].join("\n");
+    const text = escapeTelegramHtml(settings.reminderMessage || "👁️ EYE RESET\n\n🎯 Look about 20 feet away.\n⏱️ Let your eyes rest for 20 seconds.\n\n💬 Look at something about 20 feet away for 20 seconds.\n\n⏱️ 20-20-20 · Daily Wellbeing");
     const sent = await sendTelegramMessage(settings.telegramChatId, text, "Eye break reminder");
     if (!sent) {
       await db
-        .update(waterReminderSettingsTable)
+        .update(healthReminderSettingsTable)
         .set({ nextEyeReminderAt: settings.nextReminderAt, updatedAt: now })
         .where(and(
-          eq(waterReminderSettingsTable.userId, settings.userId),
-          eq(waterReminderSettingsTable.nextEyeReminderAt, claimedNextReminderAt),
+          eq(healthReminderSettingsTable.userId, settings.userId),
+          eq(healthReminderSettingsTable.nextEyeReminderAt, claimedNextReminderAt),
         ));
     }
   }
 
   const dueMovementReminders = await db
     .select({
-      userId: waterReminderSettingsTable.userId,
+      userId: healthReminderSettingsTable.userId,
       telegramChatId: waterReminderSettingsTable.telegramChatId,
       quietHoursEnabled: waterReminderSettingsTable.quietHoursEnabled,
       quietHoursStart: waterReminderSettingsTable.quietHoursStart,
       quietHoursEnd: waterReminderSettingsTable.quietHoursEnd,
-      intervalMinutes: waterReminderSettingsTable.movementReminderIntervalMinutes,
-      reminderMessage: waterReminderSettingsTable.movementReminderMessage,
-      nextReminderAt: waterReminderSettingsTable.nextMovementReminderAt,
+      intervalMinutes: healthReminderSettingsTable.movementReminderIntervalMinutes,
+      reminderMessage: healthReminderSettingsTable.movementReminderMessage,
+      nextReminderAt: healthReminderSettingsTable.nextMovementReminderAt,
     })
-    .from(waterReminderSettingsTable)
+    .from(healthReminderSettingsTable)
+    .innerJoin(
+      waterReminderSettingsTable,
+      eq(healthReminderSettingsTable.userId, waterReminderSettingsTable.userId),
+    )
     .where(and(
       eq(waterReminderSettingsTable.telegramEnabled, true),
-      eq(waterReminderSettingsTable.movementRemindersEnabled, true),
-      lte(waterReminderSettingsTable.nextMovementReminderAt, now),
+      eq(healthReminderSettingsTable.movementRemindersEnabled, true),
+      lte(healthReminderSettingsTable.nextMovementReminderAt, now),
     ))
     .limit(100);
 
@@ -281,25 +282,25 @@ export async function runDueWaterReminders(now = new Date()) {
     if (isQuietTime(now, { enabled: settings.quietHoursEnabled, start: settings.quietHoursStart, end: settings.quietHoursEnd })) continue;
     const claimedNextReminderAt = new Date(now.getTime() + settings.intervalMinutes * 60_000);
     const [claimed] = await db
-      .update(waterReminderSettingsTable)
+      .update(healthReminderSettingsTable)
       .set({ nextMovementReminderAt: claimedNextReminderAt, updatedAt: now })
       .where(and(
-        eq(waterReminderSettingsTable.userId, settings.userId),
-        eq(waterReminderSettingsTable.nextMovementReminderAt, settings.nextReminderAt),
-        lte(waterReminderSettingsTable.nextMovementReminderAt, now),
+        eq(healthReminderSettingsTable.userId, settings.userId),
+        eq(healthReminderSettingsTable.nextMovementReminderAt, settings.nextReminderAt),
+        lte(healthReminderSettingsTable.nextMovementReminderAt, now),
       ))
-      .returning({ userId: waterReminderSettingsTable.userId });
+      .returning({ userId: healthReminderSettingsTable.userId });
     if (!claimed) continue;
 
     const text = ["🧍 <b>MOVEMENT BREAK</b>", "", escapeTelegramHtml(settings.reminderMessage)].join("\n");
     const sent = await sendTelegramMessage(settings.telegramChatId, text, "Movement reminder");
     if (!sent) {
       await db
-        .update(waterReminderSettingsTable)
+        .update(healthReminderSettingsTable)
         .set({ nextMovementReminderAt: settings.nextReminderAt, updatedAt: now })
         .where(and(
-          eq(waterReminderSettingsTable.userId, settings.userId),
-          eq(waterReminderSettingsTable.nextMovementReminderAt, claimedNextReminderAt),
+          eq(healthReminderSettingsTable.userId, settings.userId),
+          eq(healthReminderSettingsTable.nextMovementReminderAt, claimedNextReminderAt),
         ));
     }
   }

@@ -1,5 +1,6 @@
 import { usersTable } from "@/db/tables/users";
-import { boolean, index, integer, pgTable, timestamp, varchar } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
+import { boolean, check, index, integer, pgTable, timestamp, varchar } from "drizzle-orm/pg-core";
 
 export const waterReminderSettingsTable = pgTable(
   "water_reminder_settings",
@@ -19,21 +20,21 @@ export const waterReminderSettingsTable = pgTable(
     servingMl: integer("serving_ml").notNull().default(250),
     reminderMessage: varchar("reminder_message", { length: 500 }).notNull().default("A quick reminder to pause and drink some water."),
     nextReminderAt: timestamp("next_reminder_at"),
-    eyeBreakGoal: integer("eye_break_goal").notNull().default(8),
-    eyeRemindersEnabled: boolean("eye_reminders_enabled").notNull().default(false),
-    eyeReminderIntervalMinutes: integer("eye_reminder_interval_minutes").notNull().default(20),
-    eyeReminderMessage: varchar("eye_reminder_message", { length: 500 }).notNull().default(""),
-    nextEyeReminderAt: timestamp("next_eye_reminder_at"),
-    movementGoalMinutes: integer("movement_goal_minutes").notNull().default(30),
-    movementRemindersEnabled: boolean("movement_reminders_enabled").notNull().default(false),
-    movementReminderIntervalMinutes: integer("movement_reminder_interval_minutes").notNull().default(60),
-    movementReminderMessage: varchar("movement_reminder_message", { length: 500 }).notNull().default("Take a short stretch or movement break."),
-    nextMovementReminderAt: timestamp("next_movement_reminder_at"),
     updatedAt: timestamp("updated_at").notNull().defaultNow(),
   },
   (table) => [
+    check(
+      "water_reminder_interval_minutes_check",
+      sql`${table.intervalMinutes} BETWEEN 1 AND 240`,
+    ),
+    check(
+      "water_reminder_goal_ml_check",
+      sql`${table.goalMl} BETWEEN 250 AND 6000`,
+    ),
+    check(
+      "water_reminder_serving_ml_check",
+      sql`${table.servingMl} BETWEEN 100 AND 1000`,
+    ),
     index("water_reminder_settings_due_idx").on(table.nextReminderAt),
-    index("eye_reminder_settings_due_idx").on(table.nextEyeReminderAt),
-    index("movement_reminder_settings_due_idx").on(table.nextMovementReminderAt),
   ],
 );

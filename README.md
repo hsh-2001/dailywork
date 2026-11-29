@@ -5,7 +5,7 @@
 This project uses the OpenNext Cloudflare adapter to run the Next.js app on Workers.
 
 1. Install dependencies with `pnpm install`.
-2. Before deploying schema changes, apply `drizzle/0011_separate_bonus_calculation_settings.sql`, `drizzle/0012_special_day_bonus.sql`, `drizzle/0013_remark_based_bonus_rates.sql`, `drizzle/0014_record_day_type.sql`, `drizzle/0015_salary_settings_per_currency.sql`, `drizzle/0016_bonus_exchange_rate.sql`, `drizzle/0017_water_reminder_settings.sql`, `drizzle/0018_water_reminder_message.sql`, and `drizzle/0019_water_reminder_telegram_chat_id.sql` to the target database in order, then run `pnpm db:push` to sync the schema.
+2. Before deploying schema changes, apply the SQL migrations in `drizzle/` in numeric order through `drizzle/0026_split_health_reminder_settings.sql`, then run `pnpm db:push` to sync the schema.
 3. For local Worker preview, keep `NEXTJS_ENV=development` in `.dev.vars`. Local secrets and application variables belong in `.env` (already gitignored).
 4. Set production secrets before the first deploy:
 
@@ -18,7 +18,7 @@ This project uses the OpenNext Cloudflare adapter to run the Next.js app on Work
 
    Configure `API_CENTER` and `TELEGRAM_API_TOKEN` as Worker secrets if the Telegram integration is used. `TELEGRAM_CHAT_ID` is an optional default destination; users can set their own group ID or @username in Settings → Telegram. See [the Telegram water reminder setup guide](docs/telegram-water-reminders.md) for setup and troubleshooting. Set `DAILY_TRACKING_URL` to the public Daily Tracking page URL if the app uses a custom domain; otherwise the reminder links to `dailywork-one.pages.dev`.
 
-   The backend Worker runs a Cron Trigger every minute. Water reminder preferences are stored in `water_reminder_settings`; when both reminders and Telegram delivery are enabled, the scheduled handler sends a Telegram reminder when the saved due time arrives. Cron schedules use UTC.
+   The backend Worker runs a Cron Trigger every minute. Water preferences are stored in `water_reminder_settings`; eye and movement preferences are stored separately in `health_reminder_settings`. The scheduled handler sends reminders when their schedules are due and Telegram delivery is enabled. Cron schedules use UTC.
 5. Build and run the Worker locally with `pnpm preview`.
 6. Deploy with `pnpm deploy`.
 

@@ -1,5 +1,6 @@
 import db from "@/db/db";
 import { waterReminderSettingsTable } from "@/db/tables/water_reminder_settings";
+import { healthReminderSettingsTable } from "@/db/tables/health_reminder_settings";
 import { getCurrentAuthUser } from "@/lib/auth/current-user";
 import { ApiResponse } from "@/shares/types/apiResponse";
 import { eq } from "drizzle-orm";
@@ -21,7 +22,7 @@ const defaults = {
   eyeBreakGoal: 8,
   eyeRemindersEnabled: false,
   eyeReminderIntervalMinutes: 20,
-  eyeReminderMessage: "",
+  eyeReminderMessage: "👁️ EYE RESET\n\n🎯 Look about 20 feet away.\n⏱️ Let your eyes rest for 20 seconds.\n\n💬 Look at something about 20 feet away for 20 seconds.\n\n⏱️ 20-20-20 · Daily Wellbeing",
   movementGoalMinutes: 30,
   movementRemindersEnabled: false,
   movementReminderIntervalMinutes: 60,
@@ -33,35 +34,49 @@ export async function GET() {
     const user = await getCurrentAuthUser();
     if (!user) return ApiResponse.failed("Authentication required", "UNAUTHORIZED", 401);
 
-    const [settings] = await db
-      .select({
-        enabled: waterReminderSettingsTable.enabled,
-        telegramEnabled: waterReminderSettingsTable.telegramEnabled,
-        telegramChatId: waterReminderSettingsTable.telegramChatId,
-        quietHoursEnabled: waterReminderSettingsTable.quietHoursEnabled,
-        quietHoursStart: waterReminderSettingsTable.quietHoursStart,
-        quietHoursEnd: waterReminderSettingsTable.quietHoursEnd,
-        timeZone: waterReminderSettingsTable.timeZone,
-        intervalMinutes: waterReminderSettingsTable.intervalMinutes,
-        goalMl: waterReminderSettingsTable.goalMl,
-        servingMl: waterReminderSettingsTable.servingMl,
-        reminderMessage: waterReminderSettingsTable.reminderMessage,
-        eyeBreakGoal: waterReminderSettingsTable.eyeBreakGoal,
-        eyeRemindersEnabled: waterReminderSettingsTable.eyeRemindersEnabled,
-        eyeReminderIntervalMinutes: waterReminderSettingsTable.eyeReminderIntervalMinutes,
-        eyeReminderMessage: waterReminderSettingsTable.eyeReminderMessage,
-        movementGoalMinutes: waterReminderSettingsTable.movementGoalMinutes,
-        movementRemindersEnabled: waterReminderSettingsTable.movementRemindersEnabled,
-        movementReminderIntervalMinutes: waterReminderSettingsTable.movementReminderIntervalMinutes,
-        movementReminderMessage: waterReminderSettingsTable.movementReminderMessage,
-      })
-      .from(waterReminderSettingsTable)
-      .where(eq(waterReminderSettingsTable.userId, user.id))
-      .limit(1);
+    const [[waterSettings], [healthSettings]] = await Promise.all([
+      db
+        .select({
+          enabled: waterReminderSettingsTable.enabled,
+          telegramEnabled: waterReminderSettingsTable.telegramEnabled,
+          telegramChatId: waterReminderSettingsTable.telegramChatId,
+          quietHoursEnabled: waterReminderSettingsTable.quietHoursEnabled,
+          quietHoursStart: waterReminderSettingsTable.quietHoursStart,
+          quietHoursEnd: waterReminderSettingsTable.quietHoursEnd,
+          timeZone: waterReminderSettingsTable.timeZone,
+          intervalMinutes: waterReminderSettingsTable.intervalMinutes,
+          goalMl: waterReminderSettingsTable.goalMl,
+          servingMl: waterReminderSettingsTable.servingMl,
+          reminderMessage: waterReminderSettingsTable.reminderMessage,
+        })
+        .from(waterReminderSettingsTable)
+        .where(eq(waterReminderSettingsTable.userId, user.id))
+        .limit(1),
+      db
+        .select({
+          eyeBreakGoal: healthReminderSettingsTable.eyeBreakGoal,
+          eyeRemindersEnabled: healthReminderSettingsTable.eyeRemindersEnabled,
+          eyeReminderIntervalMinutes: healthReminderSettingsTable.eyeReminderIntervalMinutes,
+          eyeReminderMessage: healthReminderSettingsTable.eyeReminderMessage,
+          movementGoalMinutes: healthReminderSettingsTable.movementGoalMinutes,
+          movementRemindersEnabled: healthReminderSettingsTable.movementRemindersEnabled,
+          movementReminderIntervalMinutes: healthReminderSettingsTable.movementReminderIntervalMinutes,
+          movementReminderMessage: healthReminderSettingsTable.movementReminderMessage,
+        })
+        .from(healthReminderSettingsTable)
+        .where(eq(healthReminderSettingsTable.userId, user.id))
+        .limit(1),
+    ]);
 
     return ApiResponse.success({
-      settings: settings ? { ...settings, telegramChatId: settings.telegramChatId ?? "" } : defaults,
-      configured: Boolean(settings),
+      settings: {
+        ...defaults,
+        ...waterSettings,
+        ...healthSettings,
+        eyeReminderMessage: healthSettings?.eyeReminderMessage || defaults.eyeReminderMessage,
+        telegramChatId: waterSettings?.telegramChatId ?? "",
+      },
+      configured: Boolean(waterSettings || healthSettings),
     });
   } catch (error) {
     console.error("Unable to load water reminder settings", error);
@@ -85,43 +100,51 @@ export async function PUT(request: NextRequest) {
     }
     const values = body as Record<string, unknown>;
     const { enabled, telegramEnabled, intervalMinutes, goalMl, servingMl } = values;
-    const [existingSettings] = await db
-      .select({
-        enabled: waterReminderSettingsTable.enabled,
-        telegramEnabled: waterReminderSettingsTable.telegramEnabled,
-        quietHoursEnabled: waterReminderSettingsTable.quietHoursEnabled,
-        quietHoursStart: waterReminderSettingsTable.quietHoursStart,
-        quietHoursEnd: waterReminderSettingsTable.quietHoursEnd,
-        timeZone: waterReminderSettingsTable.timeZone,
-        intervalMinutes: waterReminderSettingsTable.intervalMinutes,
-        nextReminderAt: waterReminderSettingsTable.nextReminderAt,
-        reminderMessage: waterReminderSettingsTable.reminderMessage,
-        eyeBreakGoal: waterReminderSettingsTable.eyeBreakGoal,
-        eyeRemindersEnabled: waterReminderSettingsTable.eyeRemindersEnabled,
-        eyeReminderIntervalMinutes: waterReminderSettingsTable.eyeReminderIntervalMinutes,
-        eyeReminderMessage: waterReminderSettingsTable.eyeReminderMessage,
-        nextEyeReminderAt: waterReminderSettingsTable.nextEyeReminderAt,
-        movementGoalMinutes: waterReminderSettingsTable.movementGoalMinutes,
-        movementRemindersEnabled: waterReminderSettingsTable.movementRemindersEnabled,
-        movementReminderIntervalMinutes: waterReminderSettingsTable.movementReminderIntervalMinutes,
-        movementReminderMessage: waterReminderSettingsTable.movementReminderMessage,
-        nextMovementReminderAt: waterReminderSettingsTable.nextMovementReminderAt,
-      })
-      .from(waterReminderSettingsTable)
-      .where(eq(waterReminderSettingsTable.userId, user.id))
-      .limit(1);
-    const eyeBreakGoal = values.eyeBreakGoal ?? existingSettings?.eyeBreakGoal ?? defaults.eyeBreakGoal;
-    const eyeRemindersEnabled = values.eyeRemindersEnabled ?? existingSettings?.eyeRemindersEnabled ?? defaults.eyeRemindersEnabled;
-    const eyeReminderIntervalMinutes = values.eyeReminderIntervalMinutes ?? existingSettings?.eyeReminderIntervalMinutes ?? defaults.eyeReminderIntervalMinutes;
-    const eyeReminderMessage = typeof values.eyeReminderMessage === "string"
+    const [[existingSettings], [existingHealthSettings]] = await Promise.all([
+      db
+        .select({
+          enabled: waterReminderSettingsTable.enabled,
+          telegramEnabled: waterReminderSettingsTable.telegramEnabled,
+          quietHoursEnabled: waterReminderSettingsTable.quietHoursEnabled,
+          quietHoursStart: waterReminderSettingsTable.quietHoursStart,
+          quietHoursEnd: waterReminderSettingsTable.quietHoursEnd,
+          timeZone: waterReminderSettingsTable.timeZone,
+          intervalMinutes: waterReminderSettingsTable.intervalMinutes,
+          nextReminderAt: waterReminderSettingsTable.nextReminderAt,
+          reminderMessage: waterReminderSettingsTable.reminderMessage,
+        })
+        .from(waterReminderSettingsTable)
+        .where(eq(waterReminderSettingsTable.userId, user.id))
+        .limit(1),
+      db
+        .select({
+          eyeBreakGoal: healthReminderSettingsTable.eyeBreakGoal,
+          eyeRemindersEnabled: healthReminderSettingsTable.eyeRemindersEnabled,
+          eyeReminderIntervalMinutes: healthReminderSettingsTable.eyeReminderIntervalMinutes,
+          eyeReminderMessage: healthReminderSettingsTable.eyeReminderMessage,
+          nextEyeReminderAt: healthReminderSettingsTable.nextEyeReminderAt,
+          movementGoalMinutes: healthReminderSettingsTable.movementGoalMinutes,
+          movementRemindersEnabled: healthReminderSettingsTable.movementRemindersEnabled,
+          movementReminderIntervalMinutes: healthReminderSettingsTable.movementReminderIntervalMinutes,
+          movementReminderMessage: healthReminderSettingsTable.movementReminderMessage,
+          nextMovementReminderAt: healthReminderSettingsTable.nextMovementReminderAt,
+        })
+        .from(healthReminderSettingsTable)
+        .where(eq(healthReminderSettingsTable.userId, user.id))
+        .limit(1),
+    ]);
+    const eyeBreakGoal = values.eyeBreakGoal ?? existingHealthSettings?.eyeBreakGoal ?? defaults.eyeBreakGoal;
+    const eyeRemindersEnabled = values.eyeRemindersEnabled ?? existingHealthSettings?.eyeRemindersEnabled ?? defaults.eyeRemindersEnabled;
+    const eyeReminderIntervalMinutes = values.eyeReminderIntervalMinutes ?? existingHealthSettings?.eyeReminderIntervalMinutes ?? defaults.eyeReminderIntervalMinutes;
+    const eyeReminderMessage = typeof values.eyeReminderMessage === "string" && values.eyeReminderMessage.trim()
       ? values.eyeReminderMessage.trim()
-      : existingSettings?.eyeReminderMessage ?? defaults.eyeReminderMessage;
-    const movementGoalMinutes = values.movementGoalMinutes ?? existingSettings?.movementGoalMinutes ?? defaults.movementGoalMinutes;
-    const movementRemindersEnabled = values.movementRemindersEnabled ?? existingSettings?.movementRemindersEnabled ?? defaults.movementRemindersEnabled;
-    const movementReminderIntervalMinutes = values.movementReminderIntervalMinutes ?? existingSettings?.movementReminderIntervalMinutes ?? defaults.movementReminderIntervalMinutes;
+      : existingHealthSettings?.eyeReminderMessage || defaults.eyeReminderMessage;
+    const movementGoalMinutes = values.movementGoalMinutes ?? existingHealthSettings?.movementGoalMinutes ?? defaults.movementGoalMinutes;
+    const movementRemindersEnabled = values.movementRemindersEnabled ?? existingHealthSettings?.movementRemindersEnabled ?? defaults.movementRemindersEnabled;
+    const movementReminderIntervalMinutes = values.movementReminderIntervalMinutes ?? existingHealthSettings?.movementReminderIntervalMinutes ?? defaults.movementReminderIntervalMinutes;
     const movementReminderMessage = typeof values.movementReminderMessage === "string" && values.movementReminderMessage.trim()
       ? values.movementReminderMessage.trim()
-      : existingSettings?.movementReminderMessage ?? defaults.movementReminderMessage;
+      : existingHealthSettings?.movementReminderMessage ?? defaults.movementReminderMessage;
     const telegramChatId = typeof values.telegramChatId === "string" ? values.telegramChatId.trim() : "";
     const reminderMessage = typeof values.reminderMessage === "string" && values.reminderMessage.trim()
       ? values.reminderMessage.trim()
@@ -156,46 +179,86 @@ export async function PUT(request: NextRequest) {
 
     const now = new Date();
     const waterScheduleChanged = !existingSettings || enabled !== existingSettings.enabled || telegramEnabled !== existingSettings.telegramEnabled || intervalMinutes !== existingSettings.intervalMinutes;
-    const eyeScheduleChanged = !existingSettings || eyeRemindersEnabled !== existingSettings.eyeRemindersEnabled || telegramEnabled !== existingSettings.telegramEnabled || eyeReminderIntervalMinutes !== existingSettings.eyeReminderIntervalMinutes;
-    const movementScheduleChanged = !existingSettings || movementRemindersEnabled !== existingSettings.movementRemindersEnabled || telegramEnabled !== existingSettings.telegramEnabled || movementReminderIntervalMinutes !== existingSettings.movementReminderIntervalMinutes;
+    const eyeScheduleChanged = !existingHealthSettings || eyeRemindersEnabled !== existingHealthSettings.eyeRemindersEnabled || telegramEnabled !== existingSettings?.telegramEnabled || eyeReminderIntervalMinutes !== existingHealthSettings.eyeReminderIntervalMinutes;
+    const movementScheduleChanged = !existingHealthSettings || movementRemindersEnabled !== existingHealthSettings.movementRemindersEnabled || telegramEnabled !== existingSettings?.telegramEnabled || movementReminderIntervalMinutes !== existingHealthSettings.movementReminderIntervalMinutes;
     const scheduleNext = (shouldSchedule: boolean, changed: boolean, current: Date | null | undefined, minutes: number) => {
       if (!shouldSchedule) return null;
       if (changed || !current) return new Date(now.getTime() + minutes * 60_000);
       return current;
     };
     const nextReminderAt = scheduleNext(enabled && telegramEnabled, waterScheduleChanged, existingSettings?.nextReminderAt, intervalMinutes);
-    const nextEyeReminderAt = scheduleNext(eyeRemindersEnabled && telegramEnabled, eyeScheduleChanged, existingSettings?.nextEyeReminderAt, eyeReminderIntervalMinutes);
-    const nextMovementReminderAt = scheduleNext(movementRemindersEnabled && telegramEnabled, movementScheduleChanged, existingSettings?.nextMovementReminderAt, movementReminderIntervalMinutes);
-    const [settings] = await db
-      .insert(waterReminderSettingsTable)
-      .values({ userId: user.id, enabled, telegramEnabled, telegramChatId: telegramChatId || null, quietHoursEnabled, quietHoursStart, quietHoursEnd, timeZone, intervalMinutes, goalMl, servingMl, reminderMessage, nextReminderAt, eyeBreakGoal, eyeRemindersEnabled, eyeReminderIntervalMinutes, eyeReminderMessage, nextEyeReminderAt, movementGoalMinutes, movementRemindersEnabled, movementReminderIntervalMinutes, movementReminderMessage, nextMovementReminderAt })
-      .onConflictDoUpdate({
-        target: waterReminderSettingsTable.userId,
-        set: { enabled, telegramEnabled, telegramChatId: telegramChatId || null, quietHoursEnabled, quietHoursStart, quietHoursEnd, timeZone, intervalMinutes, goalMl, servingMl, reminderMessage, nextReminderAt, eyeBreakGoal, eyeRemindersEnabled, eyeReminderIntervalMinutes, eyeReminderMessage, nextEyeReminderAt, movementGoalMinutes, movementRemindersEnabled, movementReminderIntervalMinutes, movementReminderMessage, nextMovementReminderAt, updatedAt: new Date() },
-      })
-      .returning({
-        enabled: waterReminderSettingsTable.enabled,
-        telegramEnabled: waterReminderSettingsTable.telegramEnabled,
-        telegramChatId: waterReminderSettingsTable.telegramChatId,
-        quietHoursEnabled: waterReminderSettingsTable.quietHoursEnabled,
-        quietHoursStart: waterReminderSettingsTable.quietHoursStart,
-        quietHoursEnd: waterReminderSettingsTable.quietHoursEnd,
-        timeZone: waterReminderSettingsTable.timeZone,
-        intervalMinutes: waterReminderSettingsTable.intervalMinutes,
-        goalMl: waterReminderSettingsTable.goalMl,
-        servingMl: waterReminderSettingsTable.servingMl,
-        reminderMessage: waterReminderSettingsTable.reminderMessage,
-        eyeBreakGoal: waterReminderSettingsTable.eyeBreakGoal,
-        eyeRemindersEnabled: waterReminderSettingsTable.eyeRemindersEnabled,
-        eyeReminderIntervalMinutes: waterReminderSettingsTable.eyeReminderIntervalMinutes,
-        eyeReminderMessage: waterReminderSettingsTable.eyeReminderMessage,
-        movementGoalMinutes: waterReminderSettingsTable.movementGoalMinutes,
-        movementRemindersEnabled: waterReminderSettingsTable.movementRemindersEnabled,
-        movementReminderIntervalMinutes: waterReminderSettingsTable.movementReminderIntervalMinutes,
-        movementReminderMessage: waterReminderSettingsTable.movementReminderMessage,
-      });
+    const nextEyeReminderAt = scheduleNext(eyeRemindersEnabled && telegramEnabled, eyeScheduleChanged, existingHealthSettings?.nextEyeReminderAt, eyeReminderIntervalMinutes);
+    const nextMovementReminderAt = scheduleNext(movementRemindersEnabled && telegramEnabled, movementScheduleChanged, existingHealthSettings?.nextMovementReminderAt, movementReminderIntervalMinutes);
+    const waterValues = {
+      enabled,
+      telegramEnabled,
+      telegramChatId: telegramChatId || null,
+      quietHoursEnabled,
+      quietHoursStart,
+      quietHoursEnd,
+      timeZone,
+      intervalMinutes,
+      goalMl,
+      servingMl,
+      reminderMessage,
+      nextReminderAt,
+    };
+    const healthValues = {
+      eyeBreakGoal,
+      eyeRemindersEnabled,
+      eyeReminderIntervalMinutes,
+      eyeReminderMessage,
+      nextEyeReminderAt,
+      movementGoalMinutes,
+      movementRemindersEnabled,
+      movementReminderIntervalMinutes,
+      movementReminderMessage,
+      nextMovementReminderAt,
+    };
+    const [waterRows, healthRows] = await db.batch([
+      db
+        .insert(waterReminderSettingsTable)
+        .values({ userId: user.id, ...waterValues })
+        .onConflictDoUpdate({
+          target: waterReminderSettingsTable.userId,
+          set: { ...waterValues, updatedAt: now },
+        })
+        .returning({
+          enabled: waterReminderSettingsTable.enabled,
+          telegramEnabled: waterReminderSettingsTable.telegramEnabled,
+          telegramChatId: waterReminderSettingsTable.telegramChatId,
+          quietHoursEnabled: waterReminderSettingsTable.quietHoursEnabled,
+          quietHoursStart: waterReminderSettingsTable.quietHoursStart,
+          quietHoursEnd: waterReminderSettingsTable.quietHoursEnd,
+          timeZone: waterReminderSettingsTable.timeZone,
+          intervalMinutes: waterReminderSettingsTable.intervalMinutes,
+          goalMl: waterReminderSettingsTable.goalMl,
+          servingMl: waterReminderSettingsTable.servingMl,
+          reminderMessage: waterReminderSettingsTable.reminderMessage,
+        }),
+      db
+        .insert(healthReminderSettingsTable)
+        .values({ userId: user.id, ...healthValues })
+        .onConflictDoUpdate({
+          target: healthReminderSettingsTable.userId,
+          set: { ...healthValues, updatedAt: now },
+        })
+        .returning({
+          eyeBreakGoal: healthReminderSettingsTable.eyeBreakGoal,
+          eyeRemindersEnabled: healthReminderSettingsTable.eyeRemindersEnabled,
+          eyeReminderIntervalMinutes: healthReminderSettingsTable.eyeReminderIntervalMinutes,
+          eyeReminderMessage: healthReminderSettingsTable.eyeReminderMessage,
+          movementGoalMinutes: healthReminderSettingsTable.movementGoalMinutes,
+          movementRemindersEnabled: healthReminderSettingsTable.movementRemindersEnabled,
+          movementReminderIntervalMinutes: healthReminderSettingsTable.movementReminderIntervalMinutes,
+          movementReminderMessage: healthReminderSettingsTable.movementReminderMessage,
+        }),
+    ]);
 
-    return ApiResponse.success(settings, "Water reminder settings saved");
+    return ApiResponse.success(
+      { ...waterRows[0], ...healthRows[0], telegramChatId: waterRows[0]?.telegramChatId ?? "" },
+      "Water reminder settings saved",
+    );
   } catch (error) {
     console.error("Unable to save water reminder settings", error);
     return ApiResponse.failed("Unable to save water reminder settings", "DB_ERROR", 500);

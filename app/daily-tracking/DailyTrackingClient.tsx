@@ -32,7 +32,7 @@ const DEFAULT_WELLNESS_SETTINGS: WellnessSettings = {
   movementGoalMinutes: 30,
   eyeRemindersEnabled: false,
   eyeReminderIntervalMinutes: 20,
-  eyeReminderMessage: "",
+  eyeReminderMessage: "👁️ EYE RESET\n\n🎯 Look about 20 feet away.\n⏱️ Let your eyes rest for 20 seconds.\n\n💬 Look at something about 20 feet away for 20 seconds.\n\n⏱️ 20-20-20 · Daily Wellbeing",
   movementRemindersEnabled: false,
   movementReminderIntervalMinutes: 60,
   movementReminderMessage: "Take a short stretch or movement break.",
@@ -202,7 +202,7 @@ export default function DailyTrackingClient() {
         <div className="flex items-center justify-between gap-4"><div><Text strong>Scheduled eye reminders</Text><div><Text type="secondary">20-20-20 eye rest routine</Text></div></div><Switch aria-label="Enable eye break reminders" checked={wellnessSettings.eyeRemindersEnabled} onChange={(eyeRemindersEnabled) => updateWellnessSettings({ eyeRemindersEnabled })} /></div>
         {wellnessSettings.eyeRemindersEnabled && <>
           <label className="flex flex-col gap-1.5 text-sm font-medium text-slate-700"><span>Remind me every</span><Select<number> aria-label="Eye break reminder interval" value={wellnessSettings.eyeReminderIntervalMinutes} onChange={(eyeReminderIntervalMinutes) => updateWellnessSettings({ eyeReminderIntervalMinutes })} options={[1, 20, 30, 45, 60, 90, 120].map((minutes) => ({ value: minutes, label: minutes === 1 ? "1 minute (testing)" : `${minutes} minutes` }))} /></label>
-          <label className="flex flex-col gap-1.5 text-sm font-medium text-slate-700"><span>Optional message</span><Input value={wellnessSettings.eyeReminderMessage} maxLength={160} placeholder="Add a personal note" onChange={(event) => updateWellnessSettings({ eyeReminderMessage: event.target.value })} aria-label="Optional eye break reminder message" /></label>
+          <label className="flex flex-col gap-1.5 text-sm font-medium text-slate-700"><span>Full reminder message</span><Input.TextArea value={wellnessSettings.eyeReminderMessage} maxLength={500} rows={7} placeholder="Write the complete eye reminder" onChange={(event) => updateWellnessSettings({ eyeReminderMessage: event.target.value })} aria-label="Full eye break reminder message" /></label>
           <Text type="secondary">Telegram reminders use the destination and delivery switch set in Telegram settings.</Text>
         </>}
       </Space>
