@@ -101,7 +101,7 @@ async function buildWaterLogButton(userId: string, settings: WaterReminderMessag
     markup: {
       inline_keyboard: [[{
         text: `✅ I drank ${settings.servingMl.toLocaleString("en-US")} ml`,
-        callback_data: `water:${actionId}`,
+        callback_data: `water:ask:${actionId}`,
       }]],
     } satisfies TelegramReplyMarkup,
   };
