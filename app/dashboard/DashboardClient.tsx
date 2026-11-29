@@ -14,6 +14,7 @@ import {
   ArrowUpRight,
   ChartNoAxesCombined,
   ClipboardList,
+  Droplets,
   Eye,
   EyeOff,
   FolderKanban,
@@ -46,6 +47,12 @@ const formatTotal = (minutes: number | null) => {
 };
 
 const shortcuts = [
+  {
+    title: "Daily Tracking",
+    description: "Track hydration, movement, and daily routines",
+    href: "/daily-tracking",
+    icon: Droplets,
+  },
   {
     title: "Projects",
     description: "Manage your project list",
@@ -221,7 +228,7 @@ export default function DashboardClient() {
           <section className="overflow-hidden rounded-xl border border-slate-200 bg-white">
             <div className="border-b border-slate-100 px-4 py-4 sm:px-5">
               <h2 className="text-sm font-semibold text-slate-900">Workspace</h2>
-              <p className="mt-0.5 text-xs text-slate-500">Projects and reports</p>
+              <p className="mt-0.5 text-xs text-slate-500">Daily wellbeing, projects, and reports</p>
             </div>
             <ul className="divide-y divide-slate-100">
               {shortcuts.map(({ title, description, href, icon: Icon }) => (

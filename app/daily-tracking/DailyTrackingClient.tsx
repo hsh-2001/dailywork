@@ -208,8 +208,15 @@ export default function DailyTrackingClient() {
         console.error("Unable to sync water intake", error);
       }
     };
+    const refreshWhenVisible = () => {
+      if (document.visibilityState === "visible") void syncWaterProgress();
+    };
+    document.addEventListener("visibilitychange", refreshWhenVisible);
     void syncWaterProgress();
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+      document.removeEventListener("visibilitychange", refreshWhenVisible);
+    };
   }, [settingsLoaded]);
 
   const updateWellnessProgress = (updates: Partial<Omit<WellnessProgress, "date">>) => {

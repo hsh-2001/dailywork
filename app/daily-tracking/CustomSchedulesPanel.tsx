@@ -46,6 +46,7 @@ const EMPTY_DRAFT: ScheduleDraft = {
   enabled: true,
 };
 const { Text, Title } = Typography;
+const neutralTagStyle = { background: "#f1f5f9", color: "#475569" };
 
 function getRepeatPreset(days: number[]): RepeatPreset {
   const sorted = [...days].sort((a, b) => a - b);
@@ -276,8 +277,8 @@ export default function CustomSchedulesPanel() {
             <Text type="secondary">Build reminders around the activities that make your day work better.</Text>
             {!loading && !loadError && (
               <Space size={8} wrap>
-                <Tag color="blue">{schedules.length} {schedules.length === 1 ? "schedule" : "schedules"}</Tag>
-                <Tag color={schedules.some((schedule) => schedule.enabled) ? "success" : undefined}>
+                <Tag bordered={false} style={neutralTagStyle}>{schedules.length} {schedules.length === 1 ? "schedule" : "schedules"}</Tag>
+                <Tag bordered={false} style={neutralTagStyle}>
                   {schedules.filter((schedule) => schedule.enabled).length} active
                 </Tag>
               </Space>
@@ -307,7 +308,7 @@ export default function CustomSchedulesPanel() {
               <Card variant="borderless" styles={{ body: { padding: 20 } }} style={{ borderRadius: 20, height: "100%", opacity: schedule.enabled ? 1 : 0.72 }}>
                 <Flex align="flex-start" justify="space-between" gap={12}>
                   <Flex align="flex-start" gap={12} style={{ minWidth: 0 }}>
-                    <span style={{ display: "inline-flex", flexShrink: 0, alignItems: "center", justifyContent: "center", width: 42, height: 42, borderRadius: 14, background: schedule.enabled ? "#eef2ff" : "#f1f5f9", color: schedule.enabled ? "#4f46e5" : "#64748b" }}>
+                    <span style={{ display: "inline-flex", flexShrink: 0, alignItems: "center", justifyContent: "center", width: 42, height: 42, borderRadius: 14, background: "#f1f5f9", color: "#475569" }}>
                       <span aria-hidden="true" style={{ fontSize: 22, lineHeight: 1 }}>{schedule.icon || DEFAULT_CUSTOM_SCHEDULE_ICON}</span>
                     </span>
                     <Flex vertical gap={4} style={{ minWidth: 0 }}>
@@ -325,17 +326,17 @@ export default function CustomSchedulesPanel() {
                       cancelButtonProps={{ size: "middle" }}
                       onConfirm={() => deleteSchedule(schedule)}
                     >
-                      <Button type="text" size="middle" danger icon={<Trash2 size={16} />} aria-label={`Delete ${schedule.title}`} title={`Delete ${schedule.title}`} loading={busyScheduleId === schedule.id} />
+                      <Button type="text" size="middle" className="text-slate-500 hover:text-slate-900" icon={<Trash2 size={16} />} aria-label={`Delete ${schedule.title}`} title={`Delete ${schedule.title}`} loading={busyScheduleId === schedule.id} />
                     </Popconfirm>
                   </Space>
                 </Flex>
                 <Flex wrap="wrap" gap={8} style={{ marginTop: 18 }}>
-                  <Tag bordered={false} icon={<Clock3 size={13} />} color="blue">{schedule.scheduledTime}</Tag>
-                  <Tag bordered={false} color="purple">{schedule.scheduleDate ? `Once · ${dayjs(schedule.scheduleDate).format("D MMM YYYY")}` : formatDays(schedule.daysOfWeek)}</Tag>
-                  <Tag bordered={false} icon={<Bell size={13} />} color={schedule.notificationEnabled ? "gold" : undefined}>
+                  <Tag bordered={false} icon={<Clock3 size={13} />} style={neutralTagStyle}>{schedule.scheduledTime}</Tag>
+                  <Tag bordered={false} style={neutralTagStyle}>{schedule.scheduleDate ? `Once · ${dayjs(schedule.scheduleDate).format("D MMM YYYY")}` : formatDays(schedule.daysOfWeek)}</Tag>
+                  <Tag bordered={false} icon={<Bell size={13} />} style={neutralTagStyle}>
                     {schedule.notificationEnabled ? "Telegram on" : "No notification"}
                   </Tag>
-                  <Tag bordered={false} color={schedule.enabled ? "success" : undefined}>
+                  <Tag bordered={false} style={neutralTagStyle}>
                     {schedule.enabled ? "Active" : "Inactive"}
                   </Tag>
                 </Flex>

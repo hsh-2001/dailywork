@@ -97,7 +97,9 @@ export async function POST(request: NextRequest) {
     const callbackQuery = getCallbackQuery(update);
     if (!callbackQuery) return Response.json({ ok: true });
 
-    const match = /^water:ask:([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i.exec(callbackQuery.data);
+    // Accept the original callback format used by commit 5f15e3d as well as
+    // the current format, so buttons in already-sent reminders keep working.
+    const match = /^water:(?:ask:)?([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i.exec(callbackQuery.data);
     if (!match) return answerCallbackQuery(callbackQuery.id, "This button is not supported.");
 
     const result = await recordWaterReminderAction(match[1]);

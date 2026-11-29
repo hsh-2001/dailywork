@@ -3,7 +3,7 @@ import { waterReminderSettingsTable } from "../db/tables/water_reminder_settings
 import { healthReminderSettingsTable } from "../db/tables/health_reminder_settings";
 import { customSchedulesTable } from "../db/tables/custom_schedules";
 import { waterReminderActionsTable } from "../db/tables/water_intake";
-import { and, eq, isNull, lt, lte } from "drizzle-orm";
+import { and, eq, isNull, lt, lte, or } from "drizzle-orm";
 import { APP_TZ } from "@/utils/datetime";
 import { getRandomMovementReminder } from "@/utils/movement-reminder-messages";
 
@@ -125,7 +125,7 @@ async function buildWaterLogButton(
       inline_keyboard: [
         [
           {
-            text: `✅ I drank ${settings.servingMl.toLocaleString("en-US")} ml`,
+            text: `➕ Add ${settings.servingMl.toLocaleString("en-US")} ml`,
             callback_data: `water:ask:${actionId}`,
           },
         ],
@@ -254,13 +254,39 @@ export async function runDueWaterReminders(now = new Date()) {
       and(
         eq(waterReminderSettingsTable.enabled, true),
         eq(waterReminderSettingsTable.telegramEnabled, true),
-        lte(waterReminderSettingsTable.nextReminderAt, now),
+        or(
+          lte(waterReminderSettingsTable.nextReminderAt, now),
+          isNull(waterReminderSettingsTable.nextReminderAt),
+        ),
       ),
     )
     .limit(100);
 
   for (const settings of dueSettings) {
-    if (!settings.nextReminderAt) continue;
+    if (!settings.nextReminderAt) {
+      // Recover enabled schedules created before their due time was initialized.
+      const nextReminderAt = new Date(
+        now.getTime() + settings.intervalMinutes * 60_000,
+      );
+      const [initialized] = await db
+        .update(waterReminderSettingsTable)
+        .set({ nextReminderAt, updatedAt: now })
+        .where(
+          and(
+            eq(waterReminderSettingsTable.userId, settings.userId),
+            eq(waterReminderSettingsTable.enabled, true),
+            eq(waterReminderSettingsTable.telegramEnabled, true),
+            isNull(waterReminderSettingsTable.nextReminderAt),
+          ),
+        )
+        .returning({ userId: waterReminderSettingsTable.userId });
+      if (initialized) {
+        console.info("Initialized a missing water reminder schedule", {
+          nextReminderAt,
+        });
+      }
+      continue;
+    }
     if (
       isQuietTime(now, {
         enabled: settings.quietHoursEnabled,
@@ -293,7 +319,28 @@ export async function runDueWaterReminders(now = new Date()) {
       .returning({ userId: waterReminderSettingsTable.userId });
 
     if (!claimed) continue;
-    const waterAction = await buildWaterLogButton(settings.userId, settings);
+    let waterAction: Awaited<ReturnType<typeof buildWaterLogButton>>;
+    try {
+      waterAction = await buildWaterLogButton(settings.userId, settings);
+    } catch (error) {
+      console.error(
+        "Unable to create water reminder action; keeping the reminder due for retry",
+        error,
+      );
+      await db
+        .update(waterReminderSettingsTable)
+        .set({ nextReminderAt: settings.nextReminderAt, updatedAt: now })
+        .where(
+          and(
+            eq(waterReminderSettingsTable.userId, settings.userId),
+            eq(
+              waterReminderSettingsTable.nextReminderAt,
+              claimedNextReminderAt,
+            ),
+          ),
+        );
+      continue;
+    }
     const sent = await sendTelegramMessage(
       settings.telegramChatId,
       formatWaterReminder(settings),
