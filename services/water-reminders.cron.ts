@@ -181,7 +181,12 @@ export async function runDueWaterReminders(now = new Date()) {
     return;
   }
 
-  await db.delete(waterReminderActionsTable).where(lt(waterReminderActionsTable.expiresAt, now));
+  try {
+    await db.delete(waterReminderActionsTable).where(lt(waterReminderActionsTable.expiresAt, now));
+  } catch (error) {
+    // Reminder delivery should continue if callback-action cleanup is temporarily unavailable.
+    console.error("Unable to clean up expired water reminder actions", error);
+  }
 
   const dueSettings = await db
     .select({
@@ -232,7 +237,9 @@ export async function runDueWaterReminders(now = new Date()) {
       waterAction.markup,
     );
     if (!sent) {
-      await db.delete(waterReminderActionsTable).where(eq(waterReminderActionsTable.id, waterAction.actionId));
+      await db.delete(waterReminderActionsTable).where(eq(waterReminderActionsTable.id, waterAction.actionId)).catch((error) => {
+        console.error("Unable to delete unsent water reminder action", error);
+      });
       // Keep failed deliveries due so the next cron invocation can retry them.
       await db
         .update(waterReminderSettingsTable)
