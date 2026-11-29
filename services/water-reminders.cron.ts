@@ -231,17 +231,25 @@ export async function runDueWaterReminders(now = new Date()) {
       .returning({ userId: waterReminderSettingsTable.userId });
 
     if (!claimed) continue;
-    const waterAction = await buildWaterLogButton(settings.userId, settings);
+    let waterAction: Awaited<ReturnType<typeof buildWaterLogButton>> | null = null;
+    try {
+      waterAction = await buildWaterLogButton(settings.userId, settings);
+    } catch (error) {
+      // A missing or temporarily unavailable action table must not block the reminder itself.
+      console.error("Unable to create water reminder action; sending reminder without its drink button", error);
+    }
     const sent = await sendTelegramMessage(
       settings.telegramChatId,
       formatWaterReminder(settings),
       "Water reminder",
-      waterAction.markup,
+      waterAction?.markup,
     );
     if (!sent) {
-      await db.delete(waterReminderActionsTable).where(eq(waterReminderActionsTable.id, waterAction.actionId)).catch((error) => {
-        console.error("Unable to delete unsent water reminder action", error);
-      });
+      if (waterAction) {
+        await db.delete(waterReminderActionsTable).where(eq(waterReminderActionsTable.id, waterAction.actionId)).catch((error) => {
+          console.error("Unable to delete unsent water reminder action", error);
+        });
+      }
       // Keep failed deliveries due so the next cron invocation can retry them.
       await db
         .update(waterReminderSettingsTable)
