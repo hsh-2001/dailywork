@@ -9,10 +9,12 @@ const WATER_SETTINGS_KEY = "daily-work-water-settings";
 const WATER_PROGRESS_KEY = "daily-work-water-progress";
 const WELLNESS_PROGRESS_KEY = "daily-work-wellness-progress";
 const WELLNESS_SETTINGS_KEY = "daily-work-wellness-settings";
+const TRACKING_TAB_KEY = "daily-work-tracking-tab";
 
 type Settings = { enabled: boolean; intervalMinutes: number; goalMl: number; servingMl: number; telegramEnabled: boolean; telegramChatId: string; reminderMessage: string };
 type Progress = { date: string; amountMl: number };
 type WellnessProgress = { date: string; eyeBreaks: number; movementMinutes: number };
+type TrackingTab = "water" | "eyes" | "body";
 type WellnessSettings = {
   eyeBreakGoal: number;
   movementGoalMinutes: number;
@@ -48,6 +50,7 @@ export default function DailyTrackingClient() {
   const [amount, setAmount] = useState(0);
   const [wellnessProgress, setWellnessProgress] = useState(DEFAULT_WELLNESS_PROGRESS);
   const [wellnessSettings, setWellnessSettings] = useState(DEFAULT_WELLNESS_SETTINGS);
+  const [activeTab, setActiveTab] = useState<TrackingTab>("water");
   const [settingsSaveState, setSettingsSaveState] = useState<"ready" | "saving" | "saved" | "error">("ready");
 
   const persistSettings = (waterSettings: Settings, healthSettings: WellnessSettings) => {
@@ -65,6 +68,8 @@ export default function DailyTrackingClient() {
   };
 
   useEffect(() => {
+    const savedTab = localStorage.getItem(TRACKING_TAB_KEY);
+    if (savedTab === "water" || savedTab === "eyes" || savedTab === "body") setActiveTab(savedTab);
     const localSaved = readJson<Partial<Settings> | null>(WATER_SETTINGS_KEY, null);
     const localSettings = { ...DEFAULT_SETTINGS, ...localSaved };
     if (localSaved) setSettings(localSettings);
@@ -165,14 +170,14 @@ export default function DailyTrackingClient() {
   const progress = Math.min(100, Math.round((amount / settings.goalMl) * 100));
   const { Title, Text } = Typography;
   const waterSettingsPanel = (
-    <Space orientation="vertical" size={16} style={{ display: "flex" }}>
-      <Card variant="borderless" className="shadow-sm" style={{ borderRadius: 20 }} title="Water goals">
+    <Space orientation="vertical" size={16} className="w-full min-w-0" style={{ display: "flex" }}>
+      <Card variant="borderless" className="w-full min-w-0 shadow-sm" style={{ borderRadius: 20 }} title="Water goals">
         <Row gutter={[16, 16]}>
           <Col xs={24} sm={12}><label className="flex flex-col gap-1.5 text-sm font-medium text-slate-700"><span>Daily goal</span><InputNumber min={250} max={6000} step={250} value={settings.goalMl} suffix="ml" aria-label="Daily water goal" onChange={(goalMl) => typeof goalMl === "number" && saveSettings({ ...settings, goalMl })} style={{ width: "100%" }} /></label></Col>
           <Col xs={24} sm={12}><label className="flex flex-col gap-1.5 text-sm font-medium text-slate-700"><span>Serving size</span><InputNumber min={100} max={1000} step={50} value={settings.servingMl} suffix="ml" aria-label="Water serving size" onChange={(servingMl) => typeof servingMl === "number" && saveSettings({ ...settings, servingMl })} style={{ width: "100%" }} /></label></Col>
         </Row>
       </Card>
-      <Card variant="borderless" className="shadow-sm" style={{ borderRadius: 20 }} title="Water reminders" extra={<Tag variant="filled" color={settings.enabled && settings.telegramEnabled ? "success" : "default"}>{settings.enabled && settings.telegramEnabled ? "On" : "Off"}</Tag>}>
+      <Card variant="borderless" className="w-full min-w-0 shadow-sm" style={{ borderRadius: 20 }} title="Water reminders" extra={<Tag variant="filled" color={settings.enabled && settings.telegramEnabled ? "success" : "default"}>{settings.enabled && settings.telegramEnabled ? "On" : "Off"}</Tag>}>
         <Space orientation="vertical" size={14} style={{ display: "flex" }}>
           <div className="flex items-center justify-between gap-4">
             <div>
@@ -191,7 +196,7 @@ export default function DailyTrackingClient() {
     </Space>
   );
   const eyeSettingsPanel = (
-    <Card variant="borderless" className="shadow-sm" style={{ borderRadius: 20 }} title="Eye care settings">
+    <Card variant="borderless" className="w-full min-w-0 shadow-sm" style={{ borderRadius: 20 }} title="Eye care settings">
       <Space orientation="vertical" size={14} style={{ display: "flex" }}>
         <label className="flex flex-col gap-1.5 text-sm font-medium text-slate-700"><span>Daily eye break goal</span><InputNumber min={1} max={24} value={wellnessSettings.eyeBreakGoal} suffix="breaks" aria-label="Daily eye break goal" onChange={(eyeBreakGoal) => typeof eyeBreakGoal === "number" && updateWellnessSettings({ eyeBreakGoal })} style={{ width: "100%" }} /></label>
         <div className="flex items-center justify-between gap-4"><div><Text strong>Scheduled eye reminders</Text><div><Text type="secondary">20-20-20 eye rest routine</Text></div></div><Switch aria-label="Enable eye break reminders" checked={wellnessSettings.eyeRemindersEnabled} onChange={(eyeRemindersEnabled) => updateWellnessSettings({ eyeRemindersEnabled })} /></div>
@@ -204,7 +209,7 @@ export default function DailyTrackingClient() {
     </Card>
   );
   const movementSettingsPanel = (
-    <Card variant="borderless" className="shadow-sm" style={{ borderRadius: 20 }} title="Movement settings">
+    <Card variant="borderless" className="w-full min-w-0 shadow-sm" style={{ borderRadius: 20 }} title="Movement settings">
       <Space orientation="vertical" size={14} style={{ display: "flex" }}>
         <label className="flex flex-col gap-1.5 text-sm font-medium text-slate-700"><span>Daily movement goal</span><InputNumber min={5} max={300} step={5} value={wellnessSettings.movementGoalMinutes} suffix="min" aria-label="Daily movement goal" onChange={(movementGoalMinutes) => typeof movementGoalMinutes === "number" && updateWellnessSettings({ movementGoalMinutes })} style={{ width: "100%" }} /></label>
         <div className="flex items-center justify-between gap-4"><div><Text strong>Scheduled movement reminders</Text><div><Text type="secondary">A prompt to stand, stretch, or walk</Text></div></div><Switch aria-label="Enable movement reminders" checked={wellnessSettings.movementRemindersEnabled} onChange={(movementRemindersEnabled) => updateWellnessSettings({ movementRemindersEnabled })} /></div>
@@ -216,6 +221,75 @@ export default function DailyTrackingClient() {
       </Space>
     </Card>
   );
+  const tabPanels: Record<TrackingTab, React.ReactNode> = {
+    water: (
+      <Space orientation="vertical" size={16} className="w-full min-w-0" style={{ display: "flex" }}>
+        <Card variant="borderless" className="w-full min-w-0 shadow-sm" style={{ borderRadius: 20 }}>
+          <Space orientation="vertical" size={16} style={{ display: "flex" }}>
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <Statistic title="Today's water" value={amount} suffix="ml" styles={{ content: { fontSize: 36, fontWeight: 700, color: "#0f172a" } }} />
+                <Text type="secondary">of {settings.goalMl.toLocaleString()} ml daily goal</Text>
+              </div>
+              <span className="flex size-12 items-center justify-center rounded-2xl bg-sky-50 text-sky-600"><Droplets size={26} aria-hidden="true" /></span>
+            </div>
+            <div>
+              <Progress percent={progress} showInfo={false} strokeColor="#0ea5e9" railColor="#e2e8f0" aria-label="Daily water goal" />
+              <Text type="secondary">{progress}% of your daily goal</Text>
+            </div>
+            <Space wrap size={10}>
+              <Button type="primary" icon={<Plus size={16} />} onClick={() => addWater(settings.servingMl)}>Add {settings.servingMl} ml</Button>
+              <Button icon={<Minus size={16} />} disabled={amount === 0} aria-label="Remove one serving" onClick={() => addWater(-settings.servingMl)} />
+              {progress >= 100 && <Tag color="success" icon={<Check size={13} />}>Goal reached</Tag>}
+            </Space>
+          </Space>
+        </Card>
+        {waterSettingsPanel}
+      </Space>
+    ),
+    eyes: (
+      <Space orientation="vertical" size={16} className="w-full min-w-0" style={{ display: "flex" }}>
+        <Card variant="borderless" className="w-full min-w-0 shadow-sm" style={{ borderRadius: 20 }}>
+          <Space orientation="vertical" size={16} style={{ display: "flex" }}>
+            <div>
+              <Statistic title="Eye breaks today" value={wellnessProgress.eyeBreaks} suffix={`/ ${wellnessSettings.eyeBreakGoal}`} styles={{ content: { fontSize: 34, fontWeight: 700, color: "#0f172a" } }} />
+              <Text type="secondary">Try the 20-20-20 routine: every 20 minutes, look about 20 feet away for 20 seconds.</Text>
+            </div>
+            <Progress percent={Math.min(100, Math.round(wellnessProgress.eyeBreaks / wellnessSettings.eyeBreakGoal * 100))} showInfo={false} strokeColor="#8b5cf6" railColor="#ede9fe" aria-label="Eye break goal" />
+            <Space wrap>
+              <Button type="primary" icon={<Eye size={16} />} onClick={() => updateWellnessProgress({ eyeBreaks: wellnessProgress.eyeBreaks + 1 })}>Log an eye break</Button>
+              <Button disabled={wellnessProgress.eyeBreaks === 0} onClick={() => updateWellnessProgress({ eyeBreaks: Math.max(0, wellnessProgress.eyeBreaks - 1) })}>Undo</Button>
+            </Space>
+          </Space>
+        </Card>
+        {eyeSettingsPanel}
+      </Space>
+    ),
+    body: (
+      <Space orientation="vertical" size={16} className="w-full min-w-0" style={{ display: "flex" }}>
+        <Card variant="borderless" className="w-full min-w-0 shadow-sm" style={{ borderRadius: 20 }}>
+          <Space orientation="vertical" size={16} style={{ display: "flex" }}>
+            <div>
+              <Statistic title="Movement today" value={wellnessProgress.movementMinutes} suffix={`/ ${wellnessSettings.movementGoalMinutes} min`} styles={{ content: { fontSize: 34, fontWeight: 700, color: "#0f172a" } }} />
+              <Text type="secondary">Track a walk, stretch, or any time you get up and move.</Text>
+            </div>
+            <Progress percent={Math.min(100, Math.round(wellnessProgress.movementMinutes / wellnessSettings.movementGoalMinutes * 100))} showInfo={false} strokeColor="#10b981" railColor="#d1fae5" aria-label="Movement goal" />
+            <Space wrap>
+              <Button type="primary" icon={<Plus size={16} />} onClick={() => updateWellnessProgress({ movementMinutes: wellnessProgress.movementMinutes + 5 })}>Add 5 minutes</Button>
+              <Button onClick={() => updateWellnessProgress({ movementMinutes: wellnessProgress.movementMinutes + 10 })}>Add 10 minutes</Button>
+              <Button disabled={wellnessProgress.movementMinutes === 0} onClick={() => updateWellnessProgress({ movementMinutes: Math.max(0, wellnessProgress.movementMinutes - 5) })}>Undo 5</Button>
+            </Space>
+          </Space>
+        </Card>
+        {movementSettingsPanel}
+      </Space>
+    ),
+  };
+  const tabItems = [
+    { key: "water" as const, label: "Water", icon: Droplets },
+    { key: "eyes" as const, label: "Eye care", icon: Eye },
+    { key: "body" as const, label: "Movement", icon: PersonStanding },
+  ];
 
   return (
     <main className="min-h-screen bg-slate-50 px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
@@ -227,78 +301,19 @@ export default function DailyTrackingClient() {
         </div>
 
         <Tabs
-          defaultActiveKey="water"
-          items={[
-            {
-              key: "water",
-              label: <span className="flex items-center gap-2"><Droplets size={16} />Water</span>,
-              children: <Space orientation="vertical" size={16} style={{ display: "flex" }}>
-                <Card variant="borderless" className="shadow-sm" style={{ borderRadius: 20 }}>
-                <Space orientation="vertical" size={16} style={{ display: "flex" }}>
-                  <div className="flex items-start justify-between gap-4">
-                    <div>
-                      <Statistic title="Today's water" value={amount} suffix="ml" styles={{ content: { fontSize: 36, fontWeight: 700, color: "#0f172a" } }} />
-                      <Text type="secondary">of {settings.goalMl.toLocaleString()} ml daily goal</Text>
-                    </div>
-                    <span className="flex size-12 items-center justify-center rounded-2xl bg-sky-50 text-sky-600"><Droplets size={26} aria-hidden="true" /></span>
-                  </div>
-                  <div>
-                    <Progress percent={progress} showInfo={false} strokeColor="#0ea5e9" railColor="#e2e8f0" aria-label="Daily water goal" />
-                    <Text type="secondary">{progress}% of your daily goal</Text>
-                  </div>
-                  <Space wrap size={10}>
-                    <Button type="primary" size="large" icon={<Plus size={16} />} onClick={() => addWater(settings.servingMl)}>Add {settings.servingMl} ml</Button>
-                    <Button icon={<Minus size={16} />} disabled={amount === 0} aria-label="Remove one serving" onClick={() => addWater(-settings.servingMl)} />
-                    {progress >= 100 && <Tag color="success" icon={<Check size={13} />}>Goal reached</Tag>}
-                  </Space>
-                </Space>
-                </Card>
-                {waterSettingsPanel}
-              </Space>,
-            },
-            {
-              key: "eyes",
-              label: <span className="flex items-center gap-2"><Eye size={16} />Eye care</span>,
-              children: <Space orientation="vertical" size={16} style={{ display: "flex" }}>
-                <Card variant="borderless" className="shadow-sm" style={{ borderRadius: 20 }}>
-                <Space orientation="vertical" size={16} style={{ display: "flex" }}>
-                  <div>
-                    <Statistic title="Eye breaks today" value={wellnessProgress.eyeBreaks} suffix={`/ ${wellnessSettings.eyeBreakGoal}`} styles={{ content: { fontSize: 34, fontWeight: 700, color: "#0f172a" } }} />
-                    <Text type="secondary">Try the 20-20-20 routine: every 20 minutes, look about 20 feet away for 20 seconds.</Text>
-                  </div>
-                  <Progress percent={Math.min(100, Math.round(wellnessProgress.eyeBreaks / wellnessSettings.eyeBreakGoal * 100))} showInfo={false} strokeColor="#8b5cf6" railColor="#ede9fe" aria-label="Eye break goal" />
-                  <Space wrap>
-                    <Button type="primary" icon={<Eye size={16} />} onClick={() => updateWellnessProgress({ eyeBreaks: wellnessProgress.eyeBreaks + 1 })}>Log an eye break</Button>
-                    <Button disabled={wellnessProgress.eyeBreaks === 0} onClick={() => updateWellnessProgress({ eyeBreaks: Math.max(0, wellnessProgress.eyeBreaks - 1) })}>Undo</Button>
-                  </Space>
-                </Space>
-                </Card>
-                {eyeSettingsPanel}
-              </Space>,
-            },
-            {
-              key: "body",
-              label: <span className="flex items-center gap-2"><PersonStanding size={16} />Movement</span>,
-              children: <Space orientation="vertical" size={16} style={{ display: "flex" }}>
-                <Card variant="borderless" className="shadow-sm" style={{ borderRadius: 20 }}>
-                <Space orientation="vertical" size={16} style={{ display: "flex" }}>
-                  <div>
-                    <Statistic title="Movement today" value={wellnessProgress.movementMinutes} suffix={`/ ${wellnessSettings.movementGoalMinutes} min`} styles={{ content: { fontSize: 34, fontWeight: 700, color: "#0f172a" } }} />
-                    <Text type="secondary">Track a walk, stretch, or any time you get up and move.</Text>
-                  </div>
-                  <Progress percent={Math.min(100, Math.round(wellnessProgress.movementMinutes / wellnessSettings.movementGoalMinutes * 100))} showInfo={false} strokeColor="#10b981" railColor="#d1fae5" aria-label="Movement goal" />
-                  <Space wrap>
-                    <Button type="primary" icon={<Plus size={16} />} onClick={() => updateWellnessProgress({ movementMinutes: wellnessProgress.movementMinutes + 5 })}>Add 5 minutes</Button>
-                    <Button onClick={() => updateWellnessProgress({ movementMinutes: wellnessProgress.movementMinutes + 10 })}>Add 10 minutes</Button>
-                    <Button disabled={wellnessProgress.movementMinutes === 0} onClick={() => updateWellnessProgress({ movementMinutes: Math.max(0, wellnessProgress.movementMinutes - 5) })}>Undo 5</Button>
-                  </Space>
-                </Space>
-                </Card>
-                {movementSettingsPanel}
-              </Space>,
-            },
-
-          ]}
+          type="card"
+          activeKey={activeTab}
+          tabBarGutter={4}
+          onChange={(key) => {
+            if (key !== "water" && key !== "eyes" && key !== "body") return;
+            setActiveTab(key);
+            localStorage.setItem(TRACKING_TAB_KEY, key);
+          }}
+          items={tabItems.map(({ key, label, icon: Icon }) => ({
+            key,
+            label: <span className="flex items-center gap-2"><Icon size={16} aria-hidden="true" />{label}</span>,
+            children: tabPanels[key],
+          }))}
         />
       </div>
     </main>
