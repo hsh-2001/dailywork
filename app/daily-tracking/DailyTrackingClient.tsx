@@ -2,15 +2,39 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Alert, App, Button, Card, Col, Input, InputNumber, Progress, Row, Select, Space, Statistic, Switch, Tag, Typography } from "antd";
-import { Bell, Check, Droplets, Minus, Plus, Send } from "lucide-react";
+import { Alert, App, Button, Card, Col, Input, InputNumber, Progress, Row, Select, Space, Statistic, Switch, Tabs, Tag, Typography } from "antd";
+import { Check, Droplets, Eye, Minus, PersonStanding, Plus, Send } from "lucide-react";
 
 const WATER_SETTINGS_KEY = "daily-work-water-settings";
 const WATER_PROGRESS_KEY = "daily-work-water-progress";
+const WELLNESS_PROGRESS_KEY = "daily-work-wellness-progress";
+const WELLNESS_SETTINGS_KEY = "daily-work-wellness-settings";
 
 type Settings = { enabled: boolean; intervalMinutes: number; goalMl: number; servingMl: number; telegramEnabled: boolean; telegramChatId: string; reminderMessage: string };
 type Progress = { date: string; amountMl: number };
+type WellnessProgress = { date: string; eyeBreaks: number; movementMinutes: number };
+type WellnessSettings = {
+  eyeBreakGoal: number;
+  movementGoalMinutes: number;
+  eyeRemindersEnabled: boolean;
+  eyeReminderIntervalMinutes: number;
+  eyeReminderMessage: string;
+  movementRemindersEnabled: boolean;
+  movementReminderIntervalMinutes: number;
+  movementReminderMessage: string;
+};
 const DEFAULT_SETTINGS: Settings = { enabled: false, intervalMinutes: 60, goalMl: 2000, servingMl: 250, telegramEnabled: false, telegramChatId: "", reminderMessage: "A quick reminder to pause and drink some water." };
+const DEFAULT_WELLNESS_PROGRESS: WellnessProgress = { date: "", eyeBreaks: 0, movementMinutes: 0 };
+const DEFAULT_WELLNESS_SETTINGS: WellnessSettings = {
+  eyeBreakGoal: 8,
+  movementGoalMinutes: 30,
+  eyeRemindersEnabled: false,
+  eyeReminderIntervalMinutes: 20,
+  eyeReminderMessage: "Look at something about 20 feet away for 20 seconds.",
+  movementRemindersEnabled: false,
+  movementReminderIntervalMinutes: 60,
+  movementReminderMessage: "Take a short stretch or movement break.",
+};
 const todayKey = () => new Date().toLocaleDateString("en-CA");
 
 function readJson<T>(key: string, fallback: T): T {
@@ -22,7 +46,23 @@ export default function DailyTrackingClient() {
   const { notification } = App.useApp();
   const [settings, setSettings] = useState(DEFAULT_SETTINGS);
   const [amount, setAmount] = useState(0);
+  const [wellnessProgress, setWellnessProgress] = useState(DEFAULT_WELLNESS_PROGRESS);
+  const [wellnessSettings, setWellnessSettings] = useState(DEFAULT_WELLNESS_SETTINGS);
   const [settingsSaveState, setSettingsSaveState] = useState<"ready" | "saving" | "saved" | "error">("ready");
+
+  const persistSettings = (waterSettings: Settings, healthSettings: WellnessSettings) => {
+    setSettingsSaveState("saving");
+    localStorage.setItem(WATER_SETTINGS_KEY, JSON.stringify(waterSettings));
+    localStorage.setItem(WELLNESS_SETTINGS_KEY, JSON.stringify(healthSettings));
+    void fetch("/api/v1/water-settings", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ...waterSettings, ...healthSettings }),
+    }).then((response) => {
+      if (!response.ok) throw new Error("Could not save settings");
+      setSettingsSaveState("saved");
+    }).catch(() => setSettingsSaveState("error"));
+  };
 
   useEffect(() => {
     const localSaved = readJson<Partial<Settings> | null>(WATER_SETTINGS_KEY, null);
@@ -30,22 +70,46 @@ export default function DailyTrackingClient() {
     if (localSaved) setSettings(localSettings);
     const progress = readJson<Progress>(WATER_PROGRESS_KEY, { date: todayKey(), amountMl: 0 });
     setAmount(progress.date === todayKey() ? progress.amountMl : 0);
+    const savedWellness = readJson<WellnessProgress>(WELLNESS_PROGRESS_KEY, DEFAULT_WELLNESS_PROGRESS);
+    setWellnessProgress(savedWellness.date === todayKey() ? savedWellness : { ...DEFAULT_WELLNESS_PROGRESS, date: todayKey() });
+    const localWellnessSettings = { ...DEFAULT_WELLNESS_SETTINGS, ...readJson<Partial<WellnessSettings>>(WELLNESS_SETTINGS_KEY, {}) };
+    setWellnessSettings(localWellnessSettings);
     void fetch("/api/v1/water-settings")
       .then(async (response) => {
         if (!response.ok) throw new Error("Could not load water settings");
         const result = await response.json();
-        const remote = result.data?.settings as Settings | undefined;
+        const remote = result.data?.settings as (Settings & WellnessSettings) | undefined;
         if (!remote) throw new Error("Water settings were missing");
         if (result.data.configured) {
           setSettings(remote);
+          setWellnessSettings({
+            eyeBreakGoal: remote.eyeBreakGoal,
+            movementGoalMinutes: remote.movementGoalMinutes,
+            eyeRemindersEnabled: remote.eyeRemindersEnabled,
+            eyeReminderIntervalMinutes: remote.eyeReminderIntervalMinutes,
+            eyeReminderMessage: remote.eyeReminderMessage,
+            movementRemindersEnabled: remote.movementRemindersEnabled,
+            movementReminderIntervalMinutes: remote.movementReminderIntervalMinutes,
+            movementReminderMessage: remote.movementReminderMessage,
+          });
           localStorage.setItem(WATER_SETTINGS_KEY, JSON.stringify(remote));
+          localStorage.setItem(WELLNESS_SETTINGS_KEY, JSON.stringify({
+            eyeBreakGoal: remote.eyeBreakGoal,
+            movementGoalMinutes: remote.movementGoalMinutes,
+            eyeRemindersEnabled: remote.eyeRemindersEnabled,
+            eyeReminderIntervalMinutes: remote.eyeReminderIntervalMinutes,
+            eyeReminderMessage: remote.eyeReminderMessage,
+            movementRemindersEnabled: remote.movementRemindersEnabled,
+            movementReminderIntervalMinutes: remote.movementReminderIntervalMinutes,
+            movementReminderMessage: remote.movementReminderMessage,
+          }));
           setSettingsSaveState("saved");
         } else if (localSaved) {
           setSettingsSaveState("saving");
           await fetch("/api/v1/water-settings", {
             method: "PUT",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(localSettings),
+            body: JSON.stringify({ ...localSettings, ...localWellnessSettings }),
           }).then((saveResponse) => {
             if (!saveResponse.ok) throw new Error("Could not migrate water settings");
           });
@@ -59,16 +123,7 @@ export default function DailyTrackingClient() {
 
   const saveSettings = (next: Settings) => {
     setSettings(next);
-    setSettingsSaveState("saving");
-    localStorage.setItem(WATER_SETTINGS_KEY, JSON.stringify(next));
-    void fetch("/api/v1/water-settings", {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(next),
-    }).then((response) => {
-      if (!response.ok) throw new Error("Could not save water settings");
-      setSettingsSaveState("saved");
-    }).catch(() => setSettingsSaveState("error"));
+    persistSettings(next, wellnessSettings);
   };
 
   const addWater = (delta: number) => {
@@ -99,137 +154,150 @@ export default function DailyTrackingClient() {
     saveSettings({ ...settings, enabled: true });
   };
 
+  const updateWellnessProgress = (updates: Partial<Omit<WellnessProgress, "date">>) => {
+    const next = { ...wellnessProgress, ...updates, date: todayKey() };
+    setWellnessProgress(next);
+    localStorage.setItem(WELLNESS_PROGRESS_KEY, JSON.stringify(next));
+  };
+
+  const updateWellnessSettings = (updates: Partial<WellnessSettings>) => {
+    const next = { ...wellnessSettings, ...updates };
+    setWellnessSettings(next);
+    persistSettings(settings, next);
+  };
+
   const progress = Math.min(100, Math.round((amount / settings.goalMl) * 100));
   const { Title, Text } = Typography;
+  const waterSettingsPanel = (
+    <Space orientation="vertical" size={16} style={{ display: "flex" }}>
+      <Card variant="borderless" className="shadow-sm" style={{ borderRadius: 20 }} title="Water goals">
+        <Row gutter={[16, 16]}>
+          <Col xs={24} sm={12}><label className="flex flex-col gap-1.5 text-sm font-medium text-slate-700"><span>Daily goal</span><InputNumber min={250} max={6000} step={250} value={settings.goalMl} suffix="ml" aria-label="Daily water goal" onChange={(goalMl) => typeof goalMl === "number" && saveSettings({ ...settings, goalMl })} style={{ width: "100%" }} /></label></Col>
+          <Col xs={24} sm={12}><label className="flex flex-col gap-1.5 text-sm font-medium text-slate-700"><span>Serving size</span><InputNumber min={100} max={1000} step={50} value={settings.servingMl} suffix="ml" aria-label="Water serving size" onChange={(servingMl) => typeof servingMl === "number" && saveSettings({ ...settings, servingMl })} style={{ width: "100%" }} /></label></Col>
+        </Row>
+      </Card>
+      <Card variant="borderless" className="shadow-sm" style={{ borderRadius: 20 }} title="Water reminders" extra={<Tag variant="filled" color={settings.enabled ? "success" : "default"}>{settings.enabled ? "On" : "Off"}</Tag>}>
+        <Space orientation="vertical" size={14} style={{ display: "flex" }}>
+          <div className="flex items-center justify-between gap-4"><div><label htmlFor="water-reminders-switch"><Text strong>Scheduled reminders</Text></label><div><Text type="secondary">Get a reminder to drink water.</Text></div></div><Switch id="water-reminders-switch" checked={settings.enabled} onChange={(enabled) => enabled ? void enableReminders() : saveSettings({ ...settings, enabled: false })} /></div>
+          {settings.enabled && <div><Text strong>Remind me every</Text><Select<number> aria-label="Reminder interval" value={settings.intervalMinutes} onChange={(intervalMinutes) => saveSettings({ ...settings, intervalMinutes })} options={[1, 5, 10, 15, 20, 30, 45, 60, 90, 120].map((minute) => ({ value: minute, label: minute === 1 ? "1 minute (testing)" : minute < 60 ? `${minute} minutes` : `${minute / 60} hour${minute === 60 ? "" : "s"}` }))} style={{ width: "100%", marginTop: 8 }} /></div>}
+          <div className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 p-3"><div className="flex items-start gap-3"><Send size={17} className="mt-0.5 text-sky-700" /><div><label htmlFor="water-telegram-switch"><Text strong>Send to Telegram</Text></label><div><Text type="secondary">Reminders and logged drinks</Text></div></div></div><Switch id="water-telegram-switch" checked={settings.telegramEnabled} onChange={(telegramEnabled) => saveSettings({ ...settings, telegramEnabled })} /></div>
+          {settings.telegramEnabled && <Link href="/settings/telegram" className="w-fit text-sm font-medium text-sky-700 hover:text-sky-800 hover:underline">Change Telegram destination →</Link>}
+          {settings.telegramEnabled && <div><label htmlFor="water-reminder-message" className="text-sm font-medium text-slate-700">Custom reminder message</label><Input.TextArea id="water-reminder-message" aria-label="Custom reminder message" maxLength={500} rows={2} value={settings.reminderMessage} onChange={(event) => setSettings({ ...settings, reminderMessage: event.target.value })} onBlur={() => saveSettings(settings)} placeholder="Write a short reminder" className="mt-1.5" /></div>}
+          {settingsSaveState === "error" ? <Alert type="warning" showIcon title="Settings could not sync" description="Water reminder settings could not be saved." /> : settingsSaveState === "saving" ? <Text type="secondary" aria-live="polite">Saving…</Text> : settingsSaveState === "saved" ? <Text type="success" aria-live="polite">Settings saved</Text> : null}
+        </Space>
+      </Card>
+    </Space>
+  );
+  const eyeSettingsPanel = (
+    <Card variant="borderless" className="shadow-sm" style={{ borderRadius: 20 }} title="Eye care settings">
+      <Space orientation="vertical" size={14} style={{ display: "flex" }}>
+        <label className="flex flex-col gap-1.5 text-sm font-medium text-slate-700"><span>Daily eye break goal</span><InputNumber min={1} max={24} value={wellnessSettings.eyeBreakGoal} suffix="breaks" aria-label="Daily eye break goal" onChange={(eyeBreakGoal) => typeof eyeBreakGoal === "number" && updateWellnessSettings({ eyeBreakGoal })} style={{ width: "100%" }} /></label>
+        <div className="flex items-center justify-between gap-4"><div><Text strong>Scheduled eye reminders</Text><div><Text type="secondary">20-20-20 eye rest routine</Text></div></div><Switch aria-label="Enable eye break reminders" checked={wellnessSettings.eyeRemindersEnabled} onChange={(eyeRemindersEnabled) => updateWellnessSettings({ eyeRemindersEnabled })} /></div>
+        {wellnessSettings.eyeRemindersEnabled && <>
+          <label className="flex flex-col gap-1.5 text-sm font-medium text-slate-700"><span>Remind me every</span><Select<number> aria-label="Eye break reminder interval" value={wellnessSettings.eyeReminderIntervalMinutes} onChange={(eyeReminderIntervalMinutes) => updateWellnessSettings({ eyeReminderIntervalMinutes })} options={[1, 20, 30, 45, 60, 90, 120].map((minutes) => ({ value: minutes, label: minutes === 1 ? "1 minute (testing)" : `${minutes} minutes` }))} /></label>
+          <label className="flex flex-col gap-1.5 text-sm font-medium text-slate-700"><span>Reminder message</span><Input value={wellnessSettings.eyeReminderMessage} maxLength={160} onChange={(event) => updateWellnessSettings({ eyeReminderMessage: event.target.value })} aria-label="Eye break reminder message" /></label>
+          <Text type="secondary">Telegram reminders use the destination and switch set in Water settings.</Text>
+        </>}
+      </Space>
+    </Card>
+  );
+  const movementSettingsPanel = (
+    <Card variant="borderless" className="shadow-sm" style={{ borderRadius: 20 }} title="Movement settings">
+      <Space orientation="vertical" size={14} style={{ display: "flex" }}>
+        <label className="flex flex-col gap-1.5 text-sm font-medium text-slate-700"><span>Daily movement goal</span><InputNumber min={5} max={300} step={5} value={wellnessSettings.movementGoalMinutes} suffix="min" aria-label="Daily movement goal" onChange={(movementGoalMinutes) => typeof movementGoalMinutes === "number" && updateWellnessSettings({ movementGoalMinutes })} style={{ width: "100%" }} /></label>
+        <div className="flex items-center justify-between gap-4"><div><Text strong>Scheduled movement reminders</Text><div><Text type="secondary">A prompt to stand, stretch, or walk</Text></div></div><Switch aria-label="Enable movement reminders" checked={wellnessSettings.movementRemindersEnabled} onChange={(movementRemindersEnabled) => updateWellnessSettings({ movementRemindersEnabled })} /></div>
+        {wellnessSettings.movementRemindersEnabled && <>
+          <label className="flex flex-col gap-1.5 text-sm font-medium text-slate-700"><span>Remind me every</span><Select<number> aria-label="Movement reminder interval" value={wellnessSettings.movementReminderIntervalMinutes} onChange={(movementReminderIntervalMinutes) => updateWellnessSettings({ movementReminderIntervalMinutes })} options={[1, 30, 45, 60, 90, 120, 180].map((minutes) => ({ value: minutes, label: minutes === 1 ? "1 minute (testing)" : `${minutes} minutes` }))} /></label>
+          <label className="flex flex-col gap-1.5 text-sm font-medium text-slate-700"><span>Reminder message</span><Input value={wellnessSettings.movementReminderMessage} maxLength={160} onChange={(event) => updateWellnessSettings({ movementReminderMessage: event.target.value })} aria-label="Movement reminder message" /></label>
+          <Text type="secondary">Telegram reminders use the destination and switch set in Water settings.</Text>
+        </>}
+      </Space>
+    </Card>
+  );
 
   return (
     <main className="min-h-screen bg-slate-50 px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
       <div className="mx-auto max-w-5xl">
         <div className="mb-6">
           <Text type="secondary" style={{ fontSize: 12, letterSpacing: "0.12em", textTransform: "uppercase" }}>Daily Tracking</Text>
-          <Title level={2} style={{ margin: "4px 0 0" }}>Stay hydrated</Title>
+          <Title level={2} style={{ margin: "4px 0 0" }}>Daily wellbeing</Title>
+          <Text type="secondary">Track hydration, eye breaks, and movement.</Text>
         </div>
 
-        <Row gutter={[16, 16]} style={{ marginTop: 24 }}>
-          <Col xs={24} lg={14}>
-            <Card variant="borderless" className="h-full shadow-sm" style={{ borderRadius: 20 }}>
-              <Space orientation="vertical" size={16} style={{ display: "flex" }}>
-                <div className="flex items-start justify-between gap-4">
-                  <div>
-                    <Statistic title="Today's water" value={amount} suffix="ml" styles={{ content: { fontSize: 36, fontWeight: 700, color: "#0f172a" } }} />
-                    <Text type="secondary">of {settings.goalMl.toLocaleString()} ml daily goal</Text>
-                  </div>
-                  <span className="flex size-12 items-center justify-center rounded-2xl bg-sky-50 text-sky-600"><Droplets size={26} aria-hidden="true" /></span>
-                </div>
-                <div>
-                  <Progress percent={progress} showInfo={false} strokeColor="#0ea5e9" railColor="#e2e8f0" aria-label="Daily water goal" />
-                  <Text type="secondary">{progress}% of your daily goal</Text>
-                </div>
-                <Space wrap size={10}>
-                  <Button type="primary" size="large" icon={<Plus size={16} />} onClick={() => addWater(settings.servingMl)}>Add {settings.servingMl} ml</Button>
-                  <Button icon={<Minus size={16} />} disabled={amount === 0} aria-label="Remove one serving" onClick={() => addWater(-settings.servingMl)} />
-                  {progress >= 100 && <Tag color="success" icon={<Check size={13} />}>Goal reached</Tag>}
-                </Space>
-              </Space>
-            </Card>
-          </Col>
-
-          <Col xs={24} lg={10}>
-            <Card
-              variant="borderless"
-              className="h-full shadow-sm"
-              style={{ borderRadius: 20 }}
-              title={<Space><Bell size={17} /><span>Reminder setup</span></Space>}
-              extra={<Tag bordered={false} color={settings.enabled ? "success" : "default"}>{settings.enabled ? "On" : "Off"}</Tag>}
-            >
-              <Space orientation="vertical" size={14} style={{ display: "flex" }}>
-                <div className="flex items-center justify-between gap-4">
-                  <div>
-                    <label htmlFor="water-reminders-switch"><Text strong>Scheduled reminders</Text></label>
-                    <div><Text type="secondary">Get a reminder to drink water.</Text></div>
-                  </div>
-                  <Switch
-                    id="water-reminders-switch"
-                    checked={settings.enabled}
-                    onChange={(enabled) => enabled
-                      ? void enableReminders()
-                      : saveSettings({ ...settings, enabled: false })}
-                  />
-                </div>
-
-                {settings.enabled && <div>
-                  <Text strong>Remind me every</Text>
-                  <Select<number>
-                    aria-label="Reminder interval"
-                    value={settings.intervalMinutes}
-                    onChange={(intervalMinutes) => saveSettings({ ...settings, intervalMinutes })}
-                    options={[5, 10, 15, 20, 30, 45, 60, 90, 120].map((minute) => ({
-                      value: minute,
-                      label: minute < 60 ? `${minute} minutes` : `${minute / 60} hour${minute === 60 ? "" : "s"}`,
-                    }))}
-                    style={{ width: "100%", marginTop: 8 }}
-                  />
-                </div>}
-
-                <Card size="small" variant="outlined" style={{ borderRadius: 14, background: settings.telegramEnabled ? "#f0f9ff" : "#fff" }}>
-                  <Space orientation="vertical" size={12} style={{ display: "flex" }}>
-                    <div className="flex items-center justify-between gap-3">
-                      <Space align="start" size={12}>
-                        <span className="flex size-9 items-center justify-center rounded-xl bg-white text-sky-700"><Send size={16} aria-hidden="true" /></span>
-                        <div>
-                          <label htmlFor="water-telegram-switch"><Text strong>Telegram</Text></label>
-                          <br />
-                          <Text type="secondary">Send scheduled reminders and drink logs to your Telegram group.</Text>
-                        </div>
-                      </Space>
-                      <Switch
-                        id="water-telegram-switch"
-                        checked={settings.telegramEnabled}
-                        onChange={(telegramEnabled) => saveSettings({ ...settings, telegramEnabled })}
-                      />
+        <Tabs
+          defaultActiveKey="water"
+          items={[
+            {
+              key: "water",
+              label: <span className="flex items-center gap-2"><Droplets size={16} />Water</span>,
+              children: <Space orientation="vertical" size={16} style={{ display: "flex" }}>
+                <Card variant="borderless" className="shadow-sm" style={{ borderRadius: 20 }}>
+                <Space orientation="vertical" size={16} style={{ display: "flex" }}>
+                  <div className="flex items-start justify-between gap-4">
+                    <div>
+                      <Statistic title="Today's water" value={amount} suffix="ml" styles={{ content: { fontSize: 36, fontWeight: 700, color: "#0f172a" } }} />
+                      <Text type="secondary">of {settings.goalMl.toLocaleString()} ml daily goal</Text>
                     </div>
+                    <span className="flex size-12 items-center justify-center rounded-2xl bg-sky-50 text-sky-600"><Droplets size={26} aria-hidden="true" /></span>
+                  </div>
+                  <div>
+                    <Progress percent={progress} showInfo={false} strokeColor="#0ea5e9" railColor="#e2e8f0" aria-label="Daily water goal" />
+                    <Text type="secondary">{progress}% of your daily goal</Text>
+                  </div>
+                  <Space wrap size={10}>
+                    <Button type="primary" size="large" icon={<Plus size={16} />} onClick={() => addWater(settings.servingMl)}>Add {settings.servingMl} ml</Button>
+                    <Button icon={<Minus size={16} />} disabled={amount === 0} aria-label="Remove one serving" onClick={() => addWater(-settings.servingMl)} />
+                    {progress >= 100 && <Tag color="success" icon={<Check size={13} />}>Goal reached</Tag>}
                   </Space>
+                </Space>
                 </Card>
-
-                {settings.telegramEnabled && <Link href="/settings/telegram" className="w-fit text-sm font-medium text-sky-700 hover:text-sky-800 hover:underline">Change Telegram destination →</Link>}
-
-                <details className="rounded-xl bg-slate-50 px-3 py-2.5">
-                  <summary className="cursor-pointer list-none text-sm font-semibold text-slate-700 marker:hidden">More options</summary>
-                  <div className="mt-4 space-y-4">
-                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                      <label className="flex min-w-0 flex-col gap-1.5 text-sm font-medium text-slate-700">
-                        <span>Daily goal</span>
-                        <InputNumber min={250} max={6000} step={250} value={settings.goalMl} suffix="ml" aria-label="Daily goal" onChange={(goalMl) => typeof goalMl === "number" && saveSettings({ ...settings, goalMl })} style={{ width: "100%" }} />
-                      </label>
-                      <label className="flex min-w-0 flex-col gap-1.5 text-sm font-medium text-slate-700">
-                        <span>Serving size</span>
-                        <InputNumber min={100} max={1000} step={50} value={settings.servingMl} suffix="ml" aria-label="Serving size" onChange={(servingMl) => typeof servingMl === "number" && saveSettings({ ...settings, servingMl })} style={{ width: "100%" }} />
-                      </label>
-                    </div>
-                    {settings.telegramEnabled && <div>
-                      <label htmlFor="water-reminder-message" className="text-sm font-medium text-slate-700">Custom reminder message</label>
-                      <Input.TextArea id="water-reminder-message" aria-label="Custom reminder message" maxLength={500} rows={2} value={settings.reminderMessage} onChange={(event) => setSettings({ ...settings, reminderMessage: event.target.value })} onBlur={() => saveSettings(settings)} placeholder="Write a short reminder" className="mt-1.5" />
-                    </div>}
+                {waterSettingsPanel}
+              </Space>,
+            },
+            {
+              key: "eyes",
+              label: <span className="flex items-center gap-2"><Eye size={16} />Eye care</span>,
+              children: <Space orientation="vertical" size={16} style={{ display: "flex" }}>
+                <Card variant="borderless" className="shadow-sm" style={{ borderRadius: 20 }}>
+                <Space orientation="vertical" size={16} style={{ display: "flex" }}>
+                  <div>
+                    <Statistic title="Eye breaks today" value={wellnessProgress.eyeBreaks} suffix={`/ ${wellnessSettings.eyeBreakGoal}`} styles={{ content: { fontSize: 34, fontWeight: 700, color: "#0f172a" } }} />
+                    <Text type="secondary">Try the 20-20-20 routine: every 20 minutes, look about 20 feet away for 20 seconds.</Text>
                   </div>
-                </details>
+                  <Progress percent={Math.min(100, Math.round(wellnessProgress.eyeBreaks / wellnessSettings.eyeBreakGoal * 100))} showInfo={false} strokeColor="#8b5cf6" railColor="#ede9fe" aria-label="Eye break goal" />
+                  <Space wrap>
+                    <Button type="primary" icon={<Eye size={16} />} onClick={() => updateWellnessProgress({ eyeBreaks: wellnessProgress.eyeBreaks + 1 })}>Log an eye break</Button>
+                    <Button disabled={wellnessProgress.eyeBreaks === 0} onClick={() => updateWellnessProgress({ eyeBreaks: Math.max(0, wellnessProgress.eyeBreaks - 1) })}>Undo</Button>
+                  </Space>
+                </Space>
+                </Card>
+                {eyeSettingsPanel}
+              </Space>,
+            },
+            {
+              key: "body",
+              label: <span className="flex items-center gap-2"><PersonStanding size={16} />Movement</span>,
+              children: <Space orientation="vertical" size={16} style={{ display: "flex" }}>
+                <Card variant="borderless" className="shadow-sm" style={{ borderRadius: 20 }}>
+                <Space orientation="vertical" size={16} style={{ display: "flex" }}>
+                  <div>
+                    <Statistic title="Movement today" value={wellnessProgress.movementMinutes} suffix={`/ ${wellnessSettings.movementGoalMinutes} min`} styles={{ content: { fontSize: 34, fontWeight: 700, color: "#0f172a" } }} />
+                    <Text type="secondary">Track a walk, stretch, or any time you get up and move.</Text>
+                  </div>
+                  <Progress percent={Math.min(100, Math.round(wellnessProgress.movementMinutes / wellnessSettings.movementGoalMinutes * 100))} showInfo={false} strokeColor="#10b981" railColor="#d1fae5" aria-label="Movement goal" />
+                  <Space wrap>
+                    <Button type="primary" icon={<Plus size={16} />} onClick={() => updateWellnessProgress({ movementMinutes: wellnessProgress.movementMinutes + 5 })}>Add 5 minutes</Button>
+                    <Button onClick={() => updateWellnessProgress({ movementMinutes: wellnessProgress.movementMinutes + 10 })}>Add 10 minutes</Button>
+                    <Button disabled={wellnessProgress.movementMinutes === 0} onClick={() => updateWellnessProgress({ movementMinutes: Math.max(0, wellnessProgress.movementMinutes - 5) })}>Undo 5</Button>
+                  </Space>
+                </Space>
+                </Card>
+                {movementSettingsPanel}
+              </Space>,
+            },
 
-                {settingsSaveState === "error" ? (
-                  <Alert
-                    type="warning"
-                    showIcon
-                    title="Settings could not sync"
-                    description="Telegram scheduling needs a successful server save."
-                  />
-                ) : settingsSaveState === "saving" ? (
-                  <Text type="secondary" aria-live="polite">Saving settings…</Text>
-                ) : settingsSaveState === "saved" ? (
-                  <Text type="success" aria-live="polite">Settings saved</Text>
-                ) : null}
-              </Space>
-            </Card>
-          </Col>
-
-        </Row>
+          ]}
+        />
       </div>
     </main>
   );

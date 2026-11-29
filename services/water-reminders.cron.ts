@@ -52,12 +52,12 @@ function formatWaterReminder(settings: WaterReminderMessageSettings) {
   ].join("\n");
 }
 
-async function sendTelegramReminder(settings: WaterReminderMessageSettings) {
-  const chatId = settings.telegramChatId || process.env.TELEGRAM_CHAT_ID;
+async function sendTelegramMessage(chatId: string | null, text: string, reminderType: string) {
+  const destination = chatId || process.env.TELEGRAM_CHAT_ID;
   const token = process.env.TELEGRAM_API_TOKEN;
   const apiCenter = process.env.API_CENTER;
-  if (!chatId || !token || !apiCenter) {
-    console.error("Water reminders are due, but Telegram is not configured");
+  if (!destination || !token || !apiCenter) {
+    console.error(`${reminderType} is due, but Telegram is not configured`);
     return false;
   }
 
@@ -69,7 +69,7 @@ async function sendTelegramReminder(settings: WaterReminderMessageSettings) {
     }
     endpoint = new URL("/telegram/send", baseUrl);
   } catch (error) {
-    console.error("Unable to send water reminder: API_CENTER is invalid", error);
+    console.error(`Unable to send ${reminderType}: API_CENTER is invalid`, error);
     return false;
   }
 
@@ -81,8 +81,8 @@ async function sendTelegramReminder(settings: WaterReminderMessageSettings) {
         Authorization: `Bearer ${token}`,
       },
       body: JSON.stringify({
-        chatId,
-        text: formatWaterReminder(settings),
+        chatId: destination,
+        text,
         parse_mode: "HTML",
       }),
       signal: AbortSignal.timeout(10_000),
@@ -95,7 +95,7 @@ async function sendTelegramReminder(settings: WaterReminderMessageSettings) {
       // The sender may return a non-JSON error body.
     }
     if (!response.ok || responseData?.ok === false || responseData?.success === false) {
-      console.error("Unable to send water reminder to Telegram", {
+      console.error(`Unable to send ${reminderType} to Telegram`, {
         status: response.status,
         statusText: response.statusText,
         error: responseData?.description ?? responseData?.message ?? undefined,
@@ -106,7 +106,7 @@ async function sendTelegramReminder(settings: WaterReminderMessageSettings) {
     }
     return true;
   } catch (error) {
-    console.error("Unable to send water reminder to Telegram", error);
+    console.error(`Unable to send ${reminderType} to Telegram`, error);
     return false;
   }
 }
@@ -116,7 +116,7 @@ export async function runDueWaterReminders(now = new Date()) {
     process.env.TELEGRAM_API_TOKEN && process.env.API_CENTER,
   );
   if (!isTelegramConfigured) {
-    console.error("Skipping scheduled water reminders because Telegram is not configured");
+    console.error("Skipping scheduled Telegram reminders because Telegram is not configured");
     return;
   }
 
@@ -157,7 +157,11 @@ export async function runDueWaterReminders(now = new Date()) {
       .returning({ userId: waterReminderSettingsTable.userId });
 
     if (!claimed) continue;
-    const sent = await sendTelegramReminder(settings);
+    const sent = await sendTelegramMessage(
+      settings.telegramChatId,
+      formatWaterReminder(settings),
+      "Water reminder",
+    );
     if (!sent) {
       // Keep failed deliveries due so the next cron invocation can retry them.
       await db
@@ -166,6 +170,92 @@ export async function runDueWaterReminders(now = new Date()) {
         .where(and(
           eq(waterReminderSettingsTable.userId, settings.userId),
           eq(waterReminderSettingsTable.nextReminderAt, claimedNextReminderAt),
+        ));
+    }
+  }
+
+  const dueEyeReminders = await db
+    .select({
+      userId: waterReminderSettingsTable.userId,
+      telegramChatId: waterReminderSettingsTable.telegramChatId,
+      intervalMinutes: waterReminderSettingsTable.eyeReminderIntervalMinutes,
+      reminderMessage: waterReminderSettingsTable.eyeReminderMessage,
+      nextReminderAt: waterReminderSettingsTable.nextEyeReminderAt,
+    })
+    .from(waterReminderSettingsTable)
+    .where(and(
+      eq(waterReminderSettingsTable.telegramEnabled, true),
+      eq(waterReminderSettingsTable.eyeRemindersEnabled, true),
+      lte(waterReminderSettingsTable.nextEyeReminderAt, now),
+    ))
+    .limit(100);
+
+  for (const settings of dueEyeReminders) {
+    if (!settings.nextReminderAt) continue;
+    const claimedNextReminderAt = new Date(now.getTime() + settings.intervalMinutes * 60_000);
+    const [claimed] = await db
+      .update(waterReminderSettingsTable)
+      .set({ nextEyeReminderAt: claimedNextReminderAt, updatedAt: now })
+      .where(and(
+        eq(waterReminderSettingsTable.userId, settings.userId),
+        eq(waterReminderSettingsTable.nextEyeReminderAt, settings.nextReminderAt),
+        lte(waterReminderSettingsTable.nextEyeReminderAt, now),
+      ))
+      .returning({ userId: waterReminderSettingsTable.userId });
+    if (!claimed) continue;
+
+    const text = ["👁 <b>EYE BREAK</b>", "", escapeTelegramHtml(settings.reminderMessage)].join("\n");
+    const sent = await sendTelegramMessage(settings.telegramChatId, text, "Eye break reminder");
+    if (!sent) {
+      await db
+        .update(waterReminderSettingsTable)
+        .set({ nextEyeReminderAt: settings.nextReminderAt, updatedAt: now })
+        .where(and(
+          eq(waterReminderSettingsTable.userId, settings.userId),
+          eq(waterReminderSettingsTable.nextEyeReminderAt, claimedNextReminderAt),
+        ));
+    }
+  }
+
+  const dueMovementReminders = await db
+    .select({
+      userId: waterReminderSettingsTable.userId,
+      telegramChatId: waterReminderSettingsTable.telegramChatId,
+      intervalMinutes: waterReminderSettingsTable.movementReminderIntervalMinutes,
+      reminderMessage: waterReminderSettingsTable.movementReminderMessage,
+      nextReminderAt: waterReminderSettingsTable.nextMovementReminderAt,
+    })
+    .from(waterReminderSettingsTable)
+    .where(and(
+      eq(waterReminderSettingsTable.telegramEnabled, true),
+      eq(waterReminderSettingsTable.movementRemindersEnabled, true),
+      lte(waterReminderSettingsTable.nextMovementReminderAt, now),
+    ))
+    .limit(100);
+
+  for (const settings of dueMovementReminders) {
+    if (!settings.nextReminderAt) continue;
+    const claimedNextReminderAt = new Date(now.getTime() + settings.intervalMinutes * 60_000);
+    const [claimed] = await db
+      .update(waterReminderSettingsTable)
+      .set({ nextMovementReminderAt: claimedNextReminderAt, updatedAt: now })
+      .where(and(
+        eq(waterReminderSettingsTable.userId, settings.userId),
+        eq(waterReminderSettingsTable.nextMovementReminderAt, settings.nextReminderAt),
+        lte(waterReminderSettingsTable.nextMovementReminderAt, now),
+      ))
+      .returning({ userId: waterReminderSettingsTable.userId });
+    if (!claimed) continue;
+
+    const text = ["🧍 <b>MOVEMENT BREAK</b>", "", escapeTelegramHtml(settings.reminderMessage)].join("\n");
+    const sent = await sendTelegramMessage(settings.telegramChatId, text, "Movement reminder");
+    if (!sent) {
+      await db
+        .update(waterReminderSettingsTable)
+        .set({ nextMovementReminderAt: settings.nextReminderAt, updatedAt: now })
+        .where(and(
+          eq(waterReminderSettingsTable.userId, settings.userId),
+          eq(waterReminderSettingsTable.nextMovementReminderAt, claimedNextReminderAt),
         ));
     }
   }
