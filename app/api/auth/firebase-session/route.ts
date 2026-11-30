@@ -45,13 +45,13 @@ export async function POST(request: Request) {
     if (!profile?.localId || !email) {
       return NextResponse.json({ message: "Firebase did not return a valid email account." }, { status: 401 });
     }
-    if (!profile.emailVerified) {
-      return NextResponse.json({ message: "Verify your email address before signing in." }, { status: 403 });
-    }
-
     // Preserve an existing app user ID so legacy records remain attached when
     // an existing local account is first linked to Firebase Authentication.
+    // Only a verified Firebase identity may claim a pre-existing email record.
     const [existing] = await db.select().from(usersTable).where(eq(usersTable.email, email)).limit(1);
+    if (existing && !profile.emailVerified) {
+      return NextResponse.json({ message: "This email is already associated with an account. Verify it before linking it." }, { status: 403 });
+    }
     let userId = existing?.userId;
     if (existing) {
       userId ||= randomUUID();
