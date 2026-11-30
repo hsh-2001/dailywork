@@ -2,8 +2,6 @@
 
 import { Button, Input } from "antd";
 import { useState } from "react";
-import { EmailAuthProvider, reauthenticateWithCredential, updatePassword } from "firebase/auth";
-import { getFirebaseAuth } from "@/lib/auth/firebase";
 
 export default function ProfileSettings({ name, email }: { name: string; email: string }) {
   const [displayName, setDisplayName] = useState(name);
@@ -53,26 +51,19 @@ export default function ProfileSettings({ name, email }: { name: string; email: 
 
     setPasswordSaving(true);
     try {
-      const user = getFirebaseAuth().currentUser;
-      if (!user?.email) throw new Error("Your Firebase account is not available. Sign in again and retry.");
-      const credential = EmailAuthProvider.credential(user.email, currentPassword);
-      await reauthenticateWithCredential(user, credential);
-      await updatePassword(user, newPassword);
+      const response = await fetch("/api/auth/password", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ currentPassword, newPassword }),
+      });
+      const result = await response.json() as { message?: string };
+      if (!response.ok) throw new Error(result.message || "Unable to update password.");
       setCurrentPassword("");
       setNewPassword("");
       setConfirmPassword("");
-      setPasswordMessage("Password updated.");
+      setPasswordMessage(result.message || "Password updated.");
     } catch (cause) {
-      const code = typeof cause === "object" && cause !== null && "code" in cause ? String(cause.code) : "";
-      if (code === "auth/invalid-credential" || code === "auth/wrong-password") {
-        setPasswordError("Current password is incorrect.");
-      } else if (code === "auth/too-many-requests") {
-        setPasswordError("Too many attempts. Wait a while, then try again.");
-      } else if (code === "auth/operation-not-allowed") {
-        setPasswordError("Password sign-in is not enabled for this account.");
-      } else {
-        setPasswordError(cause instanceof Error ? cause.message : "Unable to update password.");
-      }
+      setPasswordError(cause instanceof Error ? cause.message : "Unable to update password.");
     } finally {
       setPasswordSaving(false);
     }
@@ -88,9 +79,9 @@ export default function ProfileSettings({ name, email }: { name: string; email: 
       <Button htmlType="submit" type="primary" loading={saving} className="!mt-2">Save name</Button>
     </form>
     <form onSubmit={updateAccountPassword} className="mt-8 max-w-md space-y-3 border-t border-slate-200 pt-6">
-      <div><h2 className="text-sm font-semibold text-slate-900">Change password</h2><p className="text-xs text-slate-500">Confirm your current password before choosing a new one.</p></div>
-      <label className="block text-xs font-medium text-slate-700" htmlFor="profile-current-password">Current password</label>
-      <Input.Password id="profile-current-password" autoComplete="current-password" value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} required />
+      <div><h2 className="text-sm font-semibold text-slate-900">Change password</h2><p className="text-xs text-slate-500">Confirm your current password if you already have one.</p></div>
+      <label className="block text-xs font-medium text-slate-700" htmlFor="profile-current-password">Current password <span className="font-normal text-slate-500">(leave blank if not set)</span></label>
+      <Input.Password id="profile-current-password" autoComplete="current-password" value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} />
       <label className="block text-xs font-medium text-slate-700" htmlFor="profile-new-password">New password</label>
       <Input.Password id="profile-new-password" autoComplete="new-password" value={newPassword} onChange={(event) => setNewPassword(event.target.value)} minLength={6} required />
       <label className="block text-xs font-medium text-slate-700" htmlFor="profile-confirm-password">Confirm new password</label>

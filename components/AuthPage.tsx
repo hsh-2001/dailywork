@@ -5,11 +5,9 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { FormEvent, useEffect, useState } from "react";
 import {
-  createUserWithEmailAndPassword,
   isSignInWithEmailLink,
-  sendPasswordResetEmail,
+  sendEmailVerification,
   sendSignInLinkToEmail,
-  signInWithEmailAndPassword,
   signInWithEmailLink,
   updateProfile,
 } from "firebase/auth";
@@ -23,7 +21,7 @@ export default function AuthPage({ isSignUp }: { isSignUp: boolean }) {
   const router = useRouter();
   const queryClient = useQueryClient();
   const [email, setEmail] = useState("");
-  const [signInMethod, setSignInMethod] = useState<"password" | "email-link">("password");
+  const [signInMethod, setSignInMethod] = useState<"password" | "email-link">("email-link");
   const [isResettingPassword, setIsResettingPassword] = useState(false);
   const [isCompletingLink, setIsCompletingLink] = useState(false);
   const [error, setError] = useState("");
@@ -32,6 +30,8 @@ export default function AuthPage({ isSignUp }: { isSignUp: boolean }) {
 
   useEffect(() => {
     try {
+      const search = new URLSearchParams(window.location.search);
+      if (search.get("mode") !== "signIn" || !search.has("oobCode")) return;
       const auth = getFirebaseAuth();
       if (!isSignInWithEmailLink(auth, window.location.href)) return;
       setIsCompletingLink(true);
@@ -71,6 +71,19 @@ export default function AuthPage({ isSignUp }: { isSignUp: boolean }) {
     router.refresh();
   }
 
+  async function establishLocalSession(endpoint: string, payload: Record<string, string>) {
+    const response = await fetch(endpoint, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    const result = await response.json().catch(() => null) as { message?: string } | null;
+    if (!response.ok) throw new Error(result?.message || `Unable to sign in (${response.status}).`);
+    await queryClient.invalidateQueries({ queryKey: authSessionQueryKey });
+    router.replace(getReturnPath());
+    router.refresh();
+  }
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setBusy(true);
@@ -80,8 +93,8 @@ export default function AuthPage({ isSignUp }: { isSignUp: boolean }) {
     const enteredEmail = String(form.get("email") || "").trim().toLowerCase();
 
     try {
-      const auth = getFirebaseAuth();
       if (isCompletingLink) {
+        const auth = getFirebaseAuth();
         if (!isSignInWithEmailLink(auth, window.location.href)) {
           throw new Error("This sign-in link is invalid or has expired. Request a new link.");
         }
@@ -101,8 +114,7 @@ export default function AuthPage({ isSignUp }: { isSignUp: boolean }) {
       if (!enteredEmail) throw new Error("Enter a valid email address.");
 
       if (isResettingPassword) {
-        await sendPasswordResetEmail(auth, enteredEmail);
-        setNotice(`If a password account exists for ${enteredEmail}, Firebase will send a password reset link.`);
+        setNotice("Daily Work password accounts can be changed from Profile after signing in with the current password. Email reset is not available for these accounts.");
         return;
       }
 
@@ -111,20 +123,18 @@ export default function AuthPage({ isSignUp }: { isSignUp: boolean }) {
         const confirmPassword = String(form.get("confirmPassword") || "");
         if (password.length < 6) throw new Error("Use a password with at least 6 characters.");
         if (password !== confirmPassword) throw new Error("Passwords do not match.");
-        const credential = await createUserWithEmailAndPassword(auth, enteredEmail, password);
-        await updateProfile(credential.user, { displayName: name });
-        await establishAppSession(await credential.user.getIdToken(true));
+        await establishLocalSession("/api/auth/password-sign-up", { name, email: enteredEmail, password });
         return;
       }
 
       if (!isSignUp && signInMethod === "password") {
         const password = String(form.get("password") || "");
         if (!password) throw new Error("Enter your password.");
-        const credential = await signInWithEmailAndPassword(auth, enteredEmail, password);
-        await establishAppSession(await credential.user.getIdToken(true));
+        await establishLocalSession("/api/auth/password-session", { email: enteredEmail, password });
         return;
       }
 
+      const auth = getFirebaseAuth();
       const continueUrl = new URL("/auth/sign-in", window.location.origin);
       const next = new URLSearchParams(window.location.search).get("next");
       if (next?.startsWith("/") && !next.startsWith("//")) continueUrl.searchParams.set("next", next);
@@ -139,7 +149,23 @@ export default function AuthPage({ isSignUp }: { isSignUp: boolean }) {
       setEmail(enteredEmail);
       setNotice(`We sent a sign-in link to ${enteredEmail}. Open it to ${isSignUp ? "verify your email and finish creating your account" : "sign in"}.`);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Unable to send or complete the sign-in link.");
+      const message = cause instanceof Error ? cause.message : "Unable to send or complete the sign-in link.";
+      if (message.includes("already associated with an account")) {
+        try {
+          const user = getFirebaseAuth().currentUser;
+          if (user && !user.emailVerified) {
+            await sendEmailVerification(user);
+            setNotice(`A verification email was sent to ${enteredEmail}. Verify the address, then sign in again.`);
+            return;
+          }
+        } catch (verificationError) {
+          setError(verificationError instanceof Error ? verificationError.message : "Unable to send a verification email.");
+          return;
+        }
+        setError("Firebase still reports this account as unverified. Confirm the account uses the expected Firebase project and verify the email before signing in again.");
+      } else {
+        setError(message);
+      }
     } finally {
       setBusy(false);
     }
@@ -150,17 +176,17 @@ export default function AuthPage({ isSignUp }: { isSignUp: boolean }) {
       <section className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7 md:p-9">
         <Link href="/" className="text-sm font-semibold text-slate-800">Daily Work</Link>
         <h1 className="mt-6 text-2xl font-bold tracking-tight text-slate-900 sm:mt-7">
-          {isCompletingLink ? "Complete sign-in" : isResettingPassword ? "Reset your password" : isSignUp ? "Create your account" : "Welcome back"}
+          {isCompletingLink ? "Complete sign-in" : isResettingPassword ? "Password help" : isSignUp ? "Create your account" : "Welcome back"}
         </h1>
         <p className="mt-2 text-sm leading-6 text-slate-500">
           {isCompletingLink
             ? "Enter the same email address that received this link."
             : isResettingPassword
-              ? "Enter your account email and we’ll send a password reset link if a password account exists."
+              ? "To change a Daily Work password, sign in and update it from Profile using your current password."
             : isSignUp
               ? "Create an account with any valid email format and a password. Email verification is not required."
               : signInMethod === "password"
-                ? "Sign in with your Firebase email and password."
+                ? "Sign in with the email and password saved for your Daily Work account."
                 : "We’ll email you a one-time sign-in link. No password needed."}
         </p>
         {!isSignUp && !isCompletingLink && !isResettingPassword && (
@@ -191,7 +217,7 @@ export default function AuthPage({ isSignUp }: { isSignUp: boolean }) {
           {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
           {notice && <p role="status" className="text-sm text-emerald-700">{notice}</p>}
           <button disabled={busy} className="min-h-12 w-full rounded-lg bg-slate-800 px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-700 disabled:opacity-60">
-            {busy ? "Please wait…" : isCompletingLink ? "Complete sign-in" : isResettingPassword ? "Send reset link" : isSignUp ? "Create account" : signInMethod === "password" ? "Sign in with password" : "Email me a sign-in link"}
+            {busy ? "Please wait…" : isCompletingLink ? "Complete sign-in" : isResettingPassword ? "Show password help" : isSignUp ? "Create account" : signInMethod === "password" ? "Sign in with password" : "Email me a sign-in link"}
           </button>
         </form>
         {!isSignUp && !isCompletingLink && !isResettingPassword && signInMethod === "password" && <button type="button" onClick={() => { setIsResettingPassword(true); setError(""); setNotice(""); }} className="mt-4 block w-full text-center text-sm font-semibold text-slate-700 hover:text-slate-950">Forgot password?</button>}

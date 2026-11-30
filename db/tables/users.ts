@@ -16,7 +16,7 @@ export const usersTable = pgTable(
     name: varchar({ length: 255 }),
     image: varchar({ length: 2048 }),
     phone: varchar({ length: 20 }).unique(),
-    // Legacy local password hash; Firebase Authentication now owns passwords.
+    // PBKDF2 password hash for local email and password authentication.
     password: varchar({ length: 255 }),
     createdAt: timestamp("created_at").defaultNow().notNull(),
     modifiedAt: timestamp("modified_at").defaultNow().notNull(),

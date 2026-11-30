@@ -1,0 +1,35 @@
+import { randomUUID } from "node:crypto";
+import { eq } from "drizzle-orm";
+import { NextResponse } from "next/server";
+import db from "@/db/db";
+import { usersTable } from "@/db/tables/users";
+import { hashPassword } from "@/lib/auth/password";
+import { setSession } from "@/lib/auth/server";
+
+export async function POST(request: Request) {
+  try {
+    const body = await request.json() as { name?: unknown; email?: unknown; password?: unknown };
+    const name = typeof body.name === "string" ? body.name.trim() : "";
+    const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
+    const password = typeof body.password === "string" ? body.password : "";
+    if (!name || name.length > 255 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 255 || password.length < 6 || password.length > 1024) {
+      return NextResponse.json({ message: "Enter a valid name, email, and password of at least 6 characters." }, { status: 400 });
+    }
+    const [existing] = await db.select({ id: usersTable.id }).from(usersTable).where(eq(usersTable.email, email)).limit(1);
+    if (existing) return NextResponse.json({ message: "An account already exists for this email." }, { status: 409 });
+
+    const userId = randomUUID();
+    await db.insert(usersTable).values({
+      userId,
+      username: email,
+      email,
+      name,
+      password: await hashPassword(password),
+    });
+    await setSession(userId);
+    return NextResponse.json({ data: { id: userId, email, name } }, { status: 201 });
+  } catch (error) {
+    console.error("Unable to create password account", error);
+    return NextResponse.json({ message: "Unable to create account." }, { status: 500 });
+  }
+}
