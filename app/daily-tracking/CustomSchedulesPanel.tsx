@@ -6,6 +6,7 @@ import { Bell, Clock3, Pencil, Plus, Trash2 } from "lucide-react";
 import dayjs from "dayjs";
 import { APP_TZ } from "@/utils/datetime";
 import { CUSTOM_SCHEDULE_ICONS, DEFAULT_CUSTOM_SCHEDULE_ICON, type CustomScheduleIcon } from "@/utils/custom-schedule-icons";
+import TelegramMessageInput from "@/components/TelegramMessageInput";
 
 type CustomSchedule = {
   id: number;
@@ -392,9 +393,16 @@ export default function CustomSchedulesPanel() {
               <Input autoFocus size="middle" maxLength={100} value={draft.title} placeholder="e.g. Take a short walk" onChange={(event) => setDraft((current) => ({ ...current, title: event.target.value }))} />
             </Flex>
           </Form.Item>
-          <Form.Item label="Description (optional)" style={{ marginBottom: 16 }}>
-            <Input.TextArea size="middle" maxLength={500} showCount rows={3} value={draft.description} placeholder="Add a note to include with this reminder" onChange={(event) => setDraft((current) => ({ ...current, description: event.target.value }))} />
-          </Form.Item>
+          <div style={{ marginBottom: 16 }}>
+            <TelegramMessageInput
+              label="Telegram message (optional)"
+              ariaLabel="Custom schedule Telegram message"
+              rows={4}
+              value={draft.description}
+              placeholder="Write the message to send with this routine"
+              onChange={(description) => setDraft((current) => ({ ...current, description }))}
+            />
+          </div>
           <Row gutter={16}>
             <Col xs={24} sm={repeatPreset === "once" ? 12 : 24}>
               <Form.Item label="Schedule time" required style={{ marginBottom: 16 }}>

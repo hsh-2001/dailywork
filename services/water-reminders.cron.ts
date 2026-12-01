@@ -24,6 +24,47 @@ const escapeTelegramHtml = (value: string) =>
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;");
 
+function formatTelegramMessage(value: string) {
+  const protectedBlocks: string[] = [];
+  const protect = (html: string) => `\u0000${protectedBlocks.push(html) - 1}\u0000`;
+  let formatted = value.replace(/```([a-zA-Z0-9_+-]{0,32})\n([\s\S]*?)```/g, (_match, language: string, content: string) => {
+    return protect(`<pre><code${language ? ` class="language-${language}"` : ""}>${escapeTelegramHtml(content.replace(/\n$/, ""))}</code></pre>`);
+  });
+
+  formatted = escapeTelegramHtml(formatted)
+    .replace(/`([^`\n]+)`/g, (_match, content: string) => protect(`<code>${content}</code>`))
+    .replace(/!\[([^\]]+)\]\(tg:\/\/emoji\?id=(\d+)\)/g, (_match, emoji: string, id: string) => protect(`<tg-emoji emoji-id="${id}">${emoji}</tg-emoji>`))
+    .replace(/\[([^\]]+)\]\(tg:\/\/user\?id=(\d+)\)/g, (_match, label: string, id: string) => protect(`<a href="tg://user?id=${id}">${label}</a>`))
+    .replace(/\[([^\]]+)\]\((https?:\/\/[^)]+)\)/g, (_match, label: string, url: string) => protect(`<a href="${url}">${label}</a>`))
+    .replace(/\|\|([\s\S]+?)\|\|/g, "<tg-spoiler>$1</tg-spoiler>")
+    .replace(/__([\s\S]+?)__/g, "<u>$1</u>")
+    .replace(/\*([\s\S]+?)\*/g, "<b>$1</b>")
+    .replace(/_([\s\S]+?)_/g, "<i>$1</i>")
+    .replace(/~([\s\S]+?)~/g, "<s>$1</s>");
+
+  const lines = formatted.split("\n");
+  const quoted: string[] = [];
+  for (let index = 0; index < lines.length; index += 1) {
+    const line = lines[index];
+    const expandable = line.startsWith("&gt;&gt; ");
+    const regular = expandable || line.startsWith("&gt; ");
+    if (!regular) {
+      quoted.push(line);
+      continue;
+    }
+    const quoteLines: string[] = [];
+    const prefix = expandable ? "&gt;&gt; " : "&gt; ";
+    while (index < lines.length && lines[index].startsWith(prefix)) {
+      quoteLines.push(lines[index].slice(prefix.length));
+      index += 1;
+    }
+    index -= 1;
+    quoted.push(`<blockquote${expandable ? " expandable" : ""}>${quoteLines.join("\n")}</blockquote>`);
+  }
+  formatted = quoted.join("\n");
+  return formatted.replace(/\u0000(\d+)\u0000/g, (_match, index: string) => protectedBlocks[Number(index)] ?? "");
+}
+
 type QuietHours = { enabled: boolean; start: string; end: string };
 
 function isQuietTime(now: Date, quietHours: QuietHours, timeZone = APP_TZ) {
@@ -86,7 +127,7 @@ function formatWaterReminder(settings: WaterReminderMessageSettings) {
 
   const messageTemplate = settings.reminderMessage;
   if (/\{(?:servingMl|goalMl|interval|trackingUrl)\}/.test(messageTemplate)) {
-    return escapeTelegramHtml(messageTemplate)
+    return formatTelegramMessage(messageTemplate)
       .replaceAll("{servingMl}", formatMl(settings.servingMl))
       .replaceAll("{goalMl}", formatMl(settings.goalMl))
       .replaceAll(
@@ -99,7 +140,7 @@ function formatWaterReminder(settings: WaterReminderMessageSettings) {
   return [
     "💧 <b>ផឹកទឹក HYDRATION BREAK</b>",
     "",
-    escapeTelegramHtml(settings.reminderMessage),
+    formatTelegramMessage(settings.reminderMessage),
     "",
     `🥤 <b>Drink now</b> · ${formatMl(settings.servingMl)} ml`,
     `🎯 <b>Daily target</b> · ${formatMl(settings.goalMl)} ml`,
@@ -424,7 +465,7 @@ export async function runDueWaterReminders(now = new Date()) {
       .returning({ userId: healthReminderSettingsTable.userId });
     if (!claimed) continue;
 
-    const text = escapeTelegramHtml(
+    const text = formatTelegramMessage(
       settings.reminderMessage ||
         "👁️ EYE RESET\n\n🎯 Look about 20 feet away.\n⏱️ Let your eyes rest for 20 seconds.\n\n💬 Look at something about 20 feet away for 20 seconds.\n\n⏱️ 20-20-20 · Daily Wellbeing",
     );
@@ -509,7 +550,7 @@ export async function runDueWaterReminders(now = new Date()) {
       settings.reminderMessage,
       settings.actionMessages,
     );
-    const text = escapeTelegramHtml(movementMessage);
+    const text = formatTelegramMessage(movementMessage);
     const sent = await sendTelegramMessage(
       settings.telegramChatId,
       text,
@@ -644,7 +685,7 @@ export async function runDueWaterReminders(now = new Date()) {
     const message = [
       `${schedule.icon || "🔔"} <b>${escapeTelegramHtml(schedule.title)}</b>`,
       ...(schedule.description
-        ? ["", escapeTelegramHtml(schedule.description)]
+        ? ["", formatTelegramMessage(schedule.description)]
         : []),
       "",
       "<i>Daily reminder · Daily Work</i>",

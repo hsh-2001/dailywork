@@ -6,6 +6,7 @@ import { Alert, App, Button, Card, Col, Input, InputNumber, Progress, Row, Selec
 import { CalendarDays, Check, Droplets, Eye, Minus, PersonStanding, Pencil, Plus, Shuffle, Trash2 } from "lucide-react";
 import { DEFAULT_MOVEMENT_REMINDER_ACTIONS, RANDOM_MOVEMENT_REMINDER, SELECTED_MOVEMENT_REMINDERS_PREFIX, buildMovementReminderMessage, getSelectedMovementActionIndices, normalizeMovementReminderActions, type MovementReminderAction } from "@/utils/movement-reminder-messages";
 import CustomSchedulesPanel from "./CustomSchedulesPanel";
+import TelegramMessageInput from "@/components/TelegramMessageInput";
 
 const WATER_SETTINGS_KEY = "daily-work-water-settings";
 const WATER_PROGRESS_KEY = "daily-work-water-progress";
@@ -292,7 +293,7 @@ export default function DailyTrackingClient() {
           {settings.enabled && <div><Text strong>Remind me every</Text><Select<number> aria-label="Reminder interval" value={settings.intervalMinutes} onChange={(intervalMinutes) => saveSettings({ ...settings, intervalMinutes })} options={[1, 5, 10, 15, 20, 30, 45, 60, 90, 120].map((minute) => ({ value: minute, label: minute === 1 ? "1 minute (testing)" : minute < 60 ? `${minute} minutes` : `${minute / 60} hour${minute === 60 ? "" : "s"}` }))} style={{ width: "100%", marginTop: 8 }} /></div>}
           <Text type="secondary">Telegram delivery must also be enabled in Settings → Telegram.</Text>
           <Link href="/settings/telegram" className="w-fit text-sm font-medium text-sky-700 hover:text-sky-800 hover:underline">Open Telegram settings →</Link>
-          {settings.telegramEnabled && <div><label htmlFor="water-reminder-message" className="text-sm font-medium text-slate-700">Custom reminder message</label><Input.TextArea id="water-reminder-message" aria-label="Custom reminder message" maxLength={500} rows={2} value={settings.reminderMessage} onChange={(event) => setSettings({ ...settings, reminderMessage: event.target.value })} onBlur={() => saveSettings(settings)} placeholder="Write a short reminder" className="mt-1.5" /></div>}
+          {settings.telegramEnabled && <TelegramMessageInput label="Custom reminder message" ariaLabel="Custom reminder message" rows={2} value={settings.reminderMessage} onChange={(reminderMessage) => setSettings({ ...settings, reminderMessage })} onBlur={() => saveSettings(settings)} placeholder="Write a short reminder" />}
           {settingsSaveState === "error" ? <Alert type="warning" showIcon title="Settings could not sync" description="Water reminder settings could not be saved." /> : settingsSaveState === "saving" ? <Text type="secondary" aria-live="polite">Saving…</Text> : settingsSaveState === "saved" ? <Text type="success" aria-live="polite">Settings saved</Text> : null}
         </Space>
       </Card>
@@ -305,7 +306,7 @@ export default function DailyTrackingClient() {
         <div className="flex items-center justify-between gap-4"><div><Text strong>Scheduled eye reminders</Text><div><Text type="secondary">20-20-20 eye rest routine</Text></div></div><Switch aria-label="Enable eye break reminders" checked={wellnessSettings.eyeRemindersEnabled} onChange={(eyeRemindersEnabled) => updateWellnessSettings({ eyeRemindersEnabled })} /></div>
         {wellnessSettings.eyeRemindersEnabled && <>
           <label className="flex flex-col gap-1.5 text-sm font-medium text-slate-700"><span>Remind me every</span><Select<number> aria-label="Eye break reminder interval" value={wellnessSettings.eyeReminderIntervalMinutes} onChange={(eyeReminderIntervalMinutes) => updateWellnessSettings({ eyeReminderIntervalMinutes })} options={[1, 20, 30, 45, 60, 90, 120].map((minutes) => ({ value: minutes, label: minutes === 1 ? "1 minute (testing)" : `${minutes} minutes` }))} /></label>
-          <label className="flex flex-col gap-1.5 text-sm font-medium text-slate-700"><span>Full reminder message</span><Input.TextArea value={wellnessSettings.eyeReminderMessage} maxLength={500} rows={7} placeholder="Write the complete eye reminder" onChange={(event) => updateWellnessSettings({ eyeReminderMessage: event.target.value })} aria-label="Full eye break reminder message" /></label>
+          <TelegramMessageInput label="Full reminder message" ariaLabel="Full eye break reminder message" rows={7} value={wellnessSettings.eyeReminderMessage} onChange={(eyeReminderMessage) => updateWellnessSettings({ eyeReminderMessage })} placeholder="Write the complete eye reminder" />
           <Text type="secondary">Telegram reminders use the destination and delivery switch set in Telegram settings.</Text>
         </>}
       </Space>
@@ -391,7 +392,7 @@ export default function DailyTrackingClient() {
             })}
           </div>
           <Button htmlType="button" type="dashed" block icon={<Plus size={16} />} onClick={addMovementAction} disabled={movementActions.length >= 20}>Add movement action</Button>
-          {selectedMovementActions.length === 0 && <label className="flex flex-col gap-1.5 text-sm font-medium text-slate-700"><span>Custom reminder message</span><Input.TextArea value={wellnessSettings.movementReminderMessage} maxLength={500} rows={4} onChange={(event) => updateWellnessSettings({ movementReminderMessage: event.target.value })} aria-label="Custom movement reminder message" /></label>}
+          {selectedMovementActions.length === 0 && <TelegramMessageInput label="Custom reminder message" ariaLabel="Custom movement reminder message" value={wellnessSettings.movementReminderMessage} onChange={(movementReminderMessage) => updateWellnessSettings({ movementReminderMessage })} />}
           <Text type="secondary">Telegram reminders use the destination and delivery switch set in Telegram settings.</Text>
         </>}
       </Space>
