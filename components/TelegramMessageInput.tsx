@@ -2,6 +2,7 @@
 
 import { useId, useRef, useState } from "react";
 import { Button, Dropdown, Input, Popover, Tooltip, Typography } from "antd";
+import type { TextAreaRef } from "antd/es/input/TextArea";
 import { Bold, Code2, EyeOff, Italic, Link2, MoreHorizontal, Smile, Strikethrough, Underline } from "lucide-react";
 
 const FORMATS = [
@@ -90,7 +91,7 @@ type Props = {
 };
 
 export default function TelegramMessageInput({ value, onChange, label, ariaLabel, maxLength = 500, rows = 4, placeholder, onBlur }: Props) {
-  const inputRef = useRef<{ resizableTextArea?: { textArea: HTMLTextAreaElement } } | null>(null);
+  const inputRef = useRef<TextAreaRef | null>(null);
   const inputId = useId();
   const [emojiPickerOpen, setEmojiPickerOpen] = useState(false);
   const [emojiSearch, setEmojiSearch] = useState("");
