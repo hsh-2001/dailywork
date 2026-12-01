@@ -15,6 +15,7 @@ type ScheduleInput = {
   scheduleDate: string | null;
   daysOfWeek: number[];
   notificationEnabled: boolean;
+  doneButtonEnabled: boolean;
   enabled: boolean;
 };
 
@@ -33,6 +34,7 @@ function parseScheduleInput(value: unknown): ScheduleInput | null {
     input.daysOfWeek.some((day) => typeof day !== "number" || !Number.isInteger(day) || day < 1 || day > 7)
   ) return null;
   if (typeof input.notificationEnabled !== "boolean" || typeof input.enabled !== "boolean") return null;
+  if (input.doneButtonEnabled !== undefined && typeof input.doneButtonEnabled !== "boolean") return null;
   return {
     title: input.title.trim(),
     icon: typeof input.icon === "string" ? input.icon : DEFAULT_CUSTOM_SCHEDULE_ICON,
@@ -41,6 +43,7 @@ function parseScheduleInput(value: unknown): ScheduleInput | null {
     scheduleDate,
     daysOfWeek: scheduleDate ? [] : [...new Set(input.daysOfWeek as number[])].sort((a, b) => a - b),
     notificationEnabled: input.notificationEnabled,
+    doneButtonEnabled: input.doneButtonEnabled === true,
     enabled: input.enabled,
   };
 }

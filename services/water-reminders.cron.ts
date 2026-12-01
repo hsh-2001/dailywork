@@ -2,6 +2,7 @@ import db from "../db/db";
 import { waterReminderSettingsTable } from "../db/tables/water_reminder_settings";
 import { healthReminderSettingsTable } from "../db/tables/health_reminder_settings";
 import { customSchedulesTable } from "../db/tables/custom_schedules";
+import { customScheduleActionsTable } from "../db/tables/custom_schedule_actions";
 import { waterReminderActionsTable } from "../db/tables/water_intake";
 import { and, eq, isNull, lt, lte, or } from "drizzle-orm";
 import { APP_TZ } from "@/utils/datetime";
@@ -272,9 +273,12 @@ export async function runDueWaterReminders(now = new Date()) {
     await db
       .delete(waterReminderActionsTable)
       .where(lt(waterReminderActionsTable.expiresAt, now));
+    await db
+      .delete(customScheduleActionsTable)
+      .where(lt(customScheduleActionsTable.expiresAt, now));
   } catch (error) {
     // Reminder delivery should continue if callback-action cleanup is temporarily unavailable.
-    console.error("Unable to clean up expired water reminder actions", error);
+    console.error("Unable to clean up expired Telegram reminder actions", error);
   }
 
   const dueSettings = await db
@@ -585,6 +589,7 @@ export async function runDueWaterReminders(now = new Date()) {
       scheduledTime: customSchedulesTable.scheduledTime,
       scheduleDate: customSchedulesTable.scheduleDate,
       daysOfWeek: customSchedulesTable.daysOfWeek,
+      doneButtonEnabled: customSchedulesTable.doneButtonEnabled,
       lastTriggeredOn: customSchedulesTable.lastTriggeredOn,
       telegramChatId: waterReminderSettingsTable.telegramChatId,
       telegramEnabled: waterReminderSettingsTable.telegramEnabled,
@@ -682,6 +687,17 @@ export async function runDueWaterReminders(now = new Date()) {
       .returning({ id: customSchedulesTable.id });
     if (!claimed) continue;
 
+    const doneActionId = schedule.doneButtonEnabled ? crypto.randomUUID() : null;
+    if (doneActionId) {
+      await db.insert(customScheduleActionsTable).values({
+        id: doneActionId,
+        customScheduleId: schedule.id,
+        userId: schedule.userId,
+        scheduledOn: localDate,
+        expiresAt: new Date(now.getTime() + 7 * 24 * 60 * 60_000),
+      });
+    }
+
     const message = [
       `${schedule.icon || "🔔"} <b>${escapeTelegramHtml(schedule.title)}</b>`,
       ...(schedule.description
@@ -694,6 +710,14 @@ export async function runDueWaterReminders(now = new Date()) {
       schedule.telegramChatId,
       message,
       "Custom schedule reminder",
+      doneActionId
+        ? {
+            inline_keyboard: [[{
+              text: "✅ Done",
+              callback_data: `schedule:done:${doneActionId}`,
+            }]],
+          }
+        : undefined,
     );
     if (sent && schedule.scheduleDate) {
       await db
@@ -707,6 +731,11 @@ export async function runDueWaterReminders(now = new Date()) {
           ),
         );
     } else if (!sent) {
+      if (doneActionId) {
+        await db
+          .delete(customScheduleActionsTable)
+          .where(eq(customScheduleActionsTable.id, doneActionId));
+      }
       await db
         .update(customSchedulesTable)
         .set({ lastTriggeredOn: schedule.lastTriggeredOn, updatedAt: now })

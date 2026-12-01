@@ -1,4 +1,8 @@
 import { recordWaterReminderAction } from "@/services/water-reminder-action";
+import db from "@/db/db";
+import { customScheduleActionsTable } from "@/db/tables/custom_schedule_actions";
+import { customSchedulesTable } from "@/db/tables/custom_schedules";
+import { and, eq, gt, isNull } from "drizzle-orm";
 import type { NextRequest } from "next/server";
 
 type TelegramCallbackQuery = {
@@ -96,6 +100,47 @@ export async function POST(request: NextRequest) {
     const update: unknown = await request.json();
     const callbackQuery = getCallbackQuery(update);
     if (!callbackQuery) return Response.json({ ok: true });
+
+    const doneMatch = /^schedule:done:([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i.exec(callbackQuery.data);
+    if (doneMatch) {
+      const actionId = doneMatch[1];
+      const now = new Date();
+      const [action] = await db
+        .select({
+          scheduledOn: customScheduleActionsTable.scheduledOn,
+          expiresAt: customScheduleActionsTable.expiresAt,
+          usedAt: customScheduleActionsTable.usedAt,
+          scheduleId: customScheduleActionsTable.customScheduleId,
+        })
+        .from(customScheduleActionsTable)
+        .where(eq(customScheduleActionsTable.id, actionId))
+        .limit(1);
+      if (!action || action.expiresAt <= now) {
+        return answerCallbackQuery(callbackQuery.id, "This reminder button has expired.");
+      }
+      if (action.usedAt) {
+        return answerCallbackQuery(callbackQuery.id, "This reminder is already marked done.");
+      }
+
+      const [usedAction] = await db
+        .update(customScheduleActionsTable)
+        .set({ usedAt: now })
+        .where(and(
+          eq(customScheduleActionsTable.id, actionId),
+          isNull(customScheduleActionsTable.usedAt),
+          gt(customScheduleActionsTable.expiresAt, now),
+        ))
+        .returning({ id: customScheduleActionsTable.id });
+      if (!usedAction) {
+        return answerCallbackQuery(callbackQuery.id, "This reminder is already marked done.");
+      }
+
+      await db
+        .update(customSchedulesTable)
+        .set({ completedOn: action.scheduledOn, updatedAt: now })
+        .where(eq(customSchedulesTable.id, action.scheduleId));
+      return answerCallbackQuery(callbackQuery.id, "Marked done ✅");
+    }
 
     // Accept the original callback format used by commit 5f15e3d as well as
     // the current format, so buttons in already-sent reminders keep working.

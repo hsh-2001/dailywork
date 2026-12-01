@@ -17,11 +17,13 @@ type CustomSchedule = {
   scheduleDate: string | null;
   daysOfWeek: number[];
   notificationEnabled: boolean;
+  doneButtonEnabled: boolean;
   enabled: boolean;
   lastTriggeredOn: string | null;
+  completedOn: string | null;
 };
 
-type ScheduleDraft = Omit<CustomSchedule, "id" | "lastTriggeredOn">;
+type ScheduleDraft = Omit<CustomSchedule, "id" | "lastTriggeredOn" | "completedOn">;
 type RepeatPreset = "once" | "daily" | "weekdays" | "weekends" | "custom";
 
 const DAYS = [
@@ -44,6 +46,7 @@ const EMPTY_DRAFT: ScheduleDraft = {
   scheduleDate: null,
   daysOfWeek: DAILY_DAYS,
   notificationEnabled: true,
+  doneButtonEnabled: false,
   enabled: true,
 };
 const { Text, Title } = Typography;
@@ -151,6 +154,7 @@ export default function CustomSchedulesPanel() {
       scheduleDate: schedule.scheduleDate,
       daysOfWeek: [...schedule.daysOfWeek],
       notificationEnabled: schedule.notificationEnabled,
+      doneButtonEnabled: schedule.doneButtonEnabled,
       enabled: schedule.enabled,
     });
     setRepeatPreset(schedule.scheduleDate ? "once" : getRepeatPreset(schedule.daysOfWeek));
@@ -340,6 +344,7 @@ export default function CustomSchedulesPanel() {
                   <Tag bordered={false} style={neutralTagStyle}>
                     {schedule.enabled ? "Active" : "Inactive"}
                   </Tag>
+                  {schedule.completedOn && <Tag bordered={false} color="success">Done · {dayjs(schedule.completedOn).format("D MMM")}</Tag>}
                 </Flex>
                 <Divider style={{ margin: "16px 0 12px" }} />
                 <Flex align="center" justify="space-between" gap={12}>
@@ -468,6 +473,14 @@ export default function CustomSchedulesPanel() {
                   <Text type="secondary">Send a message at the scheduled time.</Text>
                 </Flex>
                 <Switch checked={draft.notificationEnabled} onChange={(notificationEnabled) => setDraft((current) => ({ ...current, notificationEnabled }))} />
+              </Flex>
+              <Divider style={{ margin: 0 }} />
+              <Flex align="center" justify="space-between" gap={16}>
+                <Flex vertical>
+                  <Text strong>Add a Done button</Text>
+                  <Text type="secondary">Let me mark this reminder done from Telegram.</Text>
+                </Flex>
+                <Switch checked={draft.doneButtonEnabled} disabled={!draft.notificationEnabled} onChange={(doneButtonEnabled) => setDraft((current) => ({ ...current, doneButtonEnabled }))} />
               </Flex>
               <Divider style={{ margin: 0 }} />
               <Flex align="center" justify="space-between" gap={16}>
