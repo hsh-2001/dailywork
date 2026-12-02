@@ -15,6 +15,8 @@ type CustomSchedule = {
   description: string;
   scheduledTime: string;
   scheduleDate: string | null;
+  repeatIntervalMinutes: number | null;
+  repeatUntilTime: string | null;
   daysOfWeek: number[];
   notificationEnabled: boolean;
   doneButtonEnabled: boolean;
@@ -24,7 +26,7 @@ type CustomSchedule = {
 };
 
 type ScheduleDraft = Omit<CustomSchedule, "id" | "lastTriggeredOn" | "completedOn">;
-type RepeatPreset = "once" | "daily" | "weekdays" | "weekends" | "custom";
+type RepeatPreset = "once" | "daily" | "weekdays" | "weekends" | "custom" | "interval";
 
 const DAYS = [
   { value: 1, label: "Mon", fullLabel: "Monday" },
@@ -44,6 +46,8 @@ const EMPTY_DRAFT: ScheduleDraft = {
   description: "",
   scheduledTime: "09:00",
   scheduleDate: null,
+  repeatIntervalMinutes: null,
+  repeatUntilTime: null,
   daysOfWeek: DAILY_DAYS,
   notificationEnabled: true,
   doneButtonEnabled: false,
@@ -86,6 +90,8 @@ function hasDuplicate(candidate: ScheduleDraft, schedules: CustomSchedule[], exc
     schedule.title.trim().toLocaleLowerCase() === candidate.title.trim().toLocaleLowerCase() &&
     schedule.scheduledTime === candidate.scheduledTime &&
     schedule.scheduleDate === candidate.scheduleDate &&
+    schedule.repeatIntervalMinutes === candidate.repeatIntervalMinutes &&
+    schedule.repeatUntilTime === candidate.repeatUntilTime &&
     schedule.daysOfWeek.length === candidateDays.length &&
     [...schedule.daysOfWeek].sort((a, b) => a - b).every((day, index) => day === candidateDays[index]),
   );
@@ -152,12 +158,14 @@ export default function CustomSchedulesPanel() {
       description: schedule.description,
       scheduledTime: schedule.scheduledTime,
       scheduleDate: schedule.scheduleDate,
+      repeatIntervalMinutes: schedule.repeatIntervalMinutes,
+      repeatUntilTime: schedule.repeatUntilTime,
       daysOfWeek: [...schedule.daysOfWeek],
       notificationEnabled: schedule.notificationEnabled,
       doneButtonEnabled: schedule.doneButtonEnabled,
       enabled: schedule.enabled,
     });
-    setRepeatPreset(schedule.scheduleDate ? "once" : getRepeatPreset(schedule.daysOfWeek));
+    setRepeatPreset(schedule.scheduleDate ? "once" : schedule.repeatIntervalMinutes ? "interval" : getRepeatPreset(schedule.daysOfWeek));
     setFormError("");
     setModalOpen(true);
   };
@@ -169,6 +177,8 @@ export default function CustomSchedulesPanel() {
       return setFormError("Choose a valid schedule time.");
     }
     if (repeatPreset === "once" && !draft.scheduleDate) return setFormError("Choose a schedule date.");
+    if (repeatPreset === "interval" && (!draft.repeatIntervalMinutes || !draft.repeatUntilTime)) return setFormError("Choose an interval and end time.");
+    if (repeatPreset === "interval" && draft.repeatUntilTime! <= draft.scheduledTime) return setFormError("The end time must be later than the start time.");
     if (!draft.scheduleDate && !draft.daysOfWeek.length) return setFormError("Select at least one day.");
     if (draft.scheduleDate && draft.scheduleDate < dayjs().tz(APP_TZ).format("YYYY-MM-DD")) {
       return setFormError("Choose today or a future date.");
@@ -248,17 +258,21 @@ export default function CustomSchedulesPanel() {
   const changeRepeatPreset = (preset: RepeatPreset) => {
     setRepeatPreset(preset);
     if (preset === "once") {
-      setDraft((current) => ({ ...current, scheduleDate: dayjs().tz(APP_TZ).format("YYYY-MM-DD"), daysOfWeek: [] }));
+      setDraft((current) => ({ ...current, scheduleDate: dayjs().tz(APP_TZ).format("YYYY-MM-DD"), repeatIntervalMinutes: null, repeatUntilTime: null, daysOfWeek: [] }));
+    } else if (preset === "interval") {
+      setDraft((current) => ({ ...current, scheduleDate: null, repeatIntervalMinutes: current.repeatIntervalMinutes ?? 60, repeatUntilTime: current.repeatUntilTime ?? "17:00", daysOfWeek: current.daysOfWeek.length ? current.daysOfWeek : [...DAILY_DAYS] }));
     } else if (preset === "daily") {
-      setDraft((current) => ({ ...current, scheduleDate: null, daysOfWeek: [...DAILY_DAYS] }));
+      setDraft((current) => ({ ...current, scheduleDate: null, repeatIntervalMinutes: null, repeatUntilTime: null, daysOfWeek: [...DAILY_DAYS] }));
     } else if (preset === "weekdays") {
-      setDraft((current) => ({ ...current, scheduleDate: null, daysOfWeek: [...WEEKDAY_DAYS] }));
+      setDraft((current) => ({ ...current, scheduleDate: null, repeatIntervalMinutes: null, repeatUntilTime: null, daysOfWeek: [...WEEKDAY_DAYS] }));
     } else if (preset === "weekends") {
-      setDraft((current) => ({ ...current, scheduleDate: null, daysOfWeek: [...WEEKEND_DAYS] }));
+      setDraft((current) => ({ ...current, scheduleDate: null, repeatIntervalMinutes: null, repeatUntilTime: null, daysOfWeek: [...WEEKEND_DAYS] }));
     } else {
       setDraft((current) => ({
         ...current,
         scheduleDate: null,
+        repeatIntervalMinutes: null,
+        repeatUntilTime: null,
         daysOfWeek: current.daysOfWeek.length ? current.daysOfWeek : [...DAILY_DAYS],
       }));
     }
@@ -271,6 +285,7 @@ export default function CustomSchedulesPanel() {
     weekdays: "Send Monday through Friday.",
     weekends: "Send on Saturday and Sunday.",
     custom: "Choose the days of the week for this routine.",
+    interval: "Repeat from the scheduled time through the end time on selected days.",
   };
 
   return (
@@ -337,7 +352,7 @@ export default function CustomSchedulesPanel() {
                 </Flex>
                 <Flex wrap="wrap" gap={8} style={{ marginTop: 18 }}>
                   <Tag bordered={false} icon={<Clock3 size={13} />} style={neutralTagStyle}>{schedule.scheduledTime}</Tag>
-                  <Tag bordered={false} style={neutralTagStyle}>{schedule.scheduleDate ? `Once · ${dayjs(schedule.scheduleDate).format("D MMM YYYY")}` : formatDays(schedule.daysOfWeek)}</Tag>
+                  <Tag bordered={false} style={neutralTagStyle}>{schedule.scheduleDate ? `Once · ${dayjs(schedule.scheduleDate).format("D MMM YYYY")}` : schedule.repeatIntervalMinutes && schedule.repeatUntilTime ? `${schedule.scheduledTime}–${schedule.repeatUntilTime} · every ${schedule.repeatIntervalMinutes >= 60 && schedule.repeatIntervalMinutes % 60 === 0 ? `${schedule.repeatIntervalMinutes / 60}h` : `${schedule.repeatIntervalMinutes}m`} · ${formatDays(schedule.daysOfWeek)}` : formatDays(schedule.daysOfWeek)}</Tag>
                   <Tag bordered={false} icon={<Bell size={13} />} style={neutralTagStyle}>
                     {schedule.notificationEnabled ? "Telegram on" : "No notification"}
                   </Tag>
@@ -436,12 +451,43 @@ export default function CustomSchedulesPanel() {
               </Col>
             )}
           </Row>
+          {repeatPreset === "interval" && (
+            <Row gutter={16}>
+              <Col xs={24} sm={12}>
+                <Form.Item label="Repeat every" required style={{ marginBottom: 16 }}>
+                  <Select
+                    size="middle"
+                    value={draft.repeatIntervalMinutes}
+                    onChange={(repeatIntervalMinutes: number) => setDraft((current) => ({ ...current, repeatIntervalMinutes }))}
+                    options={[15, 30, 60, 90, 120, 180, 240].map((minutes) => ({
+                      value: minutes,
+                      label: minutes < 60 ? `${minutes} minutes` : `${minutes / 60} hour${minutes === 60 ? "" : "s"}`,
+                    }))}
+                    style={{ width: "100%" }}
+                  />
+                </Form.Item>
+              </Col>
+              <Col xs={24} sm={12}>
+                <Form.Item label="End time" required style={{ marginBottom: 16 }}>
+                  <TimePicker
+                    size="middle"
+                    format="HH:mm"
+                    allowClear={false}
+                    value={draft.repeatUntilTime ? dayjs(`2000-01-01T${draft.repeatUntilTime}`) : null}
+                    onChange={(time) => setDraft((current) => ({ ...current, repeatUntilTime: time?.format("HH:mm") ?? null }))}
+                    style={{ width: "100%" }}
+                  />
+                </Form.Item>
+              </Col>
+            </Row>
+          )}
           <Form.Item label="Repeat" style={{ marginBottom: 8 }}>
             <Radio.Group
               size="middle"
               value={repeatPreset}
               optionType="button"
               buttonStyle="solid"
+              style={{ display: "flex", flexWrap: "wrap" }}
               onChange={(event) => changeRepeatPreset(event.target.value as RepeatPreset)}
             >
               <Radio.Button value="once">Once</Radio.Button>
@@ -449,10 +495,11 @@ export default function CustomSchedulesPanel() {
               <Radio.Button value="weekdays">Weekdays</Radio.Button>
               <Radio.Button value="weekends">Weekends</Radio.Button>
               <Radio.Button value="custom">Custom</Radio.Button>
+              <Radio.Button value="interval">Interval</Radio.Button>
             </Radio.Group>
           </Form.Item>
           <Text type="secondary" style={{ display: "block", marginBottom: 16 }}>{repeatDescription[repeatPreset]}</Text>
-          {repeatPreset === "custom" && (
+          {(repeatPreset === "custom" || repeatPreset === "interval") && (
             <Form.Item label="Days of week" required style={{ marginBottom: 16 }}>
               <Checkbox.Group
                 value={draft.daysOfWeek}

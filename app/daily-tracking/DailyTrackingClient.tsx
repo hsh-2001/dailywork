@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Alert, App, Button, Card, Col, Input, InputNumber, Progress, Row, Select, Space, Statistic, Switch, Tabs, Tag, Typography } from "antd";
 import { CalendarDays, Check, Droplets, Eye, Minus, PersonStanding, Pencil, Plus, Shuffle, Trash2 } from "lucide-react";
 import { DEFAULT_MOVEMENT_REMINDER_ACTIONS, RANDOM_MOVEMENT_REMINDER, SELECTED_MOVEMENT_REMINDERS_PREFIX, buildMovementReminderMessage, getSelectedMovementActionIndices, normalizeMovementReminderActions, type MovementReminderAction } from "@/utils/movement-reminder-messages";
+import { DEFAULT_EYE_REMINDER_MESSAGE } from "@/utils/eye-reminder-message";
 import CustomSchedulesPanel from "./CustomSchedulesPanel";
 import TelegramMessageInput from "@/components/TelegramMessageInput";
 
@@ -36,10 +37,10 @@ const DEFAULT_WELLNESS_SETTINGS: WellnessSettings = {
   movementGoalMinutes: 30,
   eyeRemindersEnabled: false,
   eyeReminderIntervalMinutes: 20,
-  eyeReminderMessage: "👁️ EYE RESET\n\n🎯 Look about 20 feet away.\n⏱️ Let your eyes rest for 20 seconds.\n\n💬 Look at something about 20 feet away for 20 seconds.\n\n⏱️ 20-20-20 · Daily Wellbeing",
+  eyeReminderMessage: DEFAULT_EYE_REMINDER_MESSAGE,
   movementRemindersEnabled: false,
   movementReminderIntervalMinutes: 60,
-  movementReminderMessage: "🚶 TIME TO MOVE\n\nStand up, take a short walk, and give your body a break.",
+  movementReminderMessage: DEFAULT_MOVEMENT_REMINDER_ACTIONS[0].message,
   movementReminderActions: DEFAULT_MOVEMENT_REMINDER_ACTIONS,
 };
 const todayKey = () => new Date().toLocaleDateString("en-CA");

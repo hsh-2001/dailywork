@@ -7,6 +7,7 @@ import { waterReminderActionsTable } from "../db/tables/water_intake";
 import { and, eq, isNull, lt, lte, or } from "drizzle-orm";
 import { APP_TZ } from "@/utils/datetime";
 import { getRandomMovementReminder } from "@/utils/movement-reminder-messages";
+import { DEFAULT_EYE_REMINDER_MESSAGE } from "@/utils/eye-reminder-message";
 
 type WaterReminderMessageSettings = {
   telegramChatId: string | null;
@@ -471,7 +472,7 @@ export async function runDueWaterReminders(now = new Date()) {
 
     const text = formatTelegramMessage(
       settings.reminderMessage ||
-        "👁️ EYE RESET\n\n🎯 Look about 20 feet away.\n⏱️ Let your eyes rest for 20 seconds.\n\n💬 Look at something about 20 feet away for 20 seconds.\n\n⏱️ 20-20-20 · Daily Wellbeing",
+        DEFAULT_EYE_REMINDER_MESSAGE,
     );
     const sent = await sendTelegramMessage(
       settings.telegramChatId,
@@ -588,9 +589,12 @@ export async function runDueWaterReminders(now = new Date()) {
       description: customSchedulesTable.description,
       scheduledTime: customSchedulesTable.scheduledTime,
       scheduleDate: customSchedulesTable.scheduleDate,
+      repeatIntervalMinutes: customSchedulesTable.repeatIntervalMinutes,
+      repeatUntilTime: customSchedulesTable.repeatUntilTime,
       daysOfWeek: customSchedulesTable.daysOfWeek,
       doneButtonEnabled: customSchedulesTable.doneButtonEnabled,
       lastTriggeredOn: customSchedulesTable.lastTriggeredOn,
+      lastTriggeredAt: customSchedulesTable.lastTriggeredAt,
       telegramChatId: waterReminderSettingsTable.telegramChatId,
       telegramEnabled: waterReminderSettingsTable.telegramEnabled,
       quietHoursEnabled: waterReminderSettingsTable.quietHoursEnabled,
@@ -641,10 +645,29 @@ export async function runDueWaterReminders(now = new Date()) {
     const scheduleDayMatches = schedule.scheduleDate
       ? schedule.scheduleDate === localDate
       : Boolean(localWeekday && schedule.daysOfWeek.includes(localWeekday));
+    let occurrenceKey: string | null = null;
+    let dueOnThisMinute = false;
+    if (schedule.repeatIntervalMinutes && schedule.repeatUntilTime) {
+      const toMinutes = (time: string) => {
+        const [hour, minute] = time.split(":").map(Number);
+        return hour * 60 + minute;
+      };
+      const startMinute = toMinutes(schedule.scheduledTime);
+      const endMinute = toMinutes(schedule.repeatUntilTime);
+      const currentMinute = toMinutes(localTime);
+      if (currentMinute >= startMinute && currentMinute <= endMinute) {
+        const occurrenceMinute = startMinute +
+          Math.floor((currentMinute - startMinute) / schedule.repeatIntervalMinutes) * schedule.repeatIntervalMinutes;
+        const occurrenceTime = `${String(Math.floor(occurrenceMinute / 60)).padStart(2, "0")}:${String(occurrenceMinute % 60).padStart(2, "0")}`;
+        occurrenceKey = `${localDate}T${occurrenceTime}`;
+        dueOnThisMinute = schedule.lastTriggeredAt !== occurrenceKey;
+      }
+    } else {
+      dueOnThisMinute = schedule.scheduledTime <= localTime && schedule.lastTriggeredOn !== localDate;
+    }
     if (
       !scheduleDayMatches ||
-      schedule.scheduledTime > localTime ||
-      schedule.lastTriggeredOn === localDate ||
+      !dueOnThisMinute ||
       isQuietTime(
         now,
         {
@@ -661,13 +684,22 @@ export async function runDueWaterReminders(now = new Date()) {
       eq(customSchedulesTable.id, schedule.id),
       eq(customSchedulesTable.enabled, true),
       eq(customSchedulesTable.notificationEnabled, true),
-      schedule.lastTriggeredOn
-        ? eq(customSchedulesTable.lastTriggeredOn, schedule.lastTriggeredOn)
-        : isNull(customSchedulesTable.lastTriggeredOn),
+      schedule.repeatIntervalMinutes && occurrenceKey
+        ? schedule.lastTriggeredAt
+          ? eq(customSchedulesTable.lastTriggeredAt, schedule.lastTriggeredAt)
+          : isNull(customSchedulesTable.lastTriggeredAt)
+        : schedule.lastTriggeredOn
+          ? eq(customSchedulesTable.lastTriggeredOn, schedule.lastTriggeredOn)
+          : isNull(customSchedulesTable.lastTriggeredOn),
     ];
     const [claimed] = await db
       .update(customSchedulesTable)
-      .set({ lastTriggeredOn: localDate, updatedAt: now })
+      .set({
+        ...(schedule.repeatIntervalMinutes && occurrenceKey
+          ? { lastTriggeredAt: occurrenceKey }
+          : { lastTriggeredOn: localDate }),
+        updatedAt: now,
+      })
       .where(and(...claimConditions))
       .returning({ id: customSchedulesTable.id });
     if (!claimed) continue;
@@ -723,11 +755,18 @@ export async function runDueWaterReminders(now = new Date()) {
       }
       await db
         .update(customSchedulesTable)
-        .set({ lastTriggeredOn: schedule.lastTriggeredOn, updatedAt: now })
+        .set({
+          ...(schedule.repeatIntervalMinutes && occurrenceKey
+            ? { lastTriggeredAt: schedule.lastTriggeredAt }
+            : { lastTriggeredOn: schedule.lastTriggeredOn }),
+          updatedAt: now,
+        })
         .where(
           and(
             eq(customSchedulesTable.id, schedule.id),
-            eq(customSchedulesTable.lastTriggeredOn, localDate),
+            schedule.repeatIntervalMinutes && occurrenceKey
+              ? eq(customSchedulesTable.lastTriggeredAt, occurrenceKey)
+              : eq(customSchedulesTable.lastTriggeredOn, localDate),
           ),
         );
     }

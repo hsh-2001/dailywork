@@ -1,5 +1,5 @@
 import { usersTable } from "@/db/tables/users";
-import { boolean, index, jsonb, pgTable, serial, timestamp, varchar } from "drizzle-orm/pg-core";
+import { boolean, index, integer, jsonb, pgTable, serial, timestamp, varchar } from "drizzle-orm/pg-core";
 
 export const customSchedulesTable = pgTable(
   "custom_schedules",
@@ -13,11 +13,14 @@ export const customSchedulesTable = pgTable(
     description: varchar("description", { length: 500 }).notNull().default(""),
     scheduledTime: varchar("scheduled_time", { length: 5 }).notNull(),
     scheduleDate: varchar("schedule_date", { length: 10 }),
+    repeatIntervalMinutes: integer("repeat_interval_minutes"),
+    repeatUntilTime: varchar("repeat_until_time", { length: 5 }),
     daysOfWeek: jsonb("days_of_week").$type<number[]>().notNull().default([1, 2, 3, 4, 5, 6, 7]),
     notificationEnabled: boolean("notification_enabled").notNull().default(true),
     doneButtonEnabled: boolean("done_button_enabled").notNull().default(false),
     enabled: boolean("enabled").notNull().default(true),
     lastTriggeredOn: varchar("last_triggered_on", { length: 10 }),
+    lastTriggeredAt: varchar("last_triggered_at", { length: 16 }),
     completedOn: varchar("completed_on", { length: 10 }),
     createdAt: timestamp("created_at").notNull().defaultNow(),
     updatedAt: timestamp("updated_at").notNull().defaultNow(),

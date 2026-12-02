@@ -13,6 +13,8 @@ type ScheduleInput = {
   description: string;
   scheduledTime: string;
   scheduleDate: string | null;
+  repeatIntervalMinutes: number | null;
+  repeatUntilTime: string | null;
   daysOfWeek: number[];
   notificationEnabled: boolean;
   doneButtonEnabled: boolean;
@@ -27,8 +29,14 @@ function parseScheduleInput(value: unknown): ScheduleInput | null {
   if (input.description !== undefined && (typeof input.description !== "string" || input.description.length > 500)) return null;
   if (typeof input.scheduledTime !== "string" || !/^([01]\d|2[0-3]):[0-5]\d$/.test(input.scheduledTime)) return null;
   const scheduleDate = input.scheduleDate === undefined ? null : input.scheduleDate;
+  const repeatIntervalMinutes = input.repeatIntervalMinutes === undefined ? null : input.repeatIntervalMinutes;
+  const repeatUntilTime = input.repeatUntilTime === undefined ? null : input.repeatUntilTime;
   if (scheduleDate !== null && (typeof scheduleDate !== "string" || !isValidScheduleDate(scheduleDate))) return null;
   if (typeof scheduleDate === "string" && scheduleDate < todayInAppTimezone()) return null;
+  if ((repeatIntervalMinutes === null) !== (repeatUntilTime === null)) return null;
+  if (repeatIntervalMinutes !== null && (typeof repeatIntervalMinutes !== "number" || !Number.isInteger(repeatIntervalMinutes) || repeatIntervalMinutes < 1 || repeatIntervalMinutes > 1440)) return null;
+  if (repeatUntilTime !== null && (typeof repeatUntilTime !== "string" || !/^([01]\d|2[0-3]):[0-5]\d$/.test(repeatUntilTime) || repeatUntilTime <= input.scheduledTime)) return null;
+  if (scheduleDate && (repeatIntervalMinutes !== null || repeatUntilTime !== null)) return null;
   if (
     !Array.isArray(input.daysOfWeek) || (!scheduleDate && input.daysOfWeek.length === 0) ||
     input.daysOfWeek.some((day) => typeof day !== "number" || !Number.isInteger(day) || day < 1 || day > 7)
@@ -41,6 +49,8 @@ function parseScheduleInput(value: unknown): ScheduleInput | null {
     description: typeof input.description === "string" ? input.description.trim() : "",
     scheduledTime: input.scheduledTime,
     scheduleDate,
+    repeatIntervalMinutes,
+    repeatUntilTime,
     daysOfWeek: scheduleDate ? [] : [...new Set(input.daysOfWeek as number[])].sort((a, b) => a - b),
     notificationEnabled: input.notificationEnabled,
     doneButtonEnabled: input.doneButtonEnabled === true,
@@ -91,6 +101,8 @@ export async function PUT(
         title: customSchedulesTable.title,
         scheduledTime: customSchedulesTable.scheduledTime,
         scheduleDate: customSchedulesTable.scheduleDate,
+        repeatIntervalMinutes: customSchedulesTable.repeatIntervalMinutes,
+        repeatUntilTime: customSchedulesTable.repeatUntilTime,
         daysOfWeek: customSchedulesTable.daysOfWeek,
       })
       .from(customSchedulesTable)
@@ -100,6 +112,8 @@ export async function PUT(
       schedule.title.toLocaleLowerCase() === input.title.toLocaleLowerCase() &&
       schedule.scheduledTime === input.scheduledTime &&
       schedule.scheduleDate === input.scheduleDate &&
+      schedule.repeatIntervalMinutes === input.repeatIntervalMinutes &&
+      schedule.repeatUntilTime === input.repeatUntilTime &&
       schedule.daysOfWeek.length === input.daysOfWeek.length &&
       schedule.daysOfWeek.every((day, index) => day === input.daysOfWeek[index]),
     );

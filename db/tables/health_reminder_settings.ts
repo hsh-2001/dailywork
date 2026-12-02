@@ -1,6 +1,7 @@
 import { usersTable } from "@/db/tables/users";
 import { boolean, index, integer, jsonb, pgTable, timestamp, varchar } from "drizzle-orm/pg-core";
 import { DEFAULT_MOVEMENT_REMINDER_ACTIONS } from "@/utils/movement-reminder-messages";
+import { DEFAULT_EYE_REMINDER_MESSAGE } from "@/utils/eye-reminder-message";
 
 export const healthReminderSettingsTable = pgTable(
   "health_reminder_settings",
@@ -13,14 +14,14 @@ export const healthReminderSettingsTable = pgTable(
     eyeReminderIntervalMinutes: integer("eye_reminder_interval_minutes").notNull().default(20),
     eyeReminderMessage: varchar("eye_reminder_message", { length: 500 })
       .notNull()
-      .default("👁️ EYE RESET\n\n🎯 Look about 20 feet away.\n⏱️ Let your eyes rest for 20 seconds.\n\n💬 Look at something about 20 feet away for 20 seconds.\n\n⏱️ 20-20-20 · Daily Wellbeing"),
+      .default(DEFAULT_EYE_REMINDER_MESSAGE),
     nextEyeReminderAt: timestamp("next_eye_reminder_at"),
     movementGoalMinutes: integer("movement_goal_minutes").notNull().default(30),
     movementRemindersEnabled: boolean("movement_reminders_enabled").notNull().default(false),
     movementReminderIntervalMinutes: integer("movement_reminder_interval_minutes").notNull().default(60),
     movementReminderMessage: varchar("movement_reminder_message", { length: 500 })
       .notNull()
-      .default("🚶 TIME TO MOVE\n\nStand up, take a short walk, and give your body a break."),
+      .default(DEFAULT_MOVEMENT_REMINDER_ACTIONS[0].message),
     movementReminderActions: jsonb("movement_reminder_actions")
       .$type<typeof DEFAULT_MOVEMENT_REMINDER_ACTIONS>()
       .notNull()
