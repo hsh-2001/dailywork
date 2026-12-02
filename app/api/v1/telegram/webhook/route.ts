@@ -9,6 +9,7 @@ type TelegramCallbackQuery = {
   id: string;
   data: string;
   chatId: string | null;
+  forwarded: boolean;
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -16,17 +17,21 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 function getCallbackQuery(update: unknown): TelegramCallbackQuery | null {
-  if (!isRecord(update) || !isRecord(update.callback_query)) return null;
-  const { id, data, message } = update.callback_query;
+  if (!isRecord(update)) return null;
+  const forwarded = isRecord(update.callbackQuery);
+  const callback = forwarded ? update.callbackQuery : update.callback_query;
+  if (!isRecord(callback)) return null;
+  const { id, data, message } = callback;
   if (typeof id !== "string" || typeof data !== "string") return null;
   const chat = isRecord(message) && isRecord(message.chat) ? message.chat : null;
   const chatId = typeof chat?.id === "number" && Number.isSafeInteger(chat.id)
     ? String(chat.id)
     : null;
-  return { id, data, chatId };
+  return { id, data, chatId, forwarded };
 }
 
-function answerCallbackQuery(callbackQueryId: string, text: string) {
+function answerCallbackQuery(callbackQueryId: string, text: string, forwarded = false) {
+  if (forwarded) return Response.json({ ok: true, answerText: text });
   return Response.json({
     method: "answerCallbackQuery",
     callback_query_id: callbackQueryId,
@@ -100,6 +105,12 @@ export async function POST(request: NextRequest) {
     const update: unknown = await request.json();
     const callbackQuery = getCallbackQuery(update);
     if (!callbackQuery) return Response.json({ ok: true });
+    if (callbackQuery.forwarded) {
+      const authorization = request.headers.get("authorization")?.trim();
+      if (!process.env.TELEGRAM_API_TOKEN || authorization !== `Bearer ${process.env.TELEGRAM_API_TOKEN}`) {
+        return Response.json({ error: "Unauthorized" }, { status: 401 });
+      }
+    }
 
     const doneMatch = /^schedule:done:([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i.exec(callbackQuery.data);
     if (doneMatch) {
@@ -116,10 +127,10 @@ export async function POST(request: NextRequest) {
         .where(eq(customScheduleActionsTable.id, actionId))
         .limit(1);
       if (!action || action.expiresAt <= now) {
-        return answerCallbackQuery(callbackQuery.id, "This reminder button has expired.");
+        return answerCallbackQuery(callbackQuery.id, "This reminder button has expired.", callbackQuery.forwarded);
       }
       if (action.usedAt) {
-        return answerCallbackQuery(callbackQuery.id, "This reminder is already marked done.");
+        return answerCallbackQuery(callbackQuery.id, "This reminder is already marked done.", callbackQuery.forwarded);
       }
 
       const [usedAction] = await db
@@ -132,20 +143,20 @@ export async function POST(request: NextRequest) {
         ))
         .returning({ id: customScheduleActionsTable.id });
       if (!usedAction) {
-        return answerCallbackQuery(callbackQuery.id, "This reminder is already marked done.");
+        return answerCallbackQuery(callbackQuery.id, "This reminder is already marked done.", callbackQuery.forwarded);
       }
 
       await db
         .update(customSchedulesTable)
         .set({ completedOn: action.scheduledOn, updatedAt: now })
         .where(eq(customSchedulesTable.id, action.scheduleId));
-      return answerCallbackQuery(callbackQuery.id, "Marked done ✅");
+      return answerCallbackQuery(callbackQuery.id, "Marked done ✅", callbackQuery.forwarded);
     }
 
     // Accept the original callback format used by commit 5f15e3d as well as
     // the current format, so buttons in already-sent reminders keep working.
     const match = /^water:(?:ask:)?([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i.exec(callbackQuery.data);
-    if (!match) return answerCallbackQuery(callbackQuery.id, "This button is not supported.");
+    if (!match) return answerCallbackQuery(callbackQuery.id, "This button is not supported.", callbackQuery.forwarded);
 
     const result = await recordWaterReminderAction(match[1]);
     if (result.status === "expired") {
