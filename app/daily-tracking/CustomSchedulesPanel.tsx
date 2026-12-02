@@ -1,12 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Alert, App, Button, Card, Checkbox, Col, DatePicker, Divider, Empty, Flex, Form, Input, Modal, Popconfirm, Radio, Row, Select, Skeleton, Space, Switch, Tag, TimePicker, Typography } from "antd";
+import { Alert, App, Button, Card, Checkbox, Col, DatePicker, Divider, Empty, Flex, Form, Grid, Input, Modal, Popconfirm, Radio, Row, Select, Skeleton, Space, Switch, Tag, TimePicker, Typography } from "antd";
 import { Bell, Clock3, Pencil, Plus, Trash2 } from "lucide-react";
 import dayjs from "dayjs";
 import { APP_TZ } from "@/utils/datetime";
 import { CUSTOM_SCHEDULE_ICONS, DEFAULT_CUSTOM_SCHEDULE_ICON, type CustomScheduleIcon } from "@/utils/custom-schedule-icons";
 import TelegramMessageInput from "@/components/TelegramMessageInput";
+import MobileDatePicker from "@/components/MobileDatePicker";
+import MobileTimePicker from "@/components/MobileTimePicker";
 
 type CustomSchedule = {
   id: number;
@@ -99,6 +101,9 @@ function hasDuplicate(candidate: ScheduleDraft, schedules: CustomSchedule[], exc
 
 export default function CustomSchedulesPanel() {
   const { notification } = App.useApp();
+  const screens = Grid.useBreakpoint();
+  // Match the OT work log: use wheel pickers only after the mobile breakpoint is known.
+  const isMobile = screens.md === false;
   const [schedules, setSchedules] = useState<CustomSchedule[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
@@ -425,28 +430,50 @@ export default function CustomSchedulesPanel() {
           </div>
           <Row gutter={16}>
             <Col xs={24} sm={repeatPreset === "once" ? 12 : 24}>
-              <Form.Item label="Schedule time" required style={{ marginBottom: 16 }}>
-                <TimePicker
-                  size="middle"
-                  format="HH:mm"
-                  allowClear={false}
-                  value={draft.scheduledTime ? dayjs(`2000-01-01T${draft.scheduledTime}`) : null}
-                  onChange={(time) => setDraft((current) => ({ ...current, scheduledTime: time?.format("HH:mm") ?? "" }))}
-                  style={{ width: "100%" }}
-                />
+              <Form.Item
+                label={repeatPreset === "interval" ? "Start time" : "Schedule time"}
+                extra={repeatPreset === "interval" ? "The first reminder is sent at this time." : undefined}
+                required
+                style={{ marginBottom: 16 }}
+              >
+                {isMobile ? (
+                  <MobileTimePicker
+                    title="Start time"
+                    value={draft.scheduledTime ? dayjs(`2000-01-01T${draft.scheduledTime}`) : null}
+                    onChange={(time) => setDraft((current) => ({ ...current, scheduledTime: time?.format("HH:mm") ?? "" }))}
+                  />
+                ) : (
+                  <TimePicker
+                    size="middle"
+                    format="HH:mm"
+                    allowClear={false}
+                    value={draft.scheduledTime ? dayjs(`2000-01-01T${draft.scheduledTime}`) : null}
+                    onChange={(time) => setDraft((current) => ({ ...current, scheduledTime: time?.format("HH:mm") ?? "" }))}
+                    style={{ width: "100%" }}
+                  />
+                )}
               </Form.Item>
             </Col>
             {repeatPreset === "once" && (
               <Col xs={24} sm={12}>
                 <Form.Item label="Schedule date" required style={{ marginBottom: 16 }}>
-                  <DatePicker
-                    size="middle"
-                    value={draft.scheduleDate ? dayjs(draft.scheduleDate) : null}
-                    format="DD MMM YYYY"
-                    disabledDate={(date) => date.format("YYYY-MM-DD") < dayjs().tz(APP_TZ).format("YYYY-MM-DD")}
-                    onChange={(date) => setDraft((current) => ({ ...current, scheduleDate: date?.format("YYYY-MM-DD") ?? null }))}
-                    style={{ width: "100%" }}
-                  />
+                  {isMobile ? (
+                    <MobileDatePicker
+                      title="Schedule date"
+                      value={draft.scheduleDate ? dayjs.tz(draft.scheduleDate, APP_TZ) : null}
+                      min={(() => { const today = dayjs().tz(APP_TZ); return new Date(today.year(), today.month(), today.date()); })()}
+                      onChange={(date) => setDraft((current) => ({ ...current, scheduleDate: date?.format("YYYY-MM-DD") ?? null }))}
+                    />
+                  ) : (
+                    <DatePicker
+                      size="middle"
+                      value={draft.scheduleDate ? dayjs(draft.scheduleDate) : null}
+                      format="DD MMM YYYY"
+                      disabledDate={(date) => date.format("YYYY-MM-DD") < dayjs().tz(APP_TZ).format("YYYY-MM-DD")}
+                      onChange={(date) => setDraft((current) => ({ ...current, scheduleDate: date?.format("YYYY-MM-DD") ?? null }))}
+                      style={{ width: "100%" }}
+                    />
+                  )}
                 </Form.Item>
               </Col>
             )}
@@ -454,7 +481,12 @@ export default function CustomSchedulesPanel() {
           {repeatPreset === "interval" && (
             <Row gutter={16}>
               <Col xs={24} sm={12}>
-                <Form.Item label="Repeat every" required style={{ marginBottom: 16 }}>
+                <Form.Item
+                  label="Repeat interval"
+                  extra="How often to send the reminder."
+                  required
+                  style={{ marginBottom: 16 }}
+                >
                   <Select
                     size="middle"
                     value={draft.repeatIntervalMinutes}
@@ -468,15 +500,28 @@ export default function CustomSchedulesPanel() {
                 </Form.Item>
               </Col>
               <Col xs={24} sm={12}>
-                <Form.Item label="End time" required style={{ marginBottom: 16 }}>
-                  <TimePicker
-                    size="middle"
-                    format="HH:mm"
-                    allowClear={false}
-                    value={draft.repeatUntilTime ? dayjs(`2000-01-01T${draft.repeatUntilTime}`) : null}
-                    onChange={(time) => setDraft((current) => ({ ...current, repeatUntilTime: time?.format("HH:mm") ?? null }))}
-                    style={{ width: "100%" }}
-                  />
+                <Form.Item
+                  label="Stop time"
+                  extra="No reminders will be sent after this time."
+                  required
+                  style={{ marginBottom: 16 }}
+                >
+                  {isMobile ? (
+                    <MobileTimePicker
+                      title="Stop time"
+                      value={draft.repeatUntilTime ? dayjs(`2000-01-01T${draft.repeatUntilTime}`) : null}
+                      onChange={(time) => setDraft((current) => ({ ...current, repeatUntilTime: time?.format("HH:mm") ?? null }))}
+                    />
+                  ) : (
+                    <TimePicker
+                      size="middle"
+                      format="HH:mm"
+                      allowClear={false}
+                      value={draft.repeatUntilTime ? dayjs(`2000-01-01T${draft.repeatUntilTime}`) : null}
+                      onChange={(time) => setDraft((current) => ({ ...current, repeatUntilTime: time?.format("HH:mm") ?? null }))}
+                      style={{ width: "100%" }}
+                    />
+                  )}
                 </Form.Item>
               </Col>
             </Row>
