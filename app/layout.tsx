@@ -6,6 +6,7 @@ import { AntdRegistry } from "@ant-design/nextjs-registry";
 import { App as AntdApp } from "antd";
 import AppShell from "@/components/AppShell";
 import AuthProvider from "@/app/auth-provider";
+import { LanguageProvider } from "@/i18n/LanguageProvider";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -65,11 +66,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-full flex flex-col">
         <AntdRegistry>
           <AuthProvider>
-            <QueryProvider>
-              <AntdApp notification={{ placement: "topLeft" }}>
-                <AppShell>{children}</AppShell>
-              </AntdApp>
-            </QueryProvider>
+            <LanguageProvider>
+              <QueryProvider>
+                <AntdApp notification={{ placement: "topLeft" }}>
+                  <AppShell>{children}</AppShell>
+                </AntdApp>
+              </QueryProvider>
+            </LanguageProvider>
           </AuthProvider>
         </AntdRegistry>
       </body>

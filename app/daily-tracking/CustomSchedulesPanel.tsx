@@ -9,6 +9,7 @@ import { CUSTOM_SCHEDULE_ICONS, DEFAULT_CUSTOM_SCHEDULE_ICON, type CustomSchedul
 import TelegramMessageInput from "@/components/TelegramMessageInput";
 import MobileDatePicker from "@/components/MobileDatePicker";
 import MobileTimePicker from "@/components/MobileTimePicker";
+import { useLanguage } from "@/i18n/LanguageProvider";
 
 type CustomSchedule = {
   id: number;
@@ -66,12 +67,15 @@ function getRepeatPreset(days: number[]): RepeatPreset {
   return "custom";
 }
 
-function formatDays(days: number[]) {
+function formatDays(days: number[], translate: (text: string) => string = (text) => text) {
   const sorted = [...days].sort((a, b) => a - b);
   if (sorted.length === 7) return "Every day";
   if (sorted.length === 5 && sorted.every((day, i) => day === WEEKDAY_DAYS[i])) return "Weekdays";
   if (sorted.length === 2 && sorted.every((day, i) => day === WEEKEND_DAYS[i])) return "Weekends";
-  return sorted.map((day) => DAYS.find((item) => item.value === day)?.label).filter(Boolean).join(", ");
+  return sorted.map((day) => {
+    const label = DAYS.find((item) => item.value === day)?.label;
+    return label ? translate(label) : "";
+  }).filter(Boolean).join(", ");
 }
 
 function getTimeOfDay(time: string) {
@@ -109,6 +113,7 @@ function hasDuplicate(candidate: ScheduleDraft, schedules: CustomSchedule[], exc
 
 export default function CustomSchedulesPanel() {
   const { notification } = App.useApp();
+  const { t } = useLanguage();
   const screens = Grid.useBreakpoint();
   // Match the OT work log: use wheel pickers only after the mobile breakpoint is known.
   const isMobile = screens.md === false;
@@ -291,14 +296,14 @@ export default function CustomSchedulesPanel() {
     }
   };
 
-  const selectedDaysLabel = formatDays(draft.daysOfWeek);
+  const selectedDaysLabel = formatDays(draft.daysOfWeek, t);
   const repeatDescription: Record<RepeatPreset, string> = {
-    once: "Send once on the date you choose, then pause this schedule.",
-    daily: "Send every day at the selected time.",
-    weekdays: "Send Monday through Friday.",
-    weekends: "Send on Saturday and Sunday.",
-    custom: "Choose the days of the week for this routine.",
-    interval: "Repeat from the scheduled time through the end time on selected days.",
+    once: t("Send once on the date you choose, then pause this schedule."),
+    daily: t("Send every day at the selected time."),
+    weekdays: t("Send Monday through Friday."),
+    weekends: t("Send on Saturday and Sunday."),
+    custom: t("Choose the days of the week for this routine."),
+    interval: t("Repeat from the scheduled time through the end time on selected days."),
   };
 
   return (
@@ -306,22 +311,22 @@ export default function CustomSchedulesPanel() {
       <Card variant="borderless" style={{ borderRadius: 20 }}>
         <Flex wrap="wrap" justify="space-between" align="center" gap={16}>
           <Flex vertical gap={8}>
-            <Title level={4} style={{ margin: 0 }}>Your routines</Title>
-            <Text type="secondary">Build reminders around the activities that make your day work better.</Text>
+            <Title level={4} style={{ margin: 0 }}>{t("Your routines")}</Title>
+            <Text type="secondary">{t("Build reminders around the activities that make your day work better.")}</Text>
             {!loading && !loadError && (
               <Space size={8} wrap>
-                <Tag variant="filled" style={neutralTagStyle}>{schedules.length} {schedules.length === 1 ? "schedule" : "schedules"}</Tag>
+                <Tag variant="filled" style={neutralTagStyle}>{schedules.length} {t(schedules.length === 1 ? "schedule" : "schedules")}</Tag>
                 <Tag variant="filled" style={neutralTagStyle}>
-                  {schedules.filter((schedule) => schedule.enabled).length} active
+                  {schedules.filter((schedule) => schedule.enabled).length} {t("active")}
                 </Tag>
               </Space>
             )}
           </Flex>
-          <Button type="primary" size="middle" icon={<Plus size={16} />} onClick={openCreate}>Add schedule</Button>
+          <Button type="primary" size="middle" icon={<Plus size={16} />} onClick={openCreate}>{t("Add schedule")}</Button>
         </Flex>
       </Card>
 
-      {loadError && <Alert type="error" showIcon title="Schedules could not load" description={loadError} action={<Button size="middle" onClick={() => void loadSchedules()}>Retry</Button>} />}
+      {loadError && <Alert type="error" showIcon title={t("Schedules could not load")} description={loadError} action={<Button size="middle" onClick={() => void loadSchedules()}>{t("Retry")}</Button>} />}
 
       {loading ? (
         <Card variant="borderless" style={{ borderRadius: 20 }}><Skeleton active paragraph={{ rows: 4 }} /></Card>
@@ -329,9 +334,9 @@ export default function CustomSchedulesPanel() {
         <Card variant="borderless" style={{ borderRadius: 20 }}>
           <Empty
             image={Empty.PRESENTED_IMAGE_SIMPLE}
-            description="No custom schedules yet. Add a routine to create your first reminder."
+            description={t("No custom schedules yet. Add a routine to create your first reminder.")}
           >
-            <Button type="primary" size="middle" icon={<Plus size={16} />} onClick={openCreate}>Add your first schedule</Button>
+            <Button type="primary" size="middle" icon={<Plus size={16} />} onClick={openCreate}>{t("Add your first schedule")}</Button>
           </Empty>
         </Card>
       ) : (
@@ -365,18 +370,18 @@ export default function CustomSchedulesPanel() {
                 </Flex>
                 <Flex wrap="wrap" gap={8} style={{ marginTop: 18 }}>
                   <Tag variant="filled" icon={<Clock3 size={13} />} style={neutralTagStyle}>{schedule.scheduledTime}</Tag>
-                  <Tag variant="filled" style={neutralTagStyle}>{schedule.scheduleDate ? `Once · ${dayjs(schedule.scheduleDate).format("D MMM YYYY")}` : schedule.repeatIntervalMinutes && schedule.repeatUntilTime ? `${schedule.scheduledTime}–${schedule.repeatUntilTime} · every ${schedule.repeatIntervalMinutes >= 60 && schedule.repeatIntervalMinutes % 60 === 0 ? `${schedule.repeatIntervalMinutes / 60}h` : `${schedule.repeatIntervalMinutes}m`} · ${formatDays(schedule.daysOfWeek)}` : formatDays(schedule.daysOfWeek)}</Tag>
+                  <Tag variant="filled" style={neutralTagStyle}>{schedule.scheduleDate ? `${t("Once")} · ${dayjs(schedule.scheduleDate).format("D MMM YYYY")}` : schedule.repeatIntervalMinutes && schedule.repeatUntilTime ? `${schedule.scheduledTime}–${schedule.repeatUntilTime} · ${t("every")} ${schedule.repeatIntervalMinutes >= 60 && schedule.repeatIntervalMinutes % 60 === 0 ? `${schedule.repeatIntervalMinutes / 60}h` : `${schedule.repeatIntervalMinutes}m`} · ${formatDays(schedule.daysOfWeek, t)}` : formatDays(schedule.daysOfWeek, t)}</Tag>
                   <Tag variant="filled" icon={<Bell size={13} />} style={neutralTagStyle}>
-                    {schedule.notificationEnabled ? "Telegram on" : "No notification"}
+                    {t(schedule.notificationEnabled ? "Telegram on" : "No notification")}
                   </Tag>
                   <Tag variant="filled" style={neutralTagStyle}>
-                    {schedule.enabled ? "Active" : "Inactive"}
+                    {t(schedule.enabled ? "Active" : "Inactive")}
                   </Tag>
-                  {schedule.completedOn && <Tag variant="filled" color="success">Done · {dayjs(schedule.completedOn).format("D MMM")}</Tag>}
+                  {schedule.completedOn && <Tag variant="filled" color="success">{t("Done")} · {dayjs(schedule.completedOn).format("D MMM")}</Tag>}
                 </Flex>
                 <Divider style={{ margin: "16px 0 12px" }} />
                 <Flex align="center" justify="space-between" gap={12}>
-                  <Text type="secondary">{schedule.enabled ? "Schedule is active" : "Schedule is paused"}</Text>
+                  <Text type="secondary">{t(schedule.enabled ? "Schedule is active" : "Schedule is paused")}</Text>
                   <Switch
                     checked={schedule.enabled}
                     loading={busyScheduleId === schedule.id}
@@ -391,7 +396,7 @@ export default function CustomSchedulesPanel() {
       )}
 
       <Modal
-        title={editingId === null ? "Add schedule" : "Edit schedule"}
+        title={t(editingId === null ? "Add schedule" : "Edit schedule")}
         open={modalOpen}
         onCancel={() => setModalOpen(false)}
         onOk={() => void saveSchedule()}
@@ -405,7 +410,7 @@ export default function CustomSchedulesPanel() {
       >
         <Form layout="vertical" style={{ marginTop: 16 }}>
           {formError && <Alert type="error" showIcon title={formError} style={{ marginBottom: 16 }} />}
-          <Form.Item label="Schedule name" required style={{ marginBottom: 16 }}>
+          <Form.Item label={t("Schedule name")} required style={{ marginBottom: 16 }}>
             <Flex gap={8}>
               <Select
                 size="middle"
@@ -420,34 +425,34 @@ export default function CustomSchedulesPanel() {
                     {option.value as string}
                   </span>
                 )}
-                aria-label="Choose a reminder icon"
+                aria-label={t("Choose a reminder icon")}
                 style={{ width: 76, flexShrink: 0 }}
               />
-              <Input autoFocus size="middle" maxLength={100} value={draft.title} placeholder="e.g. Take a short walk" onChange={(event) => setDraft((current) => ({ ...current, title: event.target.value }))} />
+              <Input autoFocus size="middle" maxLength={100} value={draft.title} placeholder={t("e.g. Take a short walk")} onChange={(event) => setDraft((current) => ({ ...current, title: event.target.value }))} />
             </Flex>
           </Form.Item>
           <div style={{ marginBottom: 16 }}>
             <TelegramMessageInput
-              label="Telegram message (optional)"
-              ariaLabel="Custom schedule Telegram message"
+              label={t("Telegram message (optional)")}
+              ariaLabel={t("Custom schedule Telegram message")}
               rows={4}
               value={draft.description}
-              placeholder="Write the message to send with this routine"
+              placeholder={t("Write the message to send with this routine")}
               onChange={(description) => setDraft((current) => ({ ...current, description }))}
             />
           </div>
           <Row gutter={16}>
             <Col xs={24} sm={repeatPreset === "once" ? 12 : 24}>
               <Form.Item
-                label={repeatPreset === "interval" ? "Start time" : "Schedule time"}
-                extra={repeatPreset === "interval" ? "The first reminder is sent at this time." : undefined}
+                label={t(repeatPreset === "interval" ? "Start time" : "Schedule time")}
+                extra={repeatPreset === "interval" ? t("The first reminder is sent at this time.") : undefined}
                 required
                 style={{ marginBottom: 16 }}
               >
                 {isMobile ? (
                   <MobileTimePicker
-                    title="Start time"
-                    timeSuffix={draft.scheduledTime ? getTimeOfDay(draft.scheduledTime) : undefined}
+                    title={t("Start time")}
+                    timeSuffix={draft.scheduledTime ? t(getTimeOfDay(draft.scheduledTime)) : undefined}
                     value={draft.scheduledTime ? dayjs(`2000-01-01T${draft.scheduledTime}`) : null}
                     onChange={(time) => setDraft((current) => ({ ...current, scheduledTime: time?.format("HH:mm") ?? "" }))}
                   />
@@ -456,7 +461,7 @@ export default function CustomSchedulesPanel() {
                     size="middle"
                     format="HH:mm"
                     allowClear={false}
-                    suffixIcon={<span style={{ display: "inline-flex", alignItems: "center", gap: 8, color: "#64748b", fontSize: 13 }}><span>{draft.scheduledTime ? getTimeOfDay(draft.scheduledTime) : ""}</span><Clock3 size={16} /></span>}
+                    suffixIcon={<span style={{ display: "inline-flex", alignItems: "center", gap: 8, color: "#64748b", fontSize: 13 }}><span>{draft.scheduledTime ? t(getTimeOfDay(draft.scheduledTime)) : ""}</span><Clock3 size={16} /></span>}
                     value={draft.scheduledTime ? dayjs(`2000-01-01T${draft.scheduledTime}`) : null}
                     onChange={(time) => setDraft((current) => ({ ...current, scheduledTime: time?.format("HH:mm") ?? "" }))}
                     style={{ width: "100%" }}
@@ -466,10 +471,10 @@ export default function CustomSchedulesPanel() {
             </Col>
             {repeatPreset === "once" && (
               <Col xs={24} sm={12}>
-                <Form.Item label="Schedule date" required style={{ marginBottom: 16 }}>
+                <Form.Item label={t("Schedule date")} required style={{ marginBottom: 16 }}>
                   {isMobile ? (
                     <MobileDatePicker
-                      title="Schedule date"
+                      title={t("Schedule date")}
                       value={draft.scheduleDate ? dayjs.tz(draft.scheduleDate, APP_TZ) : null}
                       min={(() => { const today = dayjs().tz(APP_TZ); return new Date(today.year(), today.month(), today.date()); })()}
                       onChange={(date) => setDraft((current) => ({ ...current, scheduleDate: date?.format("YYYY-MM-DD") ?? null }))}
@@ -492,8 +497,8 @@ export default function CustomSchedulesPanel() {
             <Row gutter={16}>
               <Col xs={24} sm={12}>
                 <Form.Item
-                  label="Repeat interval"
-                  extra="How often to send the reminder."
+                  label={t("Repeat interval")}
+                  extra={t("How often to send the reminder.")}
                   required
                   style={{ marginBottom: 16 }}
                 >
@@ -511,14 +516,14 @@ export default function CustomSchedulesPanel() {
               </Col>
               <Col xs={24} sm={12}>
                 <Form.Item
-                  label="Stop time"
-                  extra="No reminders will be sent after this time."
+                  label={t("Stop time")}
+                  extra={t("No reminders will be sent after this time.")}
                   required
                   style={{ marginBottom: 16 }}
                 >
                   {isMobile ? (
                     <MobileTimePicker
-                      title="Stop time"
+                      title={t("Stop time")}
                       value={draft.repeatUntilTime ? dayjs(`2000-01-01T${draft.repeatUntilTime}`) : null}
                       onChange={(time) => setDraft((current) => ({ ...current, repeatUntilTime: time?.format("HH:mm") ?? null }))}
                     />
@@ -536,7 +541,7 @@ export default function CustomSchedulesPanel() {
               </Col>
             </Row>
           )}
-          <Form.Item label="Repeat" style={{ marginBottom: 8 }}>
+          <Form.Item label={t("Repeat")} style={{ marginBottom: 8 }}>
             <Radio.Group
               size="middle"
               value={repeatPreset}
@@ -545,17 +550,17 @@ export default function CustomSchedulesPanel() {
               style={{ display: "flex", flexWrap: "wrap" }}
               onChange={(event) => changeRepeatPreset(event.target.value as RepeatPreset)}
             >
-              <Radio.Button value="once">Once</Radio.Button>
-              <Radio.Button value="daily">Daily</Radio.Button>
-              <Radio.Button value="weekdays">Weekdays</Radio.Button>
-              <Radio.Button value="weekends">Weekends</Radio.Button>
-              <Radio.Button value="custom">Custom</Radio.Button>
-              <Radio.Button value="interval">Interval</Radio.Button>
+              <Radio.Button value="once">{t("Once")}</Radio.Button>
+              <Radio.Button value="daily">{t("Daily")}</Radio.Button>
+              <Radio.Button value="weekdays">{t("Weekdays")}</Radio.Button>
+              <Radio.Button value="weekends">{t("Weekends")}</Radio.Button>
+              <Radio.Button value="custom">{t("Custom")}</Radio.Button>
+              <Radio.Button value="interval">{t("Interval")}</Radio.Button>
             </Radio.Group>
           </Form.Item>
           <Text type="secondary" style={{ display: "block", marginBottom: 16 }}>{repeatDescription[repeatPreset]}</Text>
           {(repeatPreset === "custom" || repeatPreset === "interval") && (
-            <Form.Item label="Days of week" required style={{ marginBottom: 16 }}>
+            <Form.Item label={t("Days of week")} required style={{ marginBottom: 16 }}>
               <Checkbox.Group
                 value={draft.daysOfWeek}
                 options={DAYS.map(({ value, label }) => ({ value, label }))}
@@ -564,37 +569,37 @@ export default function CustomSchedulesPanel() {
                   daysOfWeek: (values as number[]).sort((a, b) => a - b),
                 }))}
               />
-              {!draft.daysOfWeek.length && <Text type="danger">Select at least one day.</Text>}
+              {!draft.daysOfWeek.length && <Text type="danger">{t("Select at least one day.")}</Text>}
             </Form.Item>
           )}
           <Card variant="outlined" styles={{ body: { padding: 16 } }}>
             <Space orientation="vertical" size={12} style={{ display: "flex" }}>
               <Flex align="center" justify="space-between" gap={16}>
                 <Flex vertical>
-                  <Text strong>Telegram notification</Text>
-                  <Text type="secondary">Send a message at the scheduled time.</Text>
+                  <Text strong>{t("Telegram notification")}</Text>
+                  <Text type="secondary">{t("Send a message at the scheduled time.")}</Text>
                 </Flex>
                 <Switch checked={draft.notificationEnabled} onChange={(notificationEnabled) => setDraft((current) => ({ ...current, notificationEnabled }))} />
               </Flex>
               <Divider style={{ margin: 0 }} />
               <Flex align="center" justify="space-between" gap={16}>
                 <Flex vertical>
-                  <Text strong>Add a Done button</Text>
-                  <Text type="secondary">Let me mark this reminder done from Telegram.</Text>
+                  <Text strong>{t("Add a Done button")}</Text>
+                  <Text type="secondary">{t("Let me mark this reminder done from Telegram.")}</Text>
                 </Flex>
                 <Switch checked={draft.doneButtonEnabled} disabled={!draft.notificationEnabled} onChange={(doneButtonEnabled) => setDraft((current) => ({ ...current, doneButtonEnabled }))} />
               </Flex>
               <Divider style={{ margin: 0 }} />
               <Flex align="center" justify="space-between" gap={16}>
                 <Flex vertical>
-                  <Text strong>Schedule status</Text>
-                  <Text type="secondary">Inactive schedules never send notifications.</Text>
+                  <Text strong>{t("Schedule status")}</Text>
+                  <Text type="secondary">{t("Inactive schedules never send notifications.")}</Text>
                 </Flex>
                 <Switch checked={draft.enabled} onChange={(enabled) => setDraft((current) => ({ ...current, enabled }))} />
               </Flex>
             </Space>
           </Card>
-          <Text type="secondary" style={{ display: "block", marginTop: 12 }}>Times use {APP_TZ}. Turn on Telegram delivery in Settings → Telegram to receive messages.</Text>
+          <Text type="secondary" style={{ display: "block", marginTop: 12 }}>{t("Times use {timezone}. Turn on Telegram delivery in Settings → Telegram to receive messages.").replace("{timezone}", APP_TZ)}</Text>
           {selectedDaysLabel && <span className="sr-only">Repeats on {selectedDaysLabel}</span>}
         </Form>
       </Modal>

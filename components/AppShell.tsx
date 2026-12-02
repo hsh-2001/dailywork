@@ -4,7 +4,9 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { Select } from "antd";
 import AuthControls from "@/components/AuthControls";
+import { useLanguage } from "@/i18n/LanguageProvider";
 import { useAuthSession } from "@/hooks/auth-session.hook";
 import {
   ChartNoAxesCombined,
@@ -32,6 +34,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const isAuthRoute = pathname.startsWith("/auth/");
   const isPublicRoute = isLandingPage || isAuthRoute;
   const authSession = useAuthSession();
+  const { language, setLanguage, t } = useLanguage();
   const [keyboardOpen, setKeyboardOpen] = useState(false);
   const activeQuickIndex = Math.max(
     0,
@@ -115,9 +118,9 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
             <span className="min-w-0">
               <span className="block truncate text-sm font-bold leading-tight tracking-tight text-slate-950 sm:text-base">
                 Daily Work
-              </span>
+                </span>
               <span className="mt-0.5 hidden text-[11px] leading-tight tracking-wide text-slate-500 lg:block">
-                Your work, organized
+                {t("Your work, organized")}
               </span>
             </span>
           </Link>
@@ -153,12 +156,25 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                     aria-hidden="true"
                     className={`shrink-0 transition-transform duration-200 group-hover:-translate-y-0.5 motion-reduce:transform-none ${active ? "nav-active-icon" : ""}`}
                   />
-                  <span className="whitespace-nowrap">{label}</span>
+                  <span className="whitespace-nowrap">{t(label)}</span>
                 </Link>
               );
             })}
           </nav>}
-          <AuthControls />
+          <div className="flex shrink-0 items-center gap-2">
+            <Select
+              aria-label={t("Language")}
+              value={language}
+              onChange={(nextLanguage: "en" | "km") => setLanguage(nextLanguage)}
+              options={[
+                { value: "en", label: "English" },
+                { value: "km", label: "ខ្មែរ" },
+              ]}
+              size="middle"
+              style={{ width: 104 }}
+            />
+            <AuthControls />
+          </div>
         </div>
         </header>
       )}
@@ -200,7 +216,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                   <span className="flex size-6 items-center justify-center">
                     <Icon size={18} strokeWidth={active ? 2 : 1.8} aria-hidden="true" />
                   </span>
-                  <span className={`text-[9px] leading-none max-[359px]:hidden ${active ? "font-semibold" : "font-medium"}`}>{label}</span>
+                  <span className={`text-[9px] leading-none max-[359px]:hidden ${active ? "font-semibold" : "font-medium"}`}>{t(label)}</span>
                 </Link>
               </li>
             );

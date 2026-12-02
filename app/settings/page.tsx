@@ -1,4 +1,7 @@
+"use client";
+
 import Link from "next/link";
+import { useLanguage } from "@/i18n/LanguageProvider";
 import {
   ArrowRight,
   Calculator,
@@ -10,15 +13,16 @@ import {
 } from "lucide-react";
 
 export default function SettingsPage() {
+  const { t } = useLanguage();
   return (
     <main className="min-h-screen bg-slate-50 px-4 py-5 sm:px-6 sm:py-7 lg:px-8">
       <div className="mx-auto max-w-5xl">
-        <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-500">Your workspace</p>
+        <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-500">{t("Your workspace")}</p>
         <h1 className="mt-0.5 text-xl font-bold tracking-tight text-slate-950 sm:text-2xl">
-          Settings
+          {t("Settings")}
         </h1>
         <p className="mt-0.5 max-w-2xl text-xs text-slate-500 sm:text-sm">
-          Manage your Daily Work preferences and account options.
+          {t("Manage your Daily Work preferences and account options.")}
         </p>
 
         <section className="mt-4 overflow-hidden rounded-xl border border-slate-200 bg-white">
@@ -31,9 +35,9 @@ export default function SettingsPage() {
                 <UserRound size={18} aria-hidden="true" />
               </span>
               <span>
-                <span className="block text-sm font-medium text-slate-800">Profile</span>
+                <span className="block text-sm font-medium text-slate-800">{t("Profile")}</span>
                 <span className="mt-0.5 block text-xs text-slate-500 sm:text-sm">
-                  Update your name and account details.
+                  {t("Update your name and account details.")}
                 </span>
               </span>
             </span>
@@ -45,7 +49,7 @@ export default function SettingsPage() {
           <div className="border-b border-slate-100 px-4 py-2.5 sm:px-5">
             <div className="flex items-center gap-2 text-sm font-semibold text-slate-900">
               <Settings2 size={16} className="text-slate-500" aria-hidden="true" />
-              Workspace
+              {t("Workspace")}
             </div>
           </div>
           <Link
@@ -57,9 +61,9 @@ export default function SettingsPage() {
                 <Send size={18} aria-hidden="true" />
               </span>
               <span>
-                <span className="block text-sm font-medium text-slate-800">Telegram</span>
+                <span className="block text-sm font-medium text-slate-800">{t("Telegram")}</span>
                 <span className="mt-0.5 block text-xs text-slate-500 sm:text-sm">
-                  Choose where work logs and health reminders are sent.
+                  {t("Choose where work logs and health reminders are sent.")}
                 </span>
               </span>
             </span>
@@ -74,9 +78,9 @@ export default function SettingsPage() {
                 <CircleDollarSign size={18} aria-hidden="true" />
               </span>
               <span>
-                <span className="block text-sm font-medium text-slate-800">Salary &amp; tax</span>
+                <span className="block text-sm font-medium text-slate-800">{t("Salary & tax")}</span>
                 <span className="mt-0.5 block text-xs text-slate-500 sm:text-sm">
-                  Set default salary and overtime tax for bonus estimates.
+                  {t("Set default salary and overtime tax for bonus estimates.")}
                 </span>
               </span>
             </span>
@@ -91,9 +95,9 @@ export default function SettingsPage() {
                 <Calculator size={18} aria-hidden="true" />
               </span>
               <span>
-                <span className="block text-sm font-medium text-slate-800">Bonus calculation</span>
+                <span className="block text-sm font-medium text-slate-800">{t("Bonus calculation")}</span>
                 <span className="mt-0.5 block text-xs text-slate-500 sm:text-sm">
-                  Set workdays, hours, weekday, holiday, and special-day rates.
+                  {t("Set workdays, hours, weekday, holiday, and special-day rates.")}
                 </span>
               </span>
             </span>
@@ -108,9 +112,9 @@ export default function SettingsPage() {
                 <FolderKanban size={18} aria-hidden="true" />
               </span>
               <span>
-                <span className="block text-sm font-medium text-slate-800">Projects</span>
+                <span className="block text-sm font-medium text-slate-800">{t("Projects")}</span>
                 <span className="mt-0.5 block text-xs text-slate-500 sm:text-sm">
-                  Create and update the projects available in work logs.
+                  {t("Create and update the projects available in work logs.")}
                 </span>
               </span>
             </span>

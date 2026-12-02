@@ -8,6 +8,7 @@ import { DEFAULT_MOVEMENT_REMINDER_ACTIONS, RANDOM_MOVEMENT_REMINDER, SELECTED_M
 import { DEFAULT_EYE_REMINDER_MESSAGE } from "@/utils/eye-reminder-message";
 import CustomSchedulesPanel from "./CustomSchedulesPanel";
 import TelegramMessageInput from "@/components/TelegramMessageInput";
+import { useLanguage } from "@/i18n/LanguageProvider";
 
 const WATER_SETTINGS_KEY = "daily-work-water-settings";
 const WATER_PROGRESS_KEY = "daily-work-water-progress";
@@ -55,6 +56,7 @@ function readJson<T>(key: string, fallback: T): T {
 }
 
 export default function DailyTrackingClient() {
+  const { t } = useLanguage();
   const { notification } = App.useApp();
   const [settings, setSettings] = useState(DEFAULT_SETTINGS);
   const [amount, setAmount] = useState(0);
@@ -278,24 +280,24 @@ export default function DailyTrackingClient() {
     <Space orientation="vertical" size={16} className="w-full min-w-0" style={{ display: "flex" }}>
       <Card variant="borderless" className="w-full min-w-0 shadow-sm" style={{ borderRadius: 20 }} title="Water goals">
         <Row gutter={[16, 16]}>
-          <Col xs={24} sm={12}><label className="flex flex-col gap-1.5 text-sm font-medium text-slate-700"><span>Daily goal</span><InputNumber min={250} max={6000} step={250} value={settings.goalMl} suffix="ml" aria-label="Daily water goal" onChange={(goalMl) => typeof goalMl === "number" && saveSettings({ ...settings, goalMl })} style={{ width: "100%" }} /></label></Col>
-          <Col xs={24} sm={12}><label className="flex flex-col gap-1.5 text-sm font-medium text-slate-700"><span>Serving size</span><InputNumber min={100} max={1000} step={50} value={settings.servingMl} suffix="ml" aria-label="Water serving size" onChange={(servingMl) => typeof servingMl === "number" && saveSettings({ ...settings, servingMl })} style={{ width: "100%" }} /></label></Col>
+          <Col xs={24} sm={12}><label className="flex flex-col gap-1.5 text-sm font-medium text-slate-700"><span>{t("Daily goal")}</span><InputNumber min={250} max={6000} step={250} value={settings.goalMl} suffix="ml" aria-label={t("Daily water goal")} onChange={(goalMl) => typeof goalMl === "number" && saveSettings({ ...settings, goalMl })} style={{ width: "100%" }} /></label></Col>
+          <Col xs={24} sm={12}><label className="flex flex-col gap-1.5 text-sm font-medium text-slate-700"><span>{t("Serving size")}</span><InputNumber min={100} max={1000} step={50} value={settings.servingMl} suffix="ml" aria-label={t("Water serving size")} onChange={(servingMl) => typeof servingMl === "number" && saveSettings({ ...settings, servingMl })} style={{ width: "100%" }} /></label></Col>
         </Row>
       </Card>
       <Card variant="borderless" className="w-full min-w-0 shadow-sm" style={{ borderRadius: 20 }} title="Water reminders" extra={<Tag variant="filled" color={settings.enabled && settings.telegramEnabled ? "success" : "default"}>{settings.enabled && settings.telegramEnabled ? "On" : "Off"}</Tag>}>
         <Space orientation="vertical" size={14} style={{ display: "flex" }}>
           <div className="flex items-center justify-between gap-4">
             <div>
-              <label htmlFor="water-reminders-switch"><Text strong>Scheduled water reminders</Text></label>
-              <div><Text type="secondary">Send a water reminder on your chosen schedule.</Text></div>
+              <label htmlFor="water-reminders-switch"><Text strong>{t("Scheduled water reminders")}</Text></label>
+              <div><Text type="secondary">{t("Send a water reminder on your chosen schedule.")}</Text></div>
             </div>
             <Switch id="water-reminders-switch" checked={settings.enabled} onChange={(enabled) => saveSettings({ ...settings, enabled })} />
           </div>
           {settings.enabled && <div><Text strong>Remind me every</Text><Select<number> aria-label="Reminder interval" value={settings.intervalMinutes} onChange={(intervalMinutes) => saveSettings({ ...settings, intervalMinutes })} options={[1, 5, 10, 15, 20, 30, 45, 60, 90, 120].map((minute) => ({ value: minute, label: minute === 1 ? "1 minute (testing)" : minute < 60 ? `${minute} minutes` : `${minute / 60} hour${minute === 60 ? "" : "s"}` }))} style={{ width: "100%", marginTop: 8 }} /></div>}
-          <Text type="secondary">Telegram delivery must also be enabled in Settings → Telegram.</Text>
-          <Link href="/settings/telegram" className="w-fit text-sm font-medium text-sky-700 hover:text-sky-800 hover:underline">Open Telegram settings →</Link>
+        <Text type="secondary">{t("Telegram delivery must also be enabled in Settings → Telegram.")}</Text>
+        <Link href="/settings/telegram" className="w-fit text-sm font-medium text-sky-700 hover:text-sky-800 hover:underline">{t("Open Telegram settings →")}</Link>
           {settings.telegramEnabled && <TelegramMessageInput label="Custom reminder message" ariaLabel="Custom reminder message" rows={2} value={settings.reminderMessage} onChange={(reminderMessage) => setSettings({ ...settings, reminderMessage })} onBlur={() => saveSettings(settings)} placeholder="Write a short reminder" />}
-          {settingsSaveState === "error" ? <Alert type="warning" showIcon title="Settings could not sync" description="Water reminder settings could not be saved." /> : settingsSaveState === "saving" ? <Text type="secondary" aria-live="polite">Saving…</Text> : settingsSaveState === "saved" ? <Text type="success" aria-live="polite">Settings saved</Text> : null}
+          {settingsSaveState === "error" ? <Alert type="warning" showIcon title={t("Settings could not sync")} description={t("Water reminder settings could not be saved.")} /> : settingsSaveState === "saving" ? <Text type="secondary" aria-live="polite">{t("Saving…")}</Text> : settingsSaveState === "saved" ? <Text type="success" aria-live="polite">{t("Settings saved")}</Text> : null}
         </Space>
       </Card>
     </Space>
@@ -406,17 +408,17 @@ export default function DailyTrackingClient() {
           <Space orientation="vertical" size={16} style={{ display: "flex" }}>
             <div className="flex items-start justify-between gap-4">
               <div>
-                <Statistic title="Today's water" value={amount} suffix="ml" styles={{ content: { fontSize: 36, fontWeight: 700, color: "#0f172a" } }} />
-                <Text type="secondary">of {settings.goalMl.toLocaleString()} ml daily goal</Text>
+              <Statistic title={t("Today's water")} value={amount} suffix="ml" styles={{ content: { fontSize: 36, fontWeight: 700, color: "#0f172a" } }} />
+              <Text type="secondary">{t("of")} {settings.goalMl.toLocaleString()} {t("ml daily goal")}</Text>
               </div>
               <span className="flex size-12 items-center justify-center rounded-2xl bg-sky-50 text-sky-600"><Droplets size={26} aria-hidden="true" /></span>
             </div>
             <div>
               <Progress percent={progress} showInfo={false} strokeColor="#0ea5e9" railColor="#e2e8f0" aria-label="Daily water goal" />
-              <Text type="secondary">{progress}% of your daily goal</Text>
+              <Text type="secondary">{progress}%{t(" of your daily goal")}</Text>
             </div>
             <Space wrap size={10}>
-              <Button type="primary" icon={<Plus size={16} />} onClick={() => addWater(settings.servingMl)}>Add {settings.servingMl} ml</Button>
+              <Button type="primary" icon={<Plus size={16} />} onClick={() => addWater(settings.servingMl)}>{t("Add ")}{settings.servingMl} ml</Button>
               <Button icon={<Minus size={16} />} disabled={amount === 0} aria-label="Remove one serving" onClick={() => addWater(-settings.servingMl)} />
               {progress >= 100 && <Tag color="success" icon={<Check size={13} />}>Goal reached</Tag>}
             </Space>
@@ -475,9 +477,9 @@ export default function DailyTrackingClient() {
     <main className="min-h-screen bg-slate-50 px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
       <div className="mx-auto max-w-5xl">
         <div className="mb-6">
-          <Text type="secondary" style={{ fontSize: 12, letterSpacing: "0.12em", textTransform: "uppercase" }}>Daily Tracking</Text>
-          <Title level={2} style={{ margin: "4px 0 0" }}>Daily wellbeing</Title>
-          <Text type="secondary">Track hydration, eye breaks, movement, and your own routines.</Text>
+          <Text type="secondary" style={{ fontSize: 12, letterSpacing: "0.12em", textTransform: "uppercase" }}>{t("Daily Tracking")}</Text>
+          <Title level={2} style={{ margin: "4px 0 0" }}>{t("Daily wellbeing")}</Title>
+          <Text type="secondary">{t("Track hydration, eye breaks, movement, and your own routines.")}</Text>
         </div>
 
         <Tabs
@@ -491,7 +493,7 @@ export default function DailyTrackingClient() {
           }}
           items={tabItems.map(({ key, label, icon: Icon }) => ({
             key,
-            label: <span className="flex items-center gap-2"><Icon size={16} aria-hidden="true" />{label}</span>,
+            label: <span className="flex items-center gap-2"><Icon size={16} aria-hidden="true" />{t(label)}</span>,
             children: tabPanels[key],
           }))}
         />
