@@ -596,7 +596,6 @@ export async function runDueWaterReminders(now = new Date()) {
       quietHoursEnabled: waterReminderSettingsTable.quietHoursEnabled,
       quietHoursStart: waterReminderSettingsTable.quietHoursStart,
       quietHoursEnd: waterReminderSettingsTable.quietHoursEnd,
-      timeZone: waterReminderSettingsTable.timeZone,
     })
     .from(customSchedulesTable)
     .innerJoin(
@@ -624,30 +623,16 @@ export async function runDueWaterReminders(now = new Date()) {
 
   for (const schedule of customSchedules) {
     if (!schedule.telegramChatId && !process.env.TELEGRAM_CHAT_ID) continue;
-    let localParts: Intl.DateTimeFormatPart[];
-    try {
-      localParts = new Intl.DateTimeFormat("en-GB", {
-        timeZone: schedule.timeZone || APP_TZ,
-        year: "numeric",
-        month: "2-digit",
-        day: "2-digit",
-        weekday: "short",
-        hour: "2-digit",
-        minute: "2-digit",
-        hourCycle: "h23",
-      }).formatToParts(now);
-    } catch {
-      localParts = new Intl.DateTimeFormat("en-GB", {
-        timeZone: APP_TZ,
-        year: "numeric",
-        month: "2-digit",
-        day: "2-digit",
-        weekday: "short",
-        hour: "2-digit",
-        minute: "2-digit",
-        hourCycle: "h23",
-      }).formatToParts(now);
-    }
+    const localParts = new Intl.DateTimeFormat("en-GB", {
+      timeZone: APP_TZ,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      weekday: "short",
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+    }).formatToParts(now);
     const part = (type: Intl.DateTimeFormatPartTypes) =>
       localParts.find((value) => value.type === type)?.value ?? "";
     const localDate = `${part("year")}-${part("month")}-${part("day")}`;
@@ -667,7 +652,7 @@ export async function runDueWaterReminders(now = new Date()) {
           start: schedule.quietHoursStart,
           end: schedule.quietHoursEnd,
         },
-        schedule.timeZone || APP_TZ,
+        APP_TZ,
       )
     )
       continue;
