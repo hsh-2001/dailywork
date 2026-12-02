@@ -74,6 +74,14 @@ function formatDays(days: number[]) {
   return sorted.map((day) => DAYS.find((item) => item.value === day)?.label).filter(Boolean).join(", ");
 }
 
+function getTimeOfDay(time: string) {
+  const hour = Number(time.slice(0, 2));
+  if (hour >= 5 && hour < 12) return "Morning";
+  if (hour >= 12 && hour < 17) return "Afternoon";
+  if (hour >= 17 && hour < 21) return "Evening";
+  return "Night";
+}
+
 async function readResponse(response: Response) {
   const result = await response.json().catch(() => null) as { message?: string; data?: unknown } | null;
   if (!response.ok) throw new Error(result?.message || "Unable to save this schedule.");
@@ -302,8 +310,8 @@ export default function CustomSchedulesPanel() {
             <Text type="secondary">Build reminders around the activities that make your day work better.</Text>
             {!loading && !loadError && (
               <Space size={8} wrap>
-                <Tag bordered={false} style={neutralTagStyle}>{schedules.length} {schedules.length === 1 ? "schedule" : "schedules"}</Tag>
-                <Tag bordered={false} style={neutralTagStyle}>
+                <Tag variant="filled" style={neutralTagStyle}>{schedules.length} {schedules.length === 1 ? "schedule" : "schedules"}</Tag>
+                <Tag variant="filled" style={neutralTagStyle}>
                   {schedules.filter((schedule) => schedule.enabled).length} active
                 </Tag>
               </Space>
@@ -356,15 +364,15 @@ export default function CustomSchedulesPanel() {
                   </Space>
                 </Flex>
                 <Flex wrap="wrap" gap={8} style={{ marginTop: 18 }}>
-                  <Tag bordered={false} icon={<Clock3 size={13} />} style={neutralTagStyle}>{schedule.scheduledTime}</Tag>
-                  <Tag bordered={false} style={neutralTagStyle}>{schedule.scheduleDate ? `Once · ${dayjs(schedule.scheduleDate).format("D MMM YYYY")}` : schedule.repeatIntervalMinutes && schedule.repeatUntilTime ? `${schedule.scheduledTime}–${schedule.repeatUntilTime} · every ${schedule.repeatIntervalMinutes >= 60 && schedule.repeatIntervalMinutes % 60 === 0 ? `${schedule.repeatIntervalMinutes / 60}h` : `${schedule.repeatIntervalMinutes}m`} · ${formatDays(schedule.daysOfWeek)}` : formatDays(schedule.daysOfWeek)}</Tag>
-                  <Tag bordered={false} icon={<Bell size={13} />} style={neutralTagStyle}>
+                  <Tag variant="filled" icon={<Clock3 size={13} />} style={neutralTagStyle}>{schedule.scheduledTime}</Tag>
+                  <Tag variant="filled" style={neutralTagStyle}>{schedule.scheduleDate ? `Once · ${dayjs(schedule.scheduleDate).format("D MMM YYYY")}` : schedule.repeatIntervalMinutes && schedule.repeatUntilTime ? `${schedule.scheduledTime}–${schedule.repeatUntilTime} · every ${schedule.repeatIntervalMinutes >= 60 && schedule.repeatIntervalMinutes % 60 === 0 ? `${schedule.repeatIntervalMinutes / 60}h` : `${schedule.repeatIntervalMinutes}m`} · ${formatDays(schedule.daysOfWeek)}` : formatDays(schedule.daysOfWeek)}</Tag>
+                  <Tag variant="filled" icon={<Bell size={13} />} style={neutralTagStyle}>
                     {schedule.notificationEnabled ? "Telegram on" : "No notification"}
                   </Tag>
-                  <Tag bordered={false} style={neutralTagStyle}>
+                  <Tag variant="filled" style={neutralTagStyle}>
                     {schedule.enabled ? "Active" : "Inactive"}
                   </Tag>
-                  {schedule.completedOn && <Tag bordered={false} color="success">Done · {dayjs(schedule.completedOn).format("D MMM")}</Tag>}
+                  {schedule.completedOn && <Tag variant="filled" color="success">Done · {dayjs(schedule.completedOn).format("D MMM")}</Tag>}
                 </Flex>
                 <Divider style={{ margin: "16px 0 12px" }} />
                 <Flex align="center" justify="space-between" gap={12}>
@@ -439,6 +447,7 @@ export default function CustomSchedulesPanel() {
                 {isMobile ? (
                   <MobileTimePicker
                     title="Start time"
+                    timeSuffix={draft.scheduledTime ? getTimeOfDay(draft.scheduledTime) : undefined}
                     value={draft.scheduledTime ? dayjs(`2000-01-01T${draft.scheduledTime}`) : null}
                     onChange={(time) => setDraft((current) => ({ ...current, scheduledTime: time?.format("HH:mm") ?? "" }))}
                   />
@@ -447,6 +456,7 @@ export default function CustomSchedulesPanel() {
                     size="middle"
                     format="HH:mm"
                     allowClear={false}
+                    suffixIcon={<span style={{ display: "inline-flex", alignItems: "center", gap: 8, color: "#64748b", fontSize: 13 }}><span>{draft.scheduledTime ? getTimeOfDay(draft.scheduledTime) : ""}</span><Clock3 size={16} /></span>}
                     value={draft.scheduledTime ? dayjs(`2000-01-01T${draft.scheduledTime}`) : null}
                     onChange={(time) => setDraft((current) => ({ ...current, scheduledTime: time?.format("HH:mm") ?? "" }))}
                     style={{ width: "100%" }}

@@ -11,6 +11,7 @@ interface MobileTimePickerProps {
   onChange?: (value: Dayjs | null) => void;
   placeholder?: string;
   title?: string;
+  timeSuffix?: string;
   /** Minute wheel step. 5 is quick to scroll; the current value's minute is always kept. */
   minuteStep?: number;
 }
@@ -22,6 +23,7 @@ export default function MobileTimePicker({
   onChange,
   placeholder = "Select time",
   title,
+  timeSuffix,
   minuteStep = 5,
 }: MobileTimePickerProps) {
   const [visible, setVisible] = useState(false);
@@ -52,7 +54,12 @@ export default function MobileTimePicker({
         size="large"
         placeholder={placeholder}
         value={value ? dayjs(value).format("HH:mm") : ""}
-        suffix={<Clock size={16} className="text-gray-400" />}
+        suffix={
+          <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+            {timeSuffix && <span className="text-sm text-slate-500">{timeSuffix}</span>}
+            <Clock size={16} className="text-gray-400" />
+          </span>
+        }
         onClick={() => setVisible(true)}
         className="cursor-pointer"
       />
