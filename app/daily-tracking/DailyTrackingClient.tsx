@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import Link from "next/link";
 import { Alert, App, Button, Card, Col, Input, InputNumber, Progress, Row, Select, Space, Statistic, Switch, Tabs, Tag, Typography } from "antd";
 import { CalendarDays, Check, Droplets, Eye, Minus, PersonStanding, Pencil, Plus, Shuffle, Trash2 } from "lucide-react";
 import { DEFAULT_MOVEMENT_REMINDER_ACTIONS, RANDOM_MOVEMENT_REMINDER, SELECTED_MOVEMENT_REMINDERS_PREFIX, buildMovementReminderMessage, getSelectedMovementActionIndices, normalizeMovementReminderActions, type MovementReminderAction } from "@/utils/movement-reminder-messages";
@@ -181,7 +180,11 @@ export default function DailyTrackingClient() {
   useEffect(() => {
     if (!settingsLoaded) return;
     let cancelled = false;
+    let syncing = false;
+    let hasSynced = false;
     const syncWaterProgress = async () => {
+      if (cancelled || syncing || document.visibilityState !== "visible") return;
+      syncing = true;
       try {
         const local = readJson<Progress>(WATER_PROGRESS_KEY, { date: todayKey(), amountMl: 0 });
         const localAmount = local.date === todayKey() ? local.amountMl : 0;
@@ -189,7 +192,7 @@ export default function DailyTrackingClient() {
         if (!response.ok) throw new Error("Could not load today's water intake");
         const result = await response.json();
         let remoteAmount = Number(result.data?.totalMl ?? 0);
-        if (localAmount > remoteAmount) {
+        if (!hasSynced && localAmount > remoteAmount) {
           let pendingImport = localAmount - remoteAmount;
           while (pendingImport > 0) {
             const importResponse = await fetch("/api/v1/water-log", {
@@ -207,19 +210,26 @@ export default function DailyTrackingClient() {
         if (!cancelled) {
           setAmount(remoteAmount);
           localStorage.setItem(WATER_PROGRESS_KEY, JSON.stringify({ date: todayKey(), amountMl: remoteAmount }));
+          hasSynced = true;
         }
       } catch (error) {
         console.error("Unable to sync water intake", error);
+      } finally {
+        syncing = false;
       }
     };
     const refreshWhenVisible = () => {
       if (document.visibilityState === "visible") void syncWaterProgress();
     };
+    const interval = window.setInterval(refreshWhenVisible, 15_000);
     document.addEventListener("visibilitychange", refreshWhenVisible);
+    window.addEventListener("focus", refreshWhenVisible);
     void syncWaterProgress();
     return () => {
       cancelled = true;
+      window.clearInterval(interval);
       document.removeEventListener("visibilitychange", refreshWhenVisible);
+      window.removeEventListener("focus", refreshWhenVisible);
     };
   }, [settingsLoaded]);
 
@@ -294,9 +304,16 @@ export default function DailyTrackingClient() {
             <Switch id="water-reminders-switch" checked={settings.enabled} onChange={(enabled) => saveSettings({ ...settings, enabled })} />
           </div>
           {settings.enabled && <div><Text strong>Remind me every</Text><Select<number> aria-label="Reminder interval" value={settings.intervalMinutes} onChange={(intervalMinutes) => saveSettings({ ...settings, intervalMinutes })} options={[1, 5, 10, 15, 20, 30, 45, 60, 90, 120].map((minute) => ({ value: minute, label: minute === 1 ? "1 minute (testing)" : minute < 60 ? `${minute} minutes` : `${minute / 60} hour${minute === 60 ? "" : "s"}` }))} style={{ width: "100%", marginTop: 8 }} /></div>}
-        <Text type="secondary">{t("Telegram delivery must also be enabled in Settings → Telegram.")}</Text>
-        <Link href="/settings/telegram" className="w-fit text-sm font-medium text-sky-700 hover:text-sky-800 hover:underline">{t("Open Telegram settings →")}</Link>
-          {settings.telegramEnabled && <TelegramMessageInput label="Custom reminder message" ariaLabel="Custom reminder message" rows={2} value={settings.reminderMessage} onChange={(reminderMessage) => setSettings({ ...settings, reminderMessage })} onBlur={() => saveSettings(settings)} placeholder="Write a short reminder" />}
+          <TelegramMessageInput
+            label="Full water reminder message"
+            ariaLabel="Full water reminder message"
+            rows={8}
+            maxLength={500}
+            value={settings.reminderMessage}
+            onChange={(reminderMessage) => setSettings({ ...settings, reminderMessage })}
+            onBlur={() => saveSettings(settings)}
+            placeholder="Write the complete message to send on Telegram"
+          />
           {settingsSaveState === "error" ? <Alert type="warning" showIcon title={t("Settings could not sync")} description={t("Water reminder settings could not be saved.")} /> : settingsSaveState === "saving" ? <Text type="secondary" aria-live="polite">{t("Saving…")}</Text> : settingsSaveState === "saved" ? <Text type="success" aria-live="polite">{t("Settings saved")}</Text> : null}
         </Space>
       </Card>

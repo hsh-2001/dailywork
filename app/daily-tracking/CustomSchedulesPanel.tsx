@@ -160,13 +160,15 @@ export default function CustomSchedulesPanel() {
 
   useEffect(() => {
     let active = true;
+    let refreshing = false;
     const refreshStatuses = () => {
-      if (document.visibilityState !== "visible") return;
+      if (!active || refreshing || document.visibilityState !== "visible") return;
+      refreshing = true;
       void fetchSchedules().then((data) => {
         if (active) setSchedules(data);
-      }).catch(() => undefined);
+      }).catch(() => undefined).finally(() => { refreshing = false; });
     };
-    const interval = window.setInterval(refreshStatuses, 30_000);
+    const interval = window.setInterval(refreshStatuses, 15_000);
     window.addEventListener("focus", refreshStatuses);
     document.addEventListener("visibilitychange", refreshStatuses);
     return () => {
