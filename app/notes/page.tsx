@@ -14,8 +14,10 @@ import { Alert, Button, Skeleton } from "antd";
 import { Plus, StickyNote } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useLanguage } from "@/i18n/LanguageProvider";
 
 export default function NotesPage() {
+  const { t } = useLanguage();
   const router = useRouter();
   const notesQuery = useNotes();
   const setPinned = useSetNotePinned();
@@ -87,17 +89,17 @@ export default function NotesPage() {
         <header className="mb-5 overflow-hidden rounded-2xl border border-slate-200 bg-white p-5 sm:p-7">
           <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
             <div>
-              <p className="mb-2 text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">Your workspace</p>
-              <h1 className="text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl">Notes</h1>
-              <p className="mt-2 max-w-md text-sm text-slate-500">Keep plans, ideas, and checklists together. Mark finished notes complete to clear overdue reminders.</p>
+              <p className="mb-2 text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">{t("Your workspace")}</p>
+              <h1 className="text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl">{t("Notes")}</h1>
+              <p className="mt-2 max-w-md text-sm text-slate-500">{t("Keep plans, ideas, and checklists together. Mark finished notes complete to clear overdue reminders.")}</p>
             </div>
-            <Button type="primary" size="middle" icon={<Plus size={16} />} onClick={openCreate} className="!h-10 shrink-0 !rounded-lg !px-4 font-medium shadow-sm">New note</Button>
+            <Button type="primary" size="middle" icon={<Plus size={16} />} onClick={openCreate} className="!h-10 shrink-0 !rounded-lg !px-4 font-medium shadow-sm">{t("New note")}</Button>
           </div>
           <div className="mt-6 grid grid-cols-2 gap-2 sm:max-w-md sm:grid-cols-3">
             {[
-              { label: "All notes", value: notes.length, color: "text-slate-950" },
-              { label: "Active", value: activeCount, color: "text-slate-800" },
-              { label: "Completed", value: completedCount, color: "text-slate-600" },
+              { label: t("All notes"), value: notes.length, color: "text-slate-950" },
+              { label: t("Active"), value: activeCount, color: "text-slate-800" },
+              { label: t("Completed"), value: completedCount, color: "text-slate-600" },
             ].map((stat) => <div key={stat.label} className="rounded-xl border border-white/90 bg-white/80 px-3.5 py-2.5 shadow-sm"><p className={`text-xl font-bold tabular-nums ${stat.color}`}>{stat.value}</p><p className="mt-0.5 text-[11px] font-medium text-slate-500">{stat.label}</p></div>)}
           </div>
         </header>
@@ -106,9 +108,9 @@ export default function NotesPage() {
           <NoteSearch value={search} onChange={setSearch} />
         </div>
 
-        <nav aria-label="Filter notes by status" className="mb-4 flex gap-1 overflow-x-auto rounded-xl border border-slate-200 bg-white p-1 sm:w-fit">
+        <nav aria-label={t("Filter notes by status")} className="mb-4 flex gap-1 overflow-x-auto rounded-xl border border-slate-200 bg-white p-1 sm:w-fit">
           {([
-            ["ALL", "All notes", notes.length], ["ACTIVE", "Active", activeCount], ["COMPLETED", "Completed", completedCount],
+            ["ALL", t("All notes"), notes.length], ["ACTIVE", t("Active"), activeCount], ["COMPLETED", t("Completed"), completedCount],
           ] as const).map(([status, label, count]) => <button key={status} type="button" aria-pressed={statusFilter === status} onClick={() => setStatusFilter(status)} className={`inline-flex min-h-9 shrink-0 items-center gap-2 rounded-lg px-3 text-sm font-medium transition-colors ${statusFilter === status ? "bg-slate-800 text-white" : "text-slate-500 hover:bg-slate-50 hover:text-slate-900"}`}>
             {label}<span className={`rounded-full px-1.5 py-0.5 text-[10px] tabular-nums ${statusFilter === status ? "bg-white/15 text-white" : "bg-slate-100 text-slate-500"}`}>{count}</span>
           </button>)}
@@ -119,10 +121,10 @@ export default function NotesPage() {
             className="mb-4"
             type="error"
             showIcon
-            message="Unable to load notes."
+            message={t("Unable to load notes.")}
             action={
               <Button size="small" onClick={() => notesQuery.refetch()}>
-                Try Again
+                {t("Try Again")}
               </Button>
             }
           />
@@ -139,7 +141,7 @@ export default function NotesPage() {
         )}
 
         {notesQuery.isLoading ? (
-          <section aria-label="Loading notes" className="space-y-2">
+          <section aria-label={t("Loading notes")} className="space-y-2">
             {[0, 1, 2, 3].map((item) => (
               <div
                 key={item}
@@ -152,8 +154,8 @@ export default function NotesPage() {
         ) : notesQuery.isError ? null : filteredNotes.length > 0 ? (
           <div className="space-y-5">
             {[
-              ...(pinnedNotes.length ? [{ title: "Pinned", notes: pinnedNotes }] : []),
-              ...(otherNotes.length ? [{ title: search.trim() ? "Search results" : "All notes", notes: otherNotes }] : []),
+              ...(pinnedNotes.length ? [{ title: t("Pinned"), notes: pinnedNotes }] : []),
+              ...(otherNotes.length ? [{ title: search.trim() ? t("Search results") : t("All notes"), notes: otherNotes }] : []),
             ].map((group) => (
               <section key={group.title} aria-label={group.title}>
                 <h2 className="mb-2 px-1 text-xs font-semibold uppercase tracking-[0.12em] text-slate-400">{group.title}<span className="ml-2 font-normal tracking-normal">{group.notes.length}</span></h2>
@@ -179,18 +181,18 @@ export default function NotesPage() {
           </div>
         ) : search.trim() || statusFilter !== "ALL" ? (
           <div className="rounded-lg border border-slate-200 bg-white px-5 py-10 text-center">
-            <h2 className="text-sm font-semibold text-slate-900">No matching notes.</h2>
-            <p className="mt-1 text-sm text-slate-500">Try another status or search term.</p>
+            <h2 className="text-sm font-semibold text-slate-900">{t("No matching notes.")}</h2>
+            <p className="mt-1 text-sm text-slate-500">{t("Try another status or search term.")}</p>
           </div>
         ) : (
           <div className="rounded-lg border border-slate-200 bg-white px-5 py-10 text-center">
             <span className="mx-auto flex size-10 items-center justify-center rounded-lg bg-slate-100 text-slate-500">
               <StickyNote size={19} aria-hidden="true" />
             </span>
-            <h2 className="mt-3 text-sm font-semibold text-slate-900">No notes yet.</h2>
-            <p className="mt-1 text-sm text-slate-500">Create your first note.</p>
+            <h2 className="mt-3 text-sm font-semibold text-slate-900">{t("No notes yet.")}</h2>
+            <p className="mt-1 text-sm text-slate-500">{t("Create your first note.")}</p>
             <Button type="primary" size="small" icon={<Plus size={15} />} onClick={openCreate} className="mt-4">
-              New Note
+              {t("New note")}
             </Button>
           </div>
         )}

@@ -11,12 +11,14 @@ import {
   useSaveBonusCalculationSettings,
 } from "@/hooks/bonus-calculation-settings.hook";
 import type { SalarySettings } from "@/shares/dtos/salary-settings/salarySettings";
+import { useLanguage } from "@/i18n/LanguageProvider";
 
 export default function SalarySettingsClient() {
+  const { t } = useLanguage();
   const settingsQuery = useSalarySettings();
 
   if (settingsQuery.isLoading) {
-    return <p className="px-4 py-6 text-sm text-slate-500 sm:px-5">Loading salary settings…</p>;
+    return <p className="px-4 py-6 text-sm text-slate-500 sm:px-5">{t("Loading salary settings…")}</p>;
   }
 
   if (settingsQuery.isError) {
@@ -25,8 +27,8 @@ export default function SalarySettingsClient() {
         <Alert
           type="error"
           showIcon
-          message="Unable to load salary settings."
-          action={<Button size="small" onClick={() => settingsQuery.refetch()}>Try again</Button>}
+          message={t("Unable to load salary settings.")}
+          action={<Button size="small" onClick={() => settingsQuery.refetch()}>{t("Try again")}</Button>}
         />
       </div>
     );
@@ -38,8 +40,8 @@ export default function SalarySettingsClient() {
         <Alert
           type="error"
           showIcon
-          message="Salary settings were not returned."
-          action={<Button size="small" onClick={() => settingsQuery.refetch()}>Try again</Button>}
+          message={t("Salary settings were not returned.")}
+          action={<Button size="small" onClick={() => settingsQuery.refetch()}>{t("Try again")}</Button>}
         />
       </div>
     );
@@ -58,6 +60,7 @@ export default function SalarySettingsClient() {
 }
 
 function SalarySettingsForm({ settings }: { settings: SalarySettings }) {
+  const { t } = useLanguage();
   const { notification } = App.useApp();
   const saveSettings = useSaveSalarySettings();
   const [monthlySalary, setMonthlySalary] = useState(settings.monthlySalary);
@@ -70,10 +73,10 @@ function SalarySettingsForm({ settings }: { settings: SalarySettings }) {
       taxRate,
     }, {
       onSuccess: () => {
-        notification.success({ title: "USD salary settings saved." });
+        notification.success({ title: t("USD salary settings saved.") });
       },
       onError: () => {
-        notification.error({ title: "Unable to save USD salary settings." });
+        notification.error({ title: t("Unable to save USD salary settings.") });
       },
     });
   };
@@ -81,17 +84,17 @@ function SalarySettingsForm({ settings }: { settings: SalarySettings }) {
   return (
     <div className="space-y-5 px-4 py-4 sm:px-5">
       <h2 className="text-sm font-semibold text-slate-900">
-        USD salary and tax
+        {t("USD salary and tax")}
       </h2>
 
       <div className="grid gap-4 sm:max-w-xl">
         <label className="block space-y-1.5">
           <span className="text-sm font-medium text-slate-700">
-            Base salary (USD)
+            {t("Base salary (USD)")}
           </span>
           <Space.Compact block>
             <InputNumber
-              aria-label="Default monthly salary"
+              aria-label={t("Default monthly salary")}
               min={0}
               max={999999999999.99}
               step={100}
@@ -104,10 +107,10 @@ function SalarySettingsForm({ settings }: { settings: SalarySettings }) {
         </label>
 
         <label className="block space-y-1.5">
-          <span className="text-sm font-medium text-slate-700">Overtime tax rate</span>
+          <span className="text-sm font-medium text-slate-700">{t("Overtime tax rate")}</span>
           <Space.Compact block>
             <InputNumber
-              aria-label="Default overtime tax rate"
+              aria-label={t("Default overtime tax rate")}
               min={0}
               max={100}
               step={0.5}
@@ -121,7 +124,7 @@ function SalarySettingsForm({ settings }: { settings: SalarySettings }) {
             </span>
           </Space.Compact>
           <span className="block text-xs leading-5 text-slate-500">
-            Applied to estimated overtime pay in the bonus calculator.
+            {t("Applied to estimated overtime pay in the bonus calculator.")}
           </span>
         </label>
       </div>
@@ -132,13 +135,14 @@ function SalarySettingsForm({ settings }: { settings: SalarySettings }) {
         loading={saveSettings.isPending}
         disabled={saveSettings.isPending}
       >
-        Save defaults
+        {t("Save defaults")}
       </Button>
     </div>
   );
 }
 
 function ExchangeRateSettingsForm() {
+  const { t } = useLanguage();
   const { notification } = App.useApp();
   const settingsQuery = useBonusCalculationSettings();
   const saveSettings = useSaveBonusCalculationSettings();
@@ -149,7 +153,7 @@ function ExchangeRateSettingsForm() {
   if (settingsQuery.isLoading) {
     return (
       <p className="px-4 py-6 text-sm text-slate-500 sm:px-5">
-        Loading exchange rate…
+        {t("Loading exchange rate…")}
       </p>
     );
   }
@@ -162,12 +166,12 @@ function ExchangeRateSettingsForm() {
           showIcon
           message={
             settingsQuery.isError
-              ? "Unable to load exchange rate."
-              : "Exchange rate was not returned."
+              ? t("Unable to load exchange rate.")
+              : t("Exchange rate was not returned.")
           }
           action={
             <Button size="small" onClick={() => settingsQuery.refetch()}>
-              Try again
+              {t("Try again")}
             </Button>
           }
         />
@@ -177,15 +181,15 @@ function ExchangeRateSettingsForm() {
 
   return (
     <div className="space-y-5 px-4 py-4 sm:px-5">
-      <h2 className="text-sm font-semibold text-slate-900">Exchange rate</h2>
+      <h2 className="text-sm font-semibold text-slate-900">{t("Exchange rate")}</h2>
       <div className="grid gap-4 sm:max-w-xl">
         <label className="block space-y-1.5">
           <span className="text-sm font-medium text-slate-700">
-            KHR per 1 USD
+            {t("KHR per 1 USD")}
           </span>
           <Space.Compact block>
             <InputNumber
-              aria-label="KHR per USD exchange rate"
+              aria-label={t("KHR per USD exchange rate")}
               min={0.0001}
               max={99999999.9999}
               step={1}
@@ -199,7 +203,7 @@ function ExchangeRateSettingsForm() {
             </span>
           </Space.Compact>
           <span className="block text-xs leading-5 text-slate-500">
-            Used to convert the current salary when changing currency in the bonus calculator.
+            {t("Used to convert the current salary when changing currency in the bonus calculator.")}
           </span>
         </label>
       </div>
@@ -211,10 +215,10 @@ function ExchangeRateSettingsForm() {
             {
               onSuccess: () => {
                 setKhrPerUsd(null);
-                notification.success({ title: "Exchange rate saved." });
+                notification.success({ title: t("Exchange rate saved.") });
               },
               onError: () => {
-                notification.error({ title: "Unable to save exchange rate." });
+                notification.error({ title: t("Unable to save exchange rate.") });
               },
             },
           )
@@ -222,7 +226,7 @@ function ExchangeRateSettingsForm() {
         loading={saveSettings.isPending}
         disabled={saveSettings.isPending}
       >
-        Save exchange rate
+        {t("Save exchange rate")}
       </Button>
     </div>
   );

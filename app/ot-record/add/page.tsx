@@ -18,8 +18,10 @@ import { Suspense } from "react";
 import { useEffect, useMemo, useState } from "react";
 import { isAxiosError } from "axios";
 import { getRemarkDayType } from "@/utils/workday-type";
+import { useLanguage } from "@/i18n/LanguageProvider";
 
 function AddRecordPageContent() {
+  const { t } = useLanguage();
   const router = useRouter();
   const searchParams = useSearchParams();
   const recordParam = searchParams.get("record");
@@ -156,30 +158,30 @@ function AddRecordPageContent() {
           href="/ot-record"
           className="mb-2 inline-flex min-h-8 items-center gap-2 text-sm font-medium text-slate-500 transition-colors hover:text-slate-900 focus-visible:rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-500"
         >
-          <ArrowLeft size={16} aria-hidden="true" /> Work logs
+          <ArrowLeft size={16} aria-hidden="true" /> {t("Work logs")}
         </Link>
 
         <header className="mb-3">
-          <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-500">Work logs</p>
+          <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-500">{t("Work logs")}</p>
           <h1 className="mt-0.5 text-xl font-bold tracking-tight text-slate-950 sm:text-2xl">
-            {record ? "Edit work log" : "Add work log"}
+            {t(record ? "Edit work log" : "Add work log")}
           </h1>
           <p className="mt-0.5 text-xs text-slate-500 sm:text-sm">
-            Enter your work hours and add any useful details.
+            {t("Enter your work hours and add any useful details.")}
           </p>
         </header>
 
         <section className="rounded-xl border border-slate-200 bg-white p-3 sm:p-4">
-          {submitError && <Alert className="mb-3" type="error" showIcon message={submitError} />}
+          {submitError && <Alert className="mb-3" type="error" showIcon message={t(submitError)} />}
           {projectsQuery.isError && (
             <Alert
               className="mb-3"
               type="warning"
               showIcon
-              message="Couldn't load projects"
+              message={t("Couldn't load projects")}
               action={
                 <Button size="small" onClick={() => projectsQuery.refetch()}>
-                  Try again
+                  {t("Try again")}
                 </Button>
               }
             />
@@ -194,10 +196,10 @@ function AddRecordPageContent() {
               />
               <div className="mt-3 flex flex-col-reverse gap-2 border-t border-slate-100 pt-3 sm:flex-row sm:justify-end">
                 <Button onClick={() => router.push("/ot-record")}>
-                  Cancel
+                  {t("Cancel")}
                 </Button>
                 <Button type="primary" icon={<Save size={16} />} loading={isPending} onClick={handleSubmit}>
-                  {record ? "Save changes" : "Save record"}
+                  {t(record ? "Save changes" : "Save record")}
                 </Button>
               </div>
             </Spin>
@@ -205,7 +207,7 @@ function AddRecordPageContent() {
             <Alert
               type="error"
               showIcon
-              message="This work log link is invalid."
+              message={t("This work log link is invalid.")}
             />
           )}
         </section>

@@ -20,6 +20,7 @@ import { useProjects } from "@/hooks/project.hook";
 import type { RecordFilters } from "@/shares/dtos/record/recordFilters";
 import type { Dayjs } from "dayjs";
 import { formatTime } from "@/utils/datetime";
+import { useLanguage } from "@/i18n/LanguageProvider";
 
 const formatTotal = (minutes: number | null) =>
   minutes == null ? "—" : `${Math.floor(minutes / 60)}h ${minutes % 60}m`;
@@ -28,6 +29,7 @@ const statusLabel = (status: string) =>
   status.replaceAll("_", " ").toLowerCase().replace(/\b\w/g, (letter) => letter.toUpperCase());
 
 export default function OTRecordClient() {
+  const { t } = useLanguage();
   const { notification } = App.useApp();
   const router = useRouter();
   const [pagination, setPagination] = useState({ page: 1, pageSize: 10 });
@@ -137,11 +139,11 @@ export default function OTRecordClient() {
       {
         onSuccess: () => {
           clearSelection();
-          notification.success({ title: "Selected work log statuses updated" });
+          notification.success({ title: t("Selected work log statuses updated") });
         },
         onError: () => {
           notification.error({
-            title: "Couldn't update work log statuses. Please try again.",
+            title: t("Couldn't update work log statuses. Please try again."),
           });
         },
       },
@@ -167,10 +169,10 @@ export default function OTRecordClient() {
         <header className="mb-3 flex items-center justify-between gap-3">
           <div>
             <h1 className="text-xl font-bold tracking-tight text-slate-950 sm:text-2xl">
-              Work logs
+              {t("Work logs")}
             </h1>
             <p className="mt-0.5 text-xs text-slate-500 sm:text-sm">
-              Track overtime by date and project.
+              {t("Track overtime by date and project.")}
             </p>
           </div>
 
@@ -179,8 +181,8 @@ export default function OTRecordClient() {
               type="primary"
               icon={<Plus size={16} />}
               size="small"
-              aria-label="Add work log"
-              title="Add work log"
+              aria-label={t("Add work log")}
+              title={t("Add work log")}
               className="h-8! w-8! px-0!"
             />
           </Link>
@@ -190,11 +192,11 @@ export default function OTRecordClient() {
           <Alert
             type="error"
             showIcon
-            title="Couldn't load overtime records"
-            description="Check your connection and try again."
+            title={t("Couldn't load overtime records")}
+            description={t("Check your connection and try again.")}
             action={
               <Button size="small" danger onClick={() => refetch()}>
-                Try again
+                {t("Try again")}
               </Button>
             }
           />
@@ -204,18 +206,18 @@ export default function OTRecordClient() {
               <div>
                 <h2 id="work-log-list-title" className="flex items-center gap-2 text-[13px] font-semibold text-slate-900">
                   <ClipboardList size={15} className="text-slate-600" aria-hidden="true" />
-                  All entries
+                  {t("All entries")}
                 </h2>
               </div>
               <div className="flex items-center gap-2">
                 {isFetching && (
                   <span role="status" className="inline-flex items-center gap-1 text-[10px] font-medium text-slate-500">
                     <LoaderCircle size={13} className="animate-spin" aria-hidden="true" />
-                    Loading
+                    {t("Loading")}
                   </span>
                 )}
                 <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium tabular-nums text-slate-600">
-                  {total} {total === 1 ? "entry" : "entries"}
+                  {total} {t(total === 1 ? "entry" : "entries")}
                 </span>
               </div>
             </div>
@@ -225,21 +227,21 @@ export default function OTRecordClient() {
                 type="button"
                 aria-expanded={isFilterOpen}
                 aria-controls="work-log-filters"
-                aria-label={`${isFilterOpen ? "Hide" : "Show"} work log filters`}
+                aria-label={`${t(isFilterOpen ? "Hide" : "Show")} ${t("work log filters")}`}
                 onClick={() => setIsFilterOpen((isOpen) => !isOpen)}
                 className={`flex w-full items-center justify-between text-left text-xs font-semibold text-slate-700 ${isFilterOpen ? "mb-3" : ""}`}
               >
                 <span className="flex items-center gap-1.5">
                   <Filter size={14} className="text-slate-500" aria-hidden="true" />
-                  Filter work logs
+                  {t("Filter work logs")}
                   {activeFilterCount > 0 && (
-                    <span className="rounded-full bg-slate-200 px-1.5 py-0.5 text-[10px] font-semibold leading-none text-slate-800" aria-label={`${activeFilterCount} active filters`}>
-                      {activeFilterCount} active
+                    <span className="rounded-full bg-slate-200 px-1.5 py-0.5 text-[10px] font-semibold leading-none text-slate-800" aria-label={`${activeFilterCount} ${t("active filters")}`}>
+                      {activeFilterCount} {t("active")}
                     </span>
                   )}
                 </span>
                 <span className="flex items-center gap-1 text-[11px] font-medium text-slate-500">
-                  {isFilterOpen ? "Hide" : "Show"}
+                  {t(isFilterOpen ? "Hide" : "Show")}
                   <ChevronDown
                     size={14}
                     aria-hidden="true"
@@ -248,10 +250,10 @@ export default function OTRecordClient() {
                 </span>
               </button>
               {!isFilterOpen && activeFilterLabels.length > 0 && (
-                <div className="flex flex-wrap items-center gap-1.5" aria-label="Applied filters">
+                <div className="flex flex-wrap items-center gap-1.5" aria-label={t("Applied filters")}>
                   {activeFilterLabels.map((label) => (
                     <span key={label} title={label} className="max-w-full truncate rounded-full border border-slate-200 bg-white px-2 py-1 text-[10px] font-medium text-slate-700">
-                      {label}
+                      {t(label)}
                     </span>
                   ))}
                   <button
@@ -259,7 +261,7 @@ export default function OTRecordClient() {
                     onClick={clearFilters}
                     className="rounded px-1 py-1 text-[10px] font-semibold text-slate-500 underline decoration-slate-300 underline-offset-2 hover:text-slate-900"
                   >
-                    Clear
+                    {t("Clear")}
                   </button>
                 </div>
               )}
@@ -269,12 +271,12 @@ export default function OTRecordClient() {
                 className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-[repeat(5,minmax(0,1fr))_auto] lg:items-end"
               >
                 <div className="min-w-0">
-                  <span className="mb-1 block text-[10px] font-medium text-slate-500">From date</span>
+                  <span className="mb-1 block text-[10px] font-medium text-slate-500">{t("From date")}</span>
                   {isMobile ? (
                     <MobileDatePicker
                       allowClear
-                      title="From date"
-                      placeholder="From date"
+                      title={t("From date")}
+                      placeholder={t("From date")}
                       value={dateRange?.[0] ?? null}
                       onChange={(value) => {
                         const to = dateRange?.[1] ?? null;
@@ -284,25 +286,25 @@ export default function OTRecordClient() {
                   ) : (
                     <DatePicker
                       allowClear
-                      aria-label="From date"
+                      aria-label={t("From date")}
                       value={dateRange?.[0] ?? null}
                       onChange={(value) => {
                         const to = dateRange?.[1] ?? null;
                         setDateRange([value, value && to && value.isAfter(to, "day") ? value : to]);
                       }}
-                      placeholder="From date"
+                      placeholder={t("From date")}
                       suffix={<CalendarDays size={15} />}
                       className="w-full!"
                     />
                   )}
                 </div>
                 <div className="min-w-0">
-                  <span className="mb-1 block text-[10px] font-medium text-slate-500">To date</span>
+                  <span className="mb-1 block text-[10px] font-medium text-slate-500">{t("To date")}</span>
                   {isMobile ? (
                     <MobileDatePicker
                       allowClear
-                      title="To date"
-                      placeholder="To date"
+                      title={t("To date")}
+                      placeholder={t("To date")}
                       value={dateRange?.[1] ?? null}
                       onChange={(value) => {
                         const from = dateRange?.[0] ?? null;
@@ -312,28 +314,28 @@ export default function OTRecordClient() {
                   ) : (
                     <DatePicker
                       allowClear
-                      aria-label="To date"
+                      aria-label={t("To date")}
                       value={dateRange?.[1] ?? null}
                       onChange={(value) => {
                         const from = dateRange?.[0] ?? null;
                         setDateRange([value && from && value.isBefore(from, "day") ? value : from, value]);
                       }}
-                      placeholder="To date"
+                      placeholder={t("To date")}
                       suffix={<CalendarDays size={15} />}
                       className="w-full!"
                     />
                   )}
                 </div>
                 <div className="min-w-0">
-                  <span className="mb-1 block text-[10px] font-medium text-slate-500">Project</span>
+                  <span className="mb-1 block text-[10px] font-medium text-slate-500">{t("Project")}</span>
                   <Select
                     size={isMobile ? "large" : "middle"}
                     className="mobile-filter-select w-full"
-                    aria-label="Project"
+                    aria-label={t("Project")}
                     allowClear
                     showSearch
                     optionFilterProp="label"
-                    placeholder="All projects"
+                    placeholder={t("All projects")}
                     value={project}
                     onChange={setProject}
                     loading={projectsQuery.isLoading}
@@ -341,37 +343,37 @@ export default function OTRecordClient() {
                   />
                 </div>
                 <div className="min-w-0">
-                  <span className="mb-1 block text-[10px] font-medium text-slate-500">Booking status</span>
+                  <span className="mb-1 block text-[10px] font-medium text-slate-500">{t("Booking status")}</span>
                   <Select
                     size={isMobile ? "large" : "middle"}
                     className="mobile-filter-select w-full"
-                    aria-label="Booking status"
+                    aria-label={t("Booking status")}
                     allowClear
-                    placeholder="All booking statuses"
+                    placeholder={t("All booking statuses")}
                     value={bookingStatus}
                     onChange={setBookingStatus}
                     options={[
-                      { value: "PENDING", label: "Pending booking" },
-                      { value: "BOOKED", label: "Booked" },
-                      { value: "CANCELLED", label: "Booking cancelled" },
+                      { value: "PENDING", label: t("Pending booking") },
+                      { value: "BOOKED", label: t("Booked") },
+                      { value: "CANCELLED", label: t("Booking cancelled") },
                     ]}
                   />
                 </div>
                 <div className="min-w-0">
-                  <span className="mb-1 block text-[10px] font-medium text-slate-500">Submit status</span>
+                  <span className="mb-1 block text-[10px] font-medium text-slate-500">{t("Submit status")}</span>
                   <Select
                     size={isMobile ? "large" : "middle"}
                     className="mobile-filter-select w-full"
-                    aria-label="Submit status"
+                    aria-label={t("Submit status")}
                     allowClear
-                    placeholder="All submit statuses"
+                    placeholder={t("All submit statuses")}
                     value={submitStatus}
                     onChange={setSubmitStatus}
                     options={[
-                      { value: "NOT_SUBMITTED", label: "Not submitted" },
-                      { value: "SUBMITTED", label: "Submitted" },
-                      { value: "APPROVED", label: "Approved" },
-                      { value: "REJECTED", label: "Rejected" },
+                      { value: "NOT_SUBMITTED", label: t("Not submitted") },
+                      { value: "SUBMITTED", label: t("Submitted") },
+                      { value: "APPROVED", label: t("Approved") },
+                      { value: "REJECTED", label: t("Rejected") },
                     ]}
                   />
                 </div>
@@ -382,7 +384,7 @@ export default function OTRecordClient() {
                     onClick={applyFilters}
                     className="w-full sm:w-auto"
                   >
-                    Apply filters
+                    {t("Apply filters")}
                   </Button>
                   <Button
                     size={isMobile ? "large" : "middle"}
@@ -390,14 +392,14 @@ export default function OTRecordClient() {
                     onClick={clearFilters}
                     className="w-full sm:w-auto"
                   >
-                    Clear
+                    {t("Clear")}
                   </Button>
                 </div>
               </div>
             </div>
 
             <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-3.5 py-2.5 sm:px-5">
-              <span className="text-xs font-medium text-slate-600">Total hours{activeFilterCount > 0 ? " (filtered)" : ""}</span>
+              <span className="text-xs font-medium text-slate-600">{t("Total hours")}{activeFilterCount > 0 ? ` (${t("filtered")})` : ""}</span>
               <span className="text-sm font-bold tabular-nums text-slate-800">{totalHoursLabel}</span>
             </div>
             {(data?.summary?.weekdays?.length ?? 0) > 0 && (
@@ -410,10 +412,10 @@ export default function OTRecordClient() {
                   className="flex w-full items-center justify-between text-left text-xs font-semibold text-slate-700"
                 >
                   <span>
-                    <span className="block">Hours by weekday{activeFilterCount > 0 ? " (filtered)" : ""}</span>
+                    <span className="block">{t("Hours by weekday")}{activeFilterCount > 0 ? ` (${t("filtered")})` : ""}</span>
                   </span>
                   <span className="flex items-center gap-1 font-medium text-slate-500">
-                    {isWeekdaySummaryOpen ? "Hide" : "Show"}
+                    {t(isWeekdaySummaryOpen ? "Hide" : "Show")}
                     <ChevronDown size={14} aria-hidden="true" className={`transition-transform ${isWeekdaySummaryOpen ? "rotate-180" : ""}`} />
                   </span>
                 </button>
@@ -423,7 +425,7 @@ export default function OTRecordClient() {
                       <button
                         type="button"
                         onClick={() => setSelectedWeekday(day.day)}
-                        aria-label={`Show ${day.day} work log details`}
+                        aria-label={`${t("Show")} ${t(day.day)} ${t("work log details")}`}
                         className="w-full rounded-md border border-slate-200 bg-white px-2 py-1.5 text-left transition hover:border-slate-400 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-slate-500"
                       >
                       <div className="flex items-center justify-between gap-1">
@@ -434,7 +436,7 @@ export default function OTRecordClient() {
                       </div>
                       <div className="mt-1 flex items-center gap-1 text-[10px] leading-4 tabular-nums text-slate-500">
                         <Coffee size={11} aria-hidden="true" className="shrink-0 text-slate-500" />
-                        <span>Break</span>
+                        <span>{t("Break")}</span>
                         <span className="ml-auto font-medium text-slate-700">
                           {day.breakMinutes > 0
                             ? `${Math.floor(day.breakMinutes / 60)}h ${day.breakMinutes % 60}m`
@@ -456,13 +458,13 @@ export default function OTRecordClient() {
                     indeterminate={selectedIds.length > 0 && !allCurrentPageSelected}
                     onChange={(event) => selectCurrentPage(event.target.checked)}
                     disabled={isUpdatingStatuses}
-                    aria-label="Select all work logs on this page"
+                    aria-label={t("Select all work logs on this page")}
                   >
-                    Select page
+                    {t("Select page")}
                   </Checkbox>
                   {selectedIds.length > 0 && (
                     <span className="text-xs text-slate-500">
-                      {selectedIds.length} selected
+                      {selectedIds.length} {t("selected")}
                     </span>
                   )}
                 </div>
@@ -470,27 +472,27 @@ export default function OTRecordClient() {
                   <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_auto]">
                     <Select
                       allowClear
-                      placeholder="Keep booking status"
+                      placeholder={t("Keep booking status")}
                       value={bulkBookingStatus}
                       disabled={isUpdatingStatuses}
                       onChange={(value: BookingStatus | undefined) => setBulkBookingStatus(value)}
                       options={[
-                        { value: "PENDING", label: "Pending booking" },
-                        { value: "BOOKED", label: "Booked" },
-                        { value: "CANCELLED", label: "Booking cancelled" },
+                        { value: "PENDING", label: t("Pending booking") },
+                        { value: "BOOKED", label: t("Booked") },
+                        { value: "CANCELLED", label: t("Booking cancelled") },
                       ]}
                     />
                     <Select
                       allowClear
-                      placeholder="Keep submit status"
+                      placeholder={t("Keep submit status")}
                       value={bulkSubmitStatus}
                       disabled={isUpdatingStatuses}
                       onChange={(value: SubmitStatus | undefined) => setBulkSubmitStatus(value)}
                       options={[
-                        { value: "NOT_SUBMITTED", label: "Not submitted" },
-                        { value: "SUBMITTED", label: "Submitted" },
-                        { value: "APPROVED", label: "Approved" },
-                        { value: "REJECTED", label: "Rejected" },
+                        { value: "NOT_SUBMITTED", label: t("Not submitted") },
+                        { value: "SUBMITTED", label: t("Submitted") },
+                        { value: "APPROVED", label: t("Approved") },
+                        { value: "REJECTED", label: t("Rejected") },
                       ]}
                     />
                     <Button
@@ -500,7 +502,7 @@ export default function OTRecordClient() {
                       disabled={!bulkBookingStatus && !bulkSubmitStatus}
                       loading={isUpdatingStatuses}
                     >
-                      Update {selectedIds.length} selected
+                      {t("Update")} {selectedIds.length} {t("selected")}
                     </Button>
                   </div>
                 )}
@@ -508,7 +510,7 @@ export default function OTRecordClient() {
             )}
 
             <div aria-busy={isFetching && !isLoading}>
-              <Spin spinning={isFetching && !isLoading} description="Loading work logs..." delay={150}>
+              <Spin spinning={isFetching && !isLoading} description={t("Loading work logs...")} delay={150}>
                 <RecordList
                   data={data?.data ?? []}
                   selectedIds={selectedIds}
@@ -537,8 +539,8 @@ export default function OTRecordClient() {
       <Modal
         title={
           <div>
-            <h2 className="text-base font-semibold text-slate-900">{selectedWeekday} work logs</h2>
-            <p className="mt-0.5 text-xs font-normal text-slate-500">Daily entries matching your current filters</p>
+            <h2 className="text-base font-semibold text-slate-900">{t(selectedWeekday ?? "")} {t("work logs")}</h2>
+            <p className="mt-0.5 text-xs font-normal text-slate-500">{t("Daily entries matching your current filters")}</p>
           </div>
         }
         open={selectedWeekday !== null}
@@ -550,13 +552,13 @@ export default function OTRecordClient() {
         {weekdayRecordsQuery.isFetching ? (
           <div role="status" className="flex flex-col items-center py-10 text-center">
             <LoaderCircle size={22} className="animate-spin text-slate-500" aria-hidden="true" />
-            <p className="mt-2 text-sm font-medium text-slate-700">Loading work log details…</p>
-            <p className="mt-1 text-xs text-slate-500">Gathering entries for {selectedWeekday}.</p>
+            <p className="mt-2 text-sm font-medium text-slate-700">{t("Loading work log details…")}</p>
+            <p className="mt-1 text-xs text-slate-500">{t("Gathering entries for {weekday}.").replace("{weekday}", t(selectedWeekday ?? ""))}</p>
           </div>
         ) : weekdayRecordsQuery.isError ? (
           <div className="py-4">
-            <Alert type="error" showIcon message="Unable to load work log details." />
-            <Button className="mt-3" onClick={() => weekdayRecordsQuery.refetch()}>Try again</Button>
+            <Alert type="error" showIcon message={t("Unable to load work log details.")} />
+            <Button className="mt-3" onClick={() => weekdayRecordsQuery.refetch()}>{t("Try again")}</Button>
           </div>
         ) : selectedWeekdayRecords.length ? (
           <ul className="max-h-[60vh] space-y-1.5 overflow-y-auto pr-1">
@@ -585,10 +587,10 @@ export default function OTRecordClient() {
             ))}
           </ul>
         ) : (
-          <p className="py-6 text-center text-sm text-slate-500">No {selectedWeekday?.toLowerCase()} work logs match the current filters.</p>
+          <p className="py-6 text-center text-sm text-slate-500">{t("No {weekday} work logs match the current filters.").replace("{weekday}", t(selectedWeekday?.toLowerCase() ?? ""))}</p>
         )}
         {(weekdayRecordsQuery.data?.pagination.total ?? 0) > 100 && (
-          <p className="mt-3 rounded-lg bg-slate-100 px-3 py-2 text-xs text-slate-700">Showing up to 100 matching work logs.</p>
+          <p className="mt-3 rounded-lg bg-slate-100 px-3 py-2 text-xs text-slate-700">{t("Showing up to 100 matching work logs.")}</p>
         )}
       </Modal>
     </main>

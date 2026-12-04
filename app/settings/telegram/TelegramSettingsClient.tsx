@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { App, Button, Input, Switch, TimePicker } from "antd";
 import { APP_TZ } from "@/utils/datetime";
 import dayjs from "dayjs";
+import { useLanguage } from "@/i18n/LanguageProvider";
 
 type WaterSettings = {
   enabled: boolean;
@@ -34,6 +35,7 @@ const defaults: WaterSettings = {
 };
 
 export default function TelegramSettingsClient() {
+  const { t } = useLanguage();
   const { notification } = App.useApp();
   const [settings, setSettings] = useState(defaults);
   const [loading, setLoading] = useState(true);
@@ -124,11 +126,11 @@ export default function TelegramSettingsClient() {
     <div className="space-y-4 px-4 py-4 sm:px-5">
       <div className="max-w-xl space-y-2">
         <label htmlFor="telegram-group-id" className="block text-sm font-medium text-slate-700">
-          Public group ID or username
+          {t("Public group ID or username")}
         </label>
         <Input
           id="telegram-group-id"
-          aria-label="Telegram public group ID or username"
+          aria-label={t("Telegram public group ID or username")}
           value={settings.telegramChatId}
           maxLength={255}
           disabled={loading || saving}
@@ -136,22 +138,22 @@ export default function TelegramSettingsClient() {
             setSettings((current) => ({ ...current, telegramChatId: event.target.value }));
             setSaved(false);
           }}
-          placeholder="@yourgroup or -1001234567890"
+          placeholder={t("@yourgroup or -1001234567890")}
         />
         <p className="text-xs text-slate-500">
-          This destination is used for work log notifications, water reminders, eye-break reminders, movement reminders, and logged drinks. Add the bot to the group and allow it to send messages. Leave blank to use the app’s default Telegram destination, if configured.
+          {t("This destination is used for work log notifications, water reminders, eye-break reminders, movement reminders, and logged drinks. Add the bot to the group and allow it to send messages. Leave blank to use the app’s default Telegram destination, if configured.")}
         </p>
       </div>
 
-      <section className="max-w-xl space-y-4 rounded-2xl border border-slate-200 bg-slate-50 p-4" aria-label="Telegram delivery settings">
+      <section className="max-w-xl space-y-4 rounded-2xl border border-slate-200 bg-slate-50 p-4" aria-label={t("Telegram delivery settings")}>
         <div>
-          <h2 className="text-sm font-semibold text-slate-900">Telegram delivery</h2>
-          <p className="mt-1 text-xs text-slate-500">Choose which notifications the app sends to your Telegram group.</p>
+          <h2 className="text-sm font-semibold text-slate-900">{t("Telegram delivery")}</h2>
+          <p className="mt-1 text-xs text-slate-500">{t("Choose which notifications the app sends to your Telegram group.")}</p>
         </div>
         <div className="flex items-center justify-between gap-4">
           <div>
-            <label htmlFor="telegram-delivery-switch" className="text-sm font-medium text-slate-800">Send notifications to Telegram</label>
-            <p className="mt-0.5 text-xs text-slate-500">Work logs, drink logs, and scheduled reminders.</p>
+            <label htmlFor="telegram-delivery-switch" className="text-sm font-medium text-slate-800">{t("Send notifications to Telegram")}</label>
+            <p className="mt-0.5 text-xs text-slate-500">{t("Work logs, drink logs, and scheduled reminders.")}</p>
           </div>
           <Switch
             id="telegram-delivery-switch"
@@ -165,27 +167,27 @@ export default function TelegramSettingsClient() {
         </div>
       </section>
 
-      <section className="max-w-xl space-y-4 rounded-2xl border border-slate-200 bg-slate-50 p-4" aria-label="Notification quiet hours">
+      <section className="max-w-xl space-y-4 rounded-2xl border border-slate-200 bg-slate-50 p-4" aria-label={t("Notification quiet hours")}>
         <div>
-          <h2 className="text-sm font-semibold text-slate-900">Quiet hours</h2>
-          <p className="mt-1 text-xs text-slate-500">Scheduled water, eye care, and movement reminders wait until quiet hours end. Times match OT records ({APP_TZ}).</p>
+          <h2 className="text-sm font-semibold text-slate-900">{t("Quiet hours")}</h2>
+          <p className="mt-1 text-xs text-slate-500">{t("Scheduled water, eye care, and movement reminders wait until quiet hours end. Times match OT records ({timezone}).").replace("{timezone}", APP_TZ)}</p>
         </div>
         <div className="flex items-center justify-between gap-4">
-          <label htmlFor="quiet-hours-switch" className="text-sm font-medium text-slate-800">Pause scheduled reminders overnight</label>
+          <label htmlFor="quiet-hours-switch" className="text-sm font-medium text-slate-800">{t("Pause scheduled reminders overnight")}</label>
           <Switch id="quiet-hours-switch" checked={settings.quietHoursEnabled} disabled={loading || saving} onChange={(quietHoursEnabled) => { setSettings((current) => ({ ...current, quietHoursEnabled })); setSaved(false); }} />
         </div>
         {settings.quietHoursEnabled && <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <label className="space-y-1 text-sm font-medium text-slate-700">From<TimePicker format="HH:mm" allowClear={false} value={dayjs(`2000-01-01T${settings.quietHoursStart}`)} disabled={loading || saving} onChange={(time) => { if (time) { setSettings((current) => ({ ...current, quietHoursStart: time.format("HH:mm") })); setSaved(false); } }} className="w-full" /></label>
-          <label className="space-y-1 text-sm font-medium text-slate-700">Until<TimePicker format="HH:mm" allowClear={false} value={dayjs(`2000-01-01T${settings.quietHoursEnd}`)} disabled={loading || saving} onChange={(time) => { if (time) { setSettings((current) => ({ ...current, quietHoursEnd: time.format("HH:mm") })); setSaved(false); } }} className="w-full" /></label>
+          <label className="space-y-1 text-sm font-medium text-slate-700">{t("From")}<TimePicker format="HH:mm" allowClear={false} value={dayjs(`2000-01-01T${settings.quietHoursStart}`)} disabled={loading || saving} onChange={(time) => { if (time) { setSettings((current) => ({ ...current, quietHoursStart: time.format("HH:mm") })); setSaved(false); } }} className="w-full" /></label>
+          <label className="space-y-1 text-sm font-medium text-slate-700">{t("Until")}<TimePicker format="HH:mm" allowClear={false} value={dayjs(`2000-01-01T${settings.quietHoursEnd}`)} disabled={loading || saving} onChange={(time) => { if (time) { setSettings((current) => ({ ...current, quietHoursEnd: time.format("HH:mm") })); setSaved(false); } }} className="w-full" /></label>
         </div>}
       </section>
 
       <div className="flex flex-wrap gap-2">
         <Button type="primary" loading={saving} disabled={loading || testing} onClick={() => void save()}>
-          Save settings
+          {t("Save settings")}
         </Button>
         <Button loading={testing} disabled={loading || saving || !saved || !settings.telegramChatId.trim()} onClick={() => void sendTestMessage()}>
-          Send test message
+          {t("Send test message")}
         </Button>
       </div>
     </div>

@@ -23,8 +23,9 @@ import {
 } from "lucide-react";
 import { Button, Skeleton } from "antd";
 import { useState } from "react";
+import { useLanguage } from "@/i18n/LanguageProvider";
 
-function getCurrentMonthRange() {
+function getCurrentMonthRange(language: "en" | "km") {
   const parts = new Intl.DateTimeFormat("en-US", {
     timeZone: APP_TZ,
     year: "numeric",
@@ -37,7 +38,7 @@ function getCurrentMonthRange() {
   return {
     from: firstDay.toISOString().slice(0, 10),
     to: lastDay.toISOString().slice(0, 10),
-    label: new Intl.DateTimeFormat("en", { month: "long", year: "numeric", timeZone: APP_TZ }).format(new Date()),
+    label: new Intl.DateTimeFormat(language === "km" ? "km-KH" : "en", { month: "long", year: "numeric", timeZone: APP_TZ }).format(new Date()),
   };
 }
 
@@ -68,8 +69,9 @@ const shortcuts = [
 ];
 
 export default function DashboardClient() {
+  const { t, language } = useLanguage();
   const [amountVisible, setAmountVisible] = useState(false);
-  const month = getCurrentMonthRange();
+  const month = getCurrentMonthRange(language);
   const { data, isLoading, isFetching, isError, refetch } = useRecords(
     {
       page: 1,
@@ -107,47 +109,47 @@ export default function DashboardClient() {
         <header className="mb-5">
           <div className="flex items-center justify-between gap-3">
             <div>
-            <p className="text-xs font-medium text-slate-500">Your workspace</p>
-            <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">Dashboard</h1>
+            <p className="text-xs font-medium text-slate-500">{t("Your workspace")}</p>
+            <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">{t("Dashboard")}</h1>
             </div>
             <Link href="/ot-record/add" className="shrink-0">
-              <Button type="primary" icon={<Plus size={16} />} className="h-9! rounded-lg! px-3! text-sm!">Add work log</Button>
+              <Button type="primary" icon={<Plus size={16} />} className="h-9! rounded-lg! px-3! text-sm!">{t("Add work log")}</Button>
             </Link>
           </div>
-          <p className="mt-2 text-sm text-slate-500">Recent work and monthly bonus estimate.</p>
+          <p className="mt-2 text-sm text-slate-500">{t("Recent work and monthly bonus estimate.")}</p>
         </header>
 
         {isError && (
           <div className="mb-5 flex flex-col gap-3 rounded-xl border border-red-200 bg-white px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-sm text-red-700">
-              Couldn&apos;t load your latest work logs.
+              {t("Couldn&apos;t load your latest work logs.")}
             </p>
             <Button size="small" danger onClick={() => refetch()}>
-              Try again
+              {t("Try again")}
             </Button>
           </div>
         )}
 
-        <section aria-label="Work overview" className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-3">
+        <section aria-label={t("Work overview")} className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-3">
           <article className="col-span-2 rounded-xl border border-slate-200 bg-white p-4 lg:col-span-1">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2.5">
                 <span className="flex size-9 items-center justify-center rounded-lg bg-slate-100 text-slate-600"><ChartNoAxesCombined size={17} aria-hidden="true" /></span>
-                <p className="text-xs font-medium text-slate-500">Bonus · {month.label}</p>
+                <p className="text-xs font-medium text-slate-500">{t("Bonus")} · {month.label}</p>
               </div>
-              <button type="button" aria-label={amountVisible ? "Hide bonus amount" : "Show bonus amount"} aria-pressed={amountVisible} onClick={() => setAmountVisible((visible) => !visible)} className="flex size-9 shrink-0 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-500">
+              <button type="button" aria-label={t(amountVisible ? "Hide bonus amount" : "Show bonus amount")} aria-pressed={amountVisible} onClick={() => setAmountVisible((visible) => !visible)} className="flex size-9 shrink-0 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-500">
                 {amountVisible ? <EyeOff size={16} aria-hidden="true" /> : <Eye size={16} aria-hidden="true" />}
               </button>
             </div>
-            {bonusLoading ? <Skeleton.Input active size="small" className="mt-3!" /> : <p className="mt-3 truncate text-lg font-semibold tabular-nums text-slate-950">{bonusQuery.isError || salaryQuery.isError || calculationQuery.isError ? "Unavailable" : !salary || salary.monthlySalary <= 0 ? <Link href="/settings/salary" className="text-sm text-slate-600 underline underline-offset-2">Set salary</Link> : amountVisible ? formatBonusMoney(netBonus, "USD") : "••••••"}</p>}
+            {bonusLoading ? <Skeleton.Input active size="small" className="mt-3!" /> : <p className="mt-3 truncate text-lg font-semibold tabular-nums text-slate-950">{bonusQuery.isError || salaryQuery.isError || calculationQuery.isError ? t("Unavailable") : !salary || salary.monthlySalary <= 0 ? <Link href="/settings/salary" className="text-sm text-slate-600 underline underline-offset-2">{t("Set salary")}</Link> : amountVisible ? formatBonusMoney(netBonus, "USD") : "••••••"}</p>}
           </article>
           <article className="rounded-xl border border-slate-200 bg-white p-3.5 sm:p-4">
-            <p className="text-xs font-medium text-slate-500">Work logs</p>
-            {isLoading ? <Skeleton.Input active size="small" className="mt-2!" /> : <p className="mt-2 text-xl font-semibold tabular-nums text-slate-950">{recordCount}<span className="ml-1 text-xs font-normal text-slate-500">total</span></p>}
+            <p className="text-xs font-medium text-slate-500">{t("Work logs")}</p>
+            {isLoading ? <Skeleton.Input active size="small" className="mt-2!" /> : <p className="mt-2 text-xl font-semibold tabular-nums text-slate-950">{recordCount}<span className="ml-1 text-xs font-normal text-slate-500">{t("total")}</span></p>}
           </article>
           <article className="rounded-xl border border-slate-200 bg-white p-3.5 sm:p-4">
-            <p className="text-xs font-medium text-slate-500">Latest log</p>
-            {isLoading ? <Skeleton.Input active size="small" className="mt-2!" /> : latestRecord ? <><p className="mt-2 truncate text-sm font-semibold text-slate-950">{latestRecord.workDate}</p><p className="mt-0.5 text-xs text-slate-500">{formatTotal(latestRecord.totalMinutes)}</p></> : <p className="mt-2 text-xs text-slate-500">No entries yet</p>}
+            <p className="text-xs font-medium text-slate-500">{t("Latest log")}</p>
+            {isLoading ? <Skeleton.Input active size="small" className="mt-2!" /> : latestRecord ? <><p className="mt-2 truncate text-sm font-semibold text-slate-950">{latestRecord.workDate}</p><p className="mt-0.5 text-xs text-slate-500">{formatTotal(latestRecord.totalMinutes)}</p></> : <p className="mt-2 text-xs text-slate-500">{t("No entries yet")}</p>}
           </article>
         </section>
 
@@ -156,22 +158,22 @@ export default function DashboardClient() {
             <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-4 py-4 sm:px-5">
               <div>
                 <h2 className="text-sm font-semibold text-slate-900">
-                  Recent work logs
+                  {t("Recent work logs")}
                 </h2>
                 <p className="mt-0.5 text-xs text-slate-500">
-                  Your latest entries
+                  {t("Your latest entries")}
                 </p>
               </div>
               <Link
                 href="/ot-record"
                 className="inline-flex shrink-0 items-center gap-1.5 text-sm font-medium text-slate-700 hover:text-slate-950"
               >
-                {isFetching && <span role="status" className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-500"><LoaderCircle size={13} className="animate-spin" aria-hidden="true" />Loading</span>}
-                View all <ArrowUpRight size={15} aria-hidden="true" />
+                {isFetching && <span role="status" className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-500"><LoaderCircle size={13} className="animate-spin" aria-hidden="true" />{t("Loading")}</span>}
+                {t("View all")} <ArrowUpRight size={15} aria-hidden="true" />
               </Link>
             </div>
             {isLoading ? (
-              <ul aria-label="Loading work logs" className="divide-y divide-slate-100">
+              <ul aria-label={t("Loading work logs")} className="divide-y divide-slate-100">
                 {[0, 1, 2].map((item) => (
                   <li key={item} className="px-4 py-4 sm:px-5">
                     <Skeleton active title={false} paragraph={{ rows: 1 }} />
@@ -190,13 +192,13 @@ export default function DashboardClient() {
                     </span>
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-medium text-slate-800">
-                        {record.project || record.task || "Work log"}
+                        {record.project || record.task || t("Work log")}
                       </p>
                       <p className="mt-0.5 text-xs text-slate-500">
                         {record.workDate} · {formatTime(record.startTime)}–
                         {record.endTime ? formatTime(record.endTime) : (
                           <span className="ml-1 inline-flex rounded-full bg-amber-50 px-1.5 py-0.5 text-[10px] font-medium text-amber-700 ring-1 ring-inset ring-amber-200">
-                            In progress
+                            {t("In progress")}
                           </span>
                         )}
                       </p>
@@ -210,16 +212,16 @@ export default function DashboardClient() {
             ) : (
               <div className="px-5 py-10 text-center">
                 <p className="text-sm font-medium text-slate-800">
-                  No work logs yet
+                  {t("No work logs yet")}
                 </p>
                 <p className="mt-1 text-sm text-slate-500">
-                  Add your first entry to start tracking your work.
+                  {t("Add your first entry to start tracking your work.")}
                 </p>
                 <Link
                   href="/ot-record/add"
                   className="mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-slate-700 hover:text-slate-950"
                 >
-                  Add work log <ArrowRight size={15} aria-hidden="true" />
+                  {t("Add work log")} <ArrowRight size={15} aria-hidden="true" />
                 </Link>
               </div>
             )}
@@ -227,8 +229,8 @@ export default function DashboardClient() {
 
           <section className="overflow-hidden rounded-xl border border-slate-200 bg-white">
             <div className="border-b border-slate-100 px-4 py-4 sm:px-5">
-              <h2 className="text-sm font-semibold text-slate-900">Workspace</h2>
-              <p className="mt-0.5 text-xs text-slate-500">Daily wellbeing, projects, and reports</p>
+              <h2 className="text-sm font-semibold text-slate-900">{t("Workspace")}</h2>
+              <p className="mt-0.5 text-xs text-slate-500">{t("Daily wellbeing, projects, and reports")}</p>
             </div>
             <ul className="divide-y divide-slate-100">
               {shortcuts.map(({ title, description, href, icon: Icon }) => (
@@ -236,8 +238,8 @@ export default function DashboardClient() {
                   <Link href={href} className="group flex min-h-16 items-center gap-3 px-4 py-3 transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-slate-500 sm:px-5">
                     <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-600"><Icon size={18} aria-hidden="true" /></span>
                     <span className="min-w-0 flex-1">
-                      <span className="block text-sm font-medium text-slate-800">{title}</span>
-                      <span className="mt-0.5 block truncate text-xs text-slate-500">{description}</span>
+                      <span className="block text-sm font-medium text-slate-800">{t(title)}</span>
+                      <span className="mt-0.5 block truncate text-xs text-slate-500">{t(description)}</span>
                     </span>
                     <ArrowRight size={16} className="shrink-0 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-slate-700" aria-hidden="true" />
                   </Link>

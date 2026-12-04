@@ -288,13 +288,13 @@ export default function DailyTrackingClient() {
   const { Title, Text } = Typography;
   const waterSettingsPanel = (
     <Space orientation="vertical" size={16} className="w-full min-w-0" style={{ display: "flex" }}>
-      <Card variant="borderless" className="w-full min-w-0 shadow-sm" style={{ borderRadius: 20 }} title="Water goals">
+      <Card variant="borderless" className="w-full min-w-0 shadow-sm" style={{ borderRadius: 20 }} title={t("Water goals")}>
         <Row gutter={[16, 16]}>
           <Col xs={24} sm={12}><label className="flex flex-col gap-1.5 text-sm font-medium text-slate-700"><span>{t("Daily goal")}</span><InputNumber min={250} max={6000} step={250} value={settings.goalMl} suffix="ml" aria-label={t("Daily water goal")} onChange={(goalMl) => typeof goalMl === "number" && saveSettings({ ...settings, goalMl })} style={{ width: "100%" }} /></label></Col>
           <Col xs={24} sm={12}><label className="flex flex-col gap-1.5 text-sm font-medium text-slate-700"><span>{t("Serving size")}</span><InputNumber min={100} max={1000} step={50} value={settings.servingMl} suffix="ml" aria-label={t("Water serving size")} onChange={(servingMl) => typeof servingMl === "number" && saveSettings({ ...settings, servingMl })} style={{ width: "100%" }} /></label></Col>
         </Row>
       </Card>
-      <Card variant="borderless" className="w-full min-w-0 shadow-sm" style={{ borderRadius: 20 }} title="Water reminders" extra={<Tag variant="filled" color={settings.enabled && settings.telegramEnabled ? "success" : "default"}>{settings.enabled && settings.telegramEnabled ? "On" : "Off"}</Tag>}>
+      <Card variant="borderless" className="w-full min-w-0 shadow-sm" style={{ borderRadius: 20 }} title={t("Water reminders")} extra={<Tag variant="filled" color={settings.enabled && settings.telegramEnabled ? "success" : "default"}>{settings.enabled && settings.telegramEnabled ? t("On") : t("Off")}</Tag>}>
         <Space orientation="vertical" size={14} style={{ display: "flex" }}>
           <div className="flex items-center justify-between gap-4">
             <div>
@@ -303,16 +303,16 @@ export default function DailyTrackingClient() {
             </div>
             <Switch id="water-reminders-switch" checked={settings.enabled} onChange={(enabled) => saveSettings({ ...settings, enabled })} />
           </div>
-          {settings.enabled && <div><Text strong>Remind me every</Text><Select<number> aria-label="Reminder interval" value={settings.intervalMinutes} onChange={(intervalMinutes) => saveSettings({ ...settings, intervalMinutes })} options={[1, 5, 10, 15, 20, 30, 45, 60, 90, 120].map((minute) => ({ value: minute, label: minute === 1 ? "1 minute (testing)" : minute < 60 ? `${minute} minutes` : `${minute / 60} hour${minute === 60 ? "" : "s"}` }))} style={{ width: "100%", marginTop: 8 }} /></div>}
+          {settings.enabled && <div><Text strong>{t("Remind me every")}</Text><Select<number> aria-label={t("Reminder interval")} value={settings.intervalMinutes} onChange={(intervalMinutes) => saveSettings({ ...settings, intervalMinutes })} options={[1, 5, 10, 15, 20, 30, 45, 60, 90, 120].map((minute) => ({ value: minute, label: minute === 1 ? t("1 minute (testing)") : minute < 60 ? `${minute} ${t("minutes")}` : `${minute / 60} ${t(minute === 60 ? "hour" : "hours")}` }))} style={{ width: "100%", marginTop: 8 }} /></div>}
           <TelegramMessageInput
-            label="Full water reminder message"
+            label={t("Full water reminder message")}
             ariaLabel="Full water reminder message"
             rows={8}
             maxLength={500}
             value={settings.reminderMessage}
             onChange={(reminderMessage) => setSettings({ ...settings, reminderMessage })}
             onBlur={() => saveSettings(settings)}
-            placeholder="Write the complete message to send on Telegram"
+            placeholder={t("Write the complete message to send on Telegram")}
           />
           {settingsSaveState === "error" ? <Alert type="warning" showIcon title={t("Settings could not sync")} description={t("Water reminder settings could not be saved.")} /> : settingsSaveState === "saving" ? <Text type="secondary" aria-live="polite">{t("Saving…")}</Text> : settingsSaveState === "saved" ? <Text type="success" aria-live="polite">{t("Settings saved")}</Text> : null}
         </Space>
@@ -320,42 +320,42 @@ export default function DailyTrackingClient() {
     </Space>
   );
   const eyeSettingsPanel = (
-    <Card variant="borderless" className="w-full min-w-0 shadow-sm" style={{ borderRadius: 20 }} title="Eye care settings">
+    <Card variant="borderless" className="w-full min-w-0 shadow-sm" style={{ borderRadius: 20 }} title={t("Eye care settings")}>
       <Space orientation="vertical" size={14} style={{ display: "flex" }}>
-        <label className="flex flex-col gap-1.5 text-sm font-medium text-slate-700"><span>Daily eye break goal</span><InputNumber min={1} max={24} value={wellnessSettings.eyeBreakGoal} suffix="breaks" aria-label="Daily eye break goal" onChange={(eyeBreakGoal) => typeof eyeBreakGoal === "number" && updateWellnessSettings({ eyeBreakGoal })} style={{ width: "100%" }} /></label>
-        <div className="flex items-center justify-between gap-4"><div><Text strong>Scheduled eye reminders</Text><div><Text type="secondary">20-20-20 eye rest routine</Text></div></div><Switch aria-label="Enable eye break reminders" checked={wellnessSettings.eyeRemindersEnabled} onChange={(eyeRemindersEnabled) => updateWellnessSettings({ eyeRemindersEnabled })} /></div>
+        <label className="flex flex-col gap-1.5 text-sm font-medium text-slate-700"><span>{t("Daily eye break goal")}</span><InputNumber min={1} max={24} value={wellnessSettings.eyeBreakGoal} suffix={t("breaks")} aria-label={t("Daily eye break goal")} onChange={(eyeBreakGoal) => typeof eyeBreakGoal === "number" && updateWellnessSettings({ eyeBreakGoal })} style={{ width: "100%" }} /></label>
+        <div className="flex items-center justify-between gap-4"><div><Text strong>{t("Scheduled eye reminders")}</Text><div><Text type="secondary">{t("20-20-20 eye rest routine")}</Text></div></div><Switch aria-label={t("Enable eye break reminders")} checked={wellnessSettings.eyeRemindersEnabled} onChange={(eyeRemindersEnabled) => updateWellnessSettings({ eyeRemindersEnabled })} /></div>
         {wellnessSettings.eyeRemindersEnabled && <>
-          <label className="flex flex-col gap-1.5 text-sm font-medium text-slate-700"><span>Remind me every</span><Select<number> aria-label="Eye break reminder interval" value={wellnessSettings.eyeReminderIntervalMinutes} onChange={(eyeReminderIntervalMinutes) => updateWellnessSettings({ eyeReminderIntervalMinutes })} options={[1, 20, 30, 45, 60, 90, 120].map((minutes) => ({ value: minutes, label: minutes === 1 ? "1 minute (testing)" : `${minutes} minutes` }))} /></label>
-          <TelegramMessageInput label="Full reminder message" ariaLabel="Full eye break reminder message" rows={7} value={wellnessSettings.eyeReminderMessage} onChange={(eyeReminderMessage) => updateWellnessSettings({ eyeReminderMessage })} placeholder="Write the complete eye reminder" />
-          <Text type="secondary">Telegram reminders use the destination and delivery switch set in Telegram settings.</Text>
+          <label className="flex flex-col gap-1.5 text-sm font-medium text-slate-700"><span>{t("Remind me every")}</span><Select<number> aria-label={t("Eye break reminder interval")} value={wellnessSettings.eyeReminderIntervalMinutes} onChange={(eyeReminderIntervalMinutes) => updateWellnessSettings({ eyeReminderIntervalMinutes })} options={[1, 20, 30, 45, 60, 90, 120].map((minutes) => ({ value: minutes, label: minutes === 1 ? t("1 minute (testing)") : `${minutes} ${t("minutes")}` }))} /></label>
+          <TelegramMessageInput label={t("Full reminder message")} ariaLabel={t("Full eye break reminder message")} rows={7} value={wellnessSettings.eyeReminderMessage} onChange={(eyeReminderMessage) => updateWellnessSettings({ eyeReminderMessage })} placeholder={t("Write the complete eye reminder")} />
+          <Text type="secondary">{t("Telegram reminders use the destination and delivery switch set in Telegram settings.")}</Text>
         </>}
       </Space>
     </Card>
   );
   const movementSettingsPanel = (
-    <Card variant="borderless" className="w-full min-w-0 shadow-sm" style={{ borderRadius: 20 }} title="Movement settings">
+    <Card variant="borderless" className="w-full min-w-0 shadow-sm" style={{ borderRadius: 20 }} title={t("Movement settings")}>
       <Space orientation="vertical" size={14} style={{ display: "flex" }}>
-        <label className="flex flex-col gap-1.5 text-sm font-medium text-slate-700"><span>Daily movement goal</span><InputNumber min={5} max={300} step={5} value={wellnessSettings.movementGoalMinutes} suffix="min" aria-label="Daily movement goal" onChange={(movementGoalMinutes) => typeof movementGoalMinutes === "number" && updateWellnessSettings({ movementGoalMinutes })} style={{ width: "100%" }} /></label>
-        <div className="flex items-center justify-between gap-4"><div><Text strong>Scheduled movement reminders</Text><div><Text type="secondary">A prompt to stand, stretch, or walk</Text></div></div><Switch aria-label="Enable movement reminders" checked={wellnessSettings.movementRemindersEnabled} onChange={(movementRemindersEnabled) => updateWellnessSettings({ movementRemindersEnabled })} /></div>
+        <label className="flex flex-col gap-1.5 text-sm font-medium text-slate-700"><span>{t("Daily movement goal")}</span><InputNumber min={5} max={300} step={5} value={wellnessSettings.movementGoalMinutes} suffix={t("min")} aria-label={t("Daily movement goal")} onChange={(movementGoalMinutes) => typeof movementGoalMinutes === "number" && updateWellnessSettings({ movementGoalMinutes })} style={{ width: "100%" }} /></label>
+        <div className="flex items-center justify-between gap-4"><div><Text strong>{t("Scheduled movement reminders")}</Text><div><Text type="secondary">{t("A prompt to stand, stretch, or walk")}</Text></div></div><Switch aria-label={t("Enable movement reminders")} checked={wellnessSettings.movementRemindersEnabled} onChange={(movementRemindersEnabled) => updateWellnessSettings({ movementRemindersEnabled })} /></div>
         {wellnessSettings.movementRemindersEnabled && <>
-          <label className="flex flex-col gap-1.5 text-sm font-medium text-slate-700"><span>Remind me every</span><Select<number> aria-label="Movement reminder interval" value={wellnessSettings.movementReminderIntervalMinutes} onChange={(movementReminderIntervalMinutes) => updateWellnessSettings({ movementReminderIntervalMinutes })} options={[1, 30, 45, 60, 90, 120, 180].map((minutes) => ({ value: minutes, label: minutes === 1 ? "1 minute (testing)" : `${minutes} minutes` }))} /></label>
+          <label className="flex flex-col gap-1.5 text-sm font-medium text-slate-700"><span>{t("Remind me every")}</span><Select<number> aria-label={t("Movement reminder interval")} value={wellnessSettings.movementReminderIntervalMinutes} onChange={(movementReminderIntervalMinutes) => updateWellnessSettings({ movementReminderIntervalMinutes })} options={[1, 30, 45, 60, 90, 120, 180].map((minutes) => ({ value: minutes, label: minutes === 1 ? t("1 minute (testing)") : `${minutes} ${t("minutes")}` }))} /></label>
           <div className="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-linear-to-br from-slate-50 via-white to-sky-50/70 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
             <div className="min-w-0">
-              <Text strong className="block text-base">Movement prompts</Text>
-              <Text type="secondary">Pick what you’d like to do during a break.</Text>
+              <Text strong className="block text-base">{t("Movement prompts")}</Text>
+              <Text type="secondary">{t("Pick what you’d like to do during a break.")}</Text>
             </div>
             <div className="flex flex-wrap items-center gap-2 sm:justify-end">
               <Tag color={selectedMovementActions.length ? "blue" : "default"} className="m-0 rounded-full px-3 py-1.5">
                 {selectedMovementActions.length} of {movementActions.length} selected
               </Tag>
-              <Button type={randomizeAllMovementActions ? "primary" : "default"} shape="round" icon={<Shuffle size={16} />} onClick={() => updateWellnessSettings({ movementReminderMessage: RANDOM_MOVEMENT_REMINDER })}>Randomize all</Button>
+              <Button type={randomizeAllMovementActions ? "primary" : "default"} shape="round" icon={<Shuffle size={16} />} onClick={() => updateWellnessSettings({ movementReminderMessage: RANDOM_MOVEMENT_REMINDER })}>{t("Randomize all")}</Button>
             </div>
           </div>
           <div className="flex items-center gap-2 text-sm text-slate-500">
             <Shuffle size={15} aria-hidden="true" />
-            <span>{selectedMovementActions.length > 1 ? "A selected action will be chosen randomly each time." : "Select one action to repeat, or choose several for variety."}</span>
+            <span>{t(selectedMovementActions.length > 1 ? "A selected action will be chosen randomly each time." : "Select one action to repeat, or choose several for variety.")}</span>
           </div>
-          <div className="grid grid-cols-1 items-start gap-3 sm:grid-cols-2" aria-label="Movement reminder actions">
+          <div className="grid grid-cols-1 items-start gap-3 sm:grid-cols-2" aria-label={t("Movement reminder actions")}>
             {movementActions.map((action, index) => {
               const selected = selectedMovementActions.includes(index);
               return (
@@ -382,7 +382,7 @@ export default function DailyTrackingClient() {
                     </span>
                   </button>
                   {selected && editingMovementActionIndex === index && <div className="mt-3 space-y-3 border-t border-slate-200/80 pt-3">
-                    <label className="mt-3 flex flex-col gap-1.5 text-sm font-medium text-slate-700"><span>Action title</span><Input value={action.title} maxLength={100} onChange={(event) => {
+                    <label className="mt-3 flex flex-col gap-1.5 text-sm font-medium text-slate-700"><span>{t("Action title")}</span><Input value={action.title} maxLength={100} onChange={(event) => {
                       const movementReminderActions = [...movementActions];
                       movementReminderActions[index] = {
                         ...action,
@@ -391,7 +391,7 @@ export default function DailyTrackingClient() {
                       };
                       updateWellnessSettings({ movementReminderActions });
                     }} /></label>
-                    <label className="mt-3 flex flex-col gap-1.5 text-sm font-medium text-slate-700"><span>Description</span><Input.TextArea value={action.description} maxLength={300} rows={2} onChange={(event) => {
+                    <label className="mt-3 flex flex-col gap-1.5 text-sm font-medium text-slate-700"><span>{t("Description")}</span><Input.TextArea value={action.description} maxLength={300} rows={2} onChange={(event) => {
                       const movementReminderActions = [...movementActions];
                       movementReminderActions[index] = {
                         ...action,
@@ -401,7 +401,7 @@ export default function DailyTrackingClient() {
                       updateWellnessSettings({ movementReminderActions });
                     }} /></label>
                     <div className="mt-3 rounded-xl border border-sky-100 bg-sky-50/70 p-3">
-                      <Text type="secondary" className="mb-1 block">Telegram preview</Text>
+                      <Text type="secondary" className="mb-1 block">{t("Telegram preview")}</Text>
                       <div className="whitespace-pre-wrap text-sm leading-6 text-slate-700" aria-label={`Telegram message preview for ${action.title}`}>
                         {buildMovementReminderMessage(action.title, action.description)}
                       </div>
@@ -411,9 +411,9 @@ export default function DailyTrackingClient() {
               );
             })}
           </div>
-          <Button htmlType="button" type="dashed" block icon={<Plus size={16} />} onClick={addMovementAction} disabled={movementActions.length >= 20}>Add movement action</Button>
-          {selectedMovementActions.length === 0 && <TelegramMessageInput label="Custom reminder message" ariaLabel="Custom movement reminder message" value={wellnessSettings.movementReminderMessage} onChange={(movementReminderMessage) => updateWellnessSettings({ movementReminderMessage })} />}
-          <Text type="secondary">Telegram reminders use the destination and delivery switch set in Telegram settings.</Text>
+          <Button htmlType="button" type="dashed" block icon={<Plus size={16} />} onClick={addMovementAction} disabled={movementActions.length >= 20}>{t("Add movement action")}</Button>
+          {selectedMovementActions.length === 0 && <TelegramMessageInput label={t("Custom reminder message")} ariaLabel={t("Custom movement reminder message")} value={wellnessSettings.movementReminderMessage} onChange={(movementReminderMessage) => updateWellnessSettings({ movementReminderMessage })} />}
+          <Text type="secondary">{t("Telegram reminders use the destination and delivery switch set in Telegram settings.")}</Text>
         </>}
       </Space>
     </Card>
@@ -431,13 +431,13 @@ export default function DailyTrackingClient() {
               <span className="flex size-12 items-center justify-center rounded-2xl bg-sky-50 text-sky-600"><Droplets size={26} aria-hidden="true" /></span>
             </div>
             <div>
-              <Progress percent={progress} showInfo={false} strokeColor="#0ea5e9" railColor="#e2e8f0" aria-label="Daily water goal" />
+              <Progress percent={progress} showInfo={false} strokeColor="#0ea5e9" railColor="#e2e8f0" aria-label={t("Daily water goal")} />
               <Text type="secondary">{progress}%{t(" of your daily goal")}</Text>
             </div>
             <Space wrap size={10}>
               <Button type="primary" icon={<Plus size={16} />} onClick={() => addWater(settings.servingMl)}>{t("Add ")}{settings.servingMl} ml</Button>
-              <Button icon={<Minus size={16} />} disabled={amount === 0} aria-label="Remove one serving" onClick={() => addWater(-settings.servingMl)} />
-              {progress >= 100 && <Tag color="success" icon={<Check size={13} />}>Goal reached</Tag>}
+              <Button icon={<Minus size={16} />} disabled={amount === 0} aria-label={t("Remove one serving")} onClick={() => addWater(-settings.servingMl)} />
+              {progress >= 100 && <Tag color="success" icon={<Check size={13} />}>{t("Goal reached")}</Tag>}
             </Space>
           </Space>
         </Card>
@@ -449,13 +449,13 @@ export default function DailyTrackingClient() {
         <Card variant="borderless" className="w-full min-w-0 shadow-sm" style={{ borderRadius: 20 }}>
           <Space orientation="vertical" size={16} style={{ display: "flex" }}>
             <div>
-              <Statistic title="Eye breaks today" value={wellnessProgress.eyeBreaks} suffix={`/ ${wellnessSettings.eyeBreakGoal}`} styles={{ content: { fontSize: 34, fontWeight: 700, color: "#0f172a" } }} />
-              <Text type="secondary">Try the 20-20-20 routine: every 20 minutes, look about 20 feet away for 20 seconds.</Text>
+              <Statistic title={t("Eye breaks today")} value={wellnessProgress.eyeBreaks} suffix={`/ ${wellnessSettings.eyeBreakGoal}`} styles={{ content: { fontSize: 34, fontWeight: 700, color: "#0f172a" } }} />
+              <Text type="secondary">{t("Try the 20-20-20 routine: every 20 minutes, look about 20 feet away for 20 seconds.")}</Text>
             </div>
-            <Progress percent={Math.min(100, Math.round(wellnessProgress.eyeBreaks / wellnessSettings.eyeBreakGoal * 100))} showInfo={false} strokeColor="#8b5cf6" railColor="#ede9fe" aria-label="Eye break goal" />
+            <Progress percent={Math.min(100, Math.round(wellnessProgress.eyeBreaks / wellnessSettings.eyeBreakGoal * 100))} showInfo={false} strokeColor="#8b5cf6" railColor="#ede9fe" aria-label={t("Eye break goal")} />
             <Space wrap>
-              <Button type="primary" icon={<Eye size={16} />} onClick={() => updateWellnessProgress({ eyeBreaks: wellnessProgress.eyeBreaks + 1 })}>Log an eye break</Button>
-              <Button disabled={wellnessProgress.eyeBreaks === 0} onClick={() => updateWellnessProgress({ eyeBreaks: Math.max(0, wellnessProgress.eyeBreaks - 1) })}>Undo</Button>
+              <Button type="primary" icon={<Eye size={16} />} onClick={() => updateWellnessProgress({ eyeBreaks: wellnessProgress.eyeBreaks + 1 })}>{t("Log an eye break")}</Button>
+              <Button disabled={wellnessProgress.eyeBreaks === 0} onClick={() => updateWellnessProgress({ eyeBreaks: Math.max(0, wellnessProgress.eyeBreaks - 1) })}>{t("Undo")}</Button>
             </Space>
           </Space>
         </Card>
@@ -467,14 +467,14 @@ export default function DailyTrackingClient() {
         <Card variant="borderless" className="w-full min-w-0 shadow-sm" style={{ borderRadius: 20 }}>
           <Space orientation="vertical" size={16} style={{ display: "flex" }}>
             <div>
-              <Statistic title="Movement today" value={wellnessProgress.movementMinutes} suffix={`/ ${wellnessSettings.movementGoalMinutes} min`} styles={{ content: { fontSize: 34, fontWeight: 700, color: "#0f172a" } }} />
-              <Text type="secondary">Track a walk, stretch, or any time you get up and move.</Text>
+              <Statistic title={t("Movement today")} value={wellnessProgress.movementMinutes} suffix={`/ ${wellnessSettings.movementGoalMinutes} ${t("min")}`} styles={{ content: { fontSize: 34, fontWeight: 700, color: "#0f172a" } }} />
+              <Text type="secondary">{t("Track a walk, stretch, or any time you get up and move.")}</Text>
             </div>
-            <Progress percent={Math.min(100, Math.round(wellnessProgress.movementMinutes / wellnessSettings.movementGoalMinutes * 100))} showInfo={false} strokeColor="#10b981" railColor="#d1fae5" aria-label="Movement goal" />
+            <Progress percent={Math.min(100, Math.round(wellnessProgress.movementMinutes / wellnessSettings.movementGoalMinutes * 100))} showInfo={false} strokeColor="#10b981" railColor="#d1fae5" aria-label={t("Movement goal")} />
             <Space wrap>
-              <Button type="primary" icon={<Plus size={16} />} onClick={() => updateWellnessProgress({ movementMinutes: wellnessProgress.movementMinutes + 5 })}>Add 5 minutes</Button>
-              <Button onClick={() => updateWellnessProgress({ movementMinutes: wellnessProgress.movementMinutes + 10 })}>Add 10 minutes</Button>
-              <Button disabled={wellnessProgress.movementMinutes === 0} onClick={() => updateWellnessProgress({ movementMinutes: Math.max(0, wellnessProgress.movementMinutes - 5) })}>Undo 5</Button>
+              <Button type="primary" icon={<Plus size={16} />} onClick={() => updateWellnessProgress({ movementMinutes: wellnessProgress.movementMinutes + 5 })}>{t("Add 5 minutes")}</Button>
+              <Button onClick={() => updateWellnessProgress({ movementMinutes: wellnessProgress.movementMinutes + 10 })}>{t("Add 10 minutes")}</Button>
+              <Button disabled={wellnessProgress.movementMinutes === 0} onClick={() => updateWellnessProgress({ movementMinutes: Math.max(0, wellnessProgress.movementMinutes - 5) })}>{t("Undo 5")}</Button>
             </Space>
           </Space>
         </Card>

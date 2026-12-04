@@ -14,17 +14,18 @@ import { APP_TZ, formatTime } from "@/utils/datetime";
 import { getRecordDayType } from "@/utils/workday-type";
 import MobileDatePicker from "@/components/MobileDatePicker";
 import { calculateRecordBonus, formatBonusMoney } from "@/utils/bonus-estimate";
+import { useLanguage } from "@/i18n/LanguageProvider";
 
-const prettyDate = (value: string) =>
-  new Intl.DateTimeFormat("en", {
+const prettyDate = (value: string, language: "en" | "km" = "en") =>
+  new Intl.DateTimeFormat(language === "km" ? "km-KH" : "en", {
     month: "short",
     day: "numeric",
     year: "numeric",
     timeZone: "UTC",
   }).format(new Date(`${value}T00:00:00Z`));
 
-const weekdayShort = (value: string) =>
-  new Intl.DateTimeFormat("en", { weekday: "short", timeZone: "UTC" }).format(
+const weekdayShort = (value: string, language: "en" | "km" = "en") =>
+  new Intl.DateTimeFormat(language === "km" ? "km-KH" : "en", { weekday: "short", timeZone: "UTC" }).format(
     new Date(`${value}T00:00:00Z`),
   );
 
@@ -83,6 +84,7 @@ function getPresets() {
 }
 
 export default function BonusClient() {
+  const { t, language } = useLanguage();
   const screens = Grid.useBreakpoint();
   const isMobile = screens.md === false;
   const [amountsVisible, setAmountsVisible] = useState(false);
@@ -169,12 +171,12 @@ export default function BonusClient() {
   )?.key;
   const rangeLabel =
     dateFrom && dateTo
-      ? `${prettyDate(dateFrom)} – ${prettyDate(dateTo)}`
+      ? `${prettyDate(dateFrom, language)} – ${prettyDate(dateTo, language)}`
       : dateFrom
-        ? `From ${prettyDate(dateFrom)}`
+        ? `${t("From")} ${prettyDate(dateFrom, language)}`
         : dateTo
-          ? `Through ${prettyDate(dateTo)}`
-          : "All dates";
+        ? `${t("Through")} ${prettyDate(dateTo, language)}`
+        : t("All dates");
 
   const bands = [
     {
@@ -226,13 +228,13 @@ export default function BonusClient() {
         <header className="mb-6 flex flex-col gap-4 sm:mb-8 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500">
-              Work summary
+              {t("Work summary")}
             </p>
             <h1 className="text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">
-              Bonus calculator
+              {t("Bonus calculator")}
             </h1>
             <p className="mt-1 text-sm text-slate-500">
-              Estimate overtime pay from your logged hours.
+              {t("Estimate overtime pay from your logged hours.")}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -240,7 +242,7 @@ export default function BonusClient() {
               href="/ot-record"
               className="inline-flex h-10 w-fit shrink-0 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-sm font-medium text-slate-700 transition hover:border-slate-300 hover:bg-slate-50"
             >
-              Work logs <ArrowUpRight size={15} aria-hidden="true" />
+              {t("Work logs")} <ArrowUpRight size={15} aria-hidden="true" />
             </Link>
           </div>
         </header>
@@ -250,15 +252,15 @@ export default function BonusClient() {
             className="mb-5"
             type="error"
             showIcon
-            message="Couldn’t load work logs"
-            description="Check your connection and try again."
+            message={t("Couldn’t load work logs")}
+            description={t("Check your connection and try again.")}
             action={
               <Button
                 size="small"
                 icon={<RotateCcw size={14} />}
                 onClick={() => refetch()}
               >
-                Retry
+                {t("Retry")}
               </Button>
             }
           />
@@ -268,15 +270,15 @@ export default function BonusClient() {
             className="mb-5"
             type="error"
             showIcon
-            message="Couldn't load your saved salary and tax defaults"
-            description="The estimate may not reflect your saved settings."
+            message={t("Couldn't load your saved salary and tax defaults")}
+            description={t("The estimate may not reflect your saved settings.")}
             action={
               <Button
                 size="small"
                 icon={<RotateCcw size={14} />}
                 onClick={() => salarySettingsQuery.refetch()}
               >
-                Retry
+                {t("Retry")}
               </Button>
             }
           />
@@ -286,15 +288,15 @@ export default function BonusClient() {
             className="mb-5"
             type="error"
             showIcon
-            message="Couldn't load your saved overtime calculation defaults"
-            description="The estimate may not reflect your saved calculation settings."
+            message={t("Couldn't load your saved overtime calculation defaults")}
+            description={t("The estimate may not reflect your saved calculation settings.")}
             action={
               <Button
                 size="small"
                 icon={<RotateCcw size={14} />}
                 onClick={() => calculationSettingsQuery.refetch()}
               >
-                Retry
+                {t("Retry")}
               </Button>
             }
           />
@@ -302,22 +304,22 @@ export default function BonusClient() {
 
         <div className="grid gap-5 lg:grid-cols-[360px_1fr] lg:items-start">
           <section
-            aria-label="Estimated overtime pay"
+            aria-label={t("Estimated overtime pay")}
             className="overflow-hidden rounded-2xl border border-slate-200 bg-white p-5 text-slate-900 sm:p-6 lg:col-start-1"
           >
             <div className="flex items-center justify-between gap-2">
               <p className="text-xs font-medium uppercase tracking-wider text-slate-500">
-                Estimated OT pay after tax
+                {t("Estimated OT pay after tax")}
               </p>
               <div className="flex items-center gap-2">
                 {isFetching && !isLoading && (
                   <span role="status" className="text-xs text-slate-500">
-                    Updating…
+                    {t("Updating…")}
                   </span>
                 )}
                 <button
                   type="button"
-                  aria-label={amountsVisible ? "Hide amounts" : "Show amounts"}
+                  aria-label={t(amountsVisible ? "Hide amounts" : "Show amounts")}
                   aria-pressed={amountsVisible}
                   onClick={() => setAmountsVisible((visible) => !visible)}
                   className="inline-flex size-8 items-center justify-center rounded-lg border border-blue-200 bg-blue-50 text-blue-600 transition hover:bg-blue-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500"
@@ -345,7 +347,7 @@ export default function BonusClient() {
 
             <dl className="mt-4 space-y-2 border-t border-slate-100 pt-3 text-sm">
               <div className="flex items-start justify-between gap-3">
-                <dt className="text-slate-500">Gross overtime pay</dt>
+                <dt className="text-slate-500">{t("Gross overtime pay")}</dt>
                 <dd className="max-w-[55%] text-right font-medium tabular-nums text-slate-800 [overflow-wrap:anywhere]">
                   {salarySettingsQuery.isLoading || calculationSettingsQuery.isLoading
                     ? "—"
@@ -383,7 +385,7 @@ export default function BonusClient() {
               <div
                 className="flex h-2 overflow-hidden rounded-full bg-slate-200"
                 role="img"
-                aria-label="Share of overtime by rate band"
+                aria-label={t("Share of overtime by rate band")}
               >
                 {barTotal > 0 &&
                   bands.map((b) => {
@@ -408,7 +410,7 @@ export default function BonusClient() {
                         className={`size-2.5 shrink-0 rounded-full ${b.dot}`}
                         aria-hidden="true"
                       />
-                      <span className="truncate text-slate-700">{b.label}</span>
+                      <span className="truncate text-slate-700">{t(b.label)}</span>
                       <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[11px] font-semibold tabular-nums text-slate-600">
                         {b.sub}
                       </span>
@@ -428,15 +430,15 @@ export default function BonusClient() {
 
             <dl className="mt-5 grid grid-cols-3 divide-x divide-slate-200 rounded-xl border border-slate-200 bg-white py-3 text-center">
               <Stat
-                label="Days"
+                label={t("Days")}
                 value={isLoading ? "–" : String(completedDays)}
               />
               <Stat
-                label="Logged"
+                label={t("Logged")}
                 value={isLoading ? "–" : formatDuration(totals.minutes)}
               />
               <Stat
-                label="Base / hr"
+                label={t("Base / hr")}
                 value={
                   salarySettingsQuery.isLoading || calculationSettingsQuery.isLoading
                     ? "—"
@@ -448,17 +450,17 @@ export default function BonusClient() {
           </section>
 
           <section
-            aria-label="Daily breakdown"
+            aria-label={t("Daily breakdown")}
             className="rounded-2xl border border-slate-200 bg-white lg:col-start-2 lg:row-span-2 lg:row-start-1"
           >
             <div className="border-b border-slate-100 px-4 py-4 sm:px-5">
               <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <h2 className="text-base font-semibold text-slate-900">
-                    Daily breakdown
+                    {t("Daily breakdown")}
                   </h2>
                   <p className="mt-0.5 text-xs text-slate-500">
-                    Review hours and estimated pay for each work log.
+                    {t("Review hours and estimated pay for each work log.")}
                   </p>
                 </div>
                 {isFetching && !isLoading && (
@@ -467,14 +469,14 @@ export default function BonusClient() {
                     className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600"
                   >
                     <span className="size-1.5 animate-pulse rounded-full bg-slate-500" />
-                    Updating
+                    {t("Updating")}
                   </span>
                 )}
               </div>
               <div
                 className="flex flex-wrap items-center gap-2"
                 role="group"
-                aria-label="Date range presets"
+                aria-label={t("Date range presets")}
               >
                 {presets.map((p) => (
                   <button
@@ -491,7 +493,7 @@ export default function BonusClient() {
                         : "bg-slate-100 text-slate-700 hover:bg-slate-200"
                     }`}
                   >
-                    {p.label}
+                    {t(p.label)}
                   </button>
                 ))}
               </div>
@@ -499,8 +501,8 @@ export default function BonusClient() {
               <div className="mt-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
                 {isMobile ? (
                   <MobileDatePicker
-                    title="From date"
-                    placeholder="From date"
+                    title={t("From date")}
+                    placeholder={t("From date")}
                     allowClear
                     value={dateFrom ? dayjs(dateFrom) : null}
                     onChange={(value) => {
@@ -510,7 +512,7 @@ export default function BonusClient() {
                     }}
                   />
                 ) : <DatePicker
-                  aria-label="From date"
+                  aria-label={t("From date")}
                   allowClear
                   value={dateFrom ? dayjs(dateFrom) : null}
                   onChange={(value) => {
@@ -518,15 +520,15 @@ export default function BonusClient() {
                     setDateFrom(nextFrom);
                     if (nextFrom && dateTo && nextFrom > dateTo) setDateTo(nextFrom);
                   }}
-                  placeholder="From date"
+                  placeholder={t("From date")}
                   size="large"
                   suffix={<CalendarDays size={15} />}
                   className="w-full!"
                 />}
                 {isMobile ? (
                   <MobileDatePicker
-                    title="To date"
-                    placeholder="To date"
+                    title={t("To date")}
+                    placeholder={t("To date")}
                     allowClear
                     value={dateTo ? dayjs(dateTo) : null}
                     onChange={(value) => {
@@ -536,7 +538,7 @@ export default function BonusClient() {
                     }}
                   />
                 ) : <DatePicker
-                  aria-label="To date"
+                  aria-label={t("To date")}
                   allowClear
                   value={dateTo ? dayjs(dateTo) : null}
                   onChange={(value) => {
@@ -544,36 +546,36 @@ export default function BonusClient() {
                     setDateTo(nextTo);
                     if (nextTo && dateFrom && nextTo < dateFrom) setDateFrom(nextTo);
                   }}
-                  placeholder="To date"
+                  placeholder={t("To date")}
                   size="large"
                   suffix={<CalendarDays size={15} />}
                   className="w-full!"
                 />}
                 <Select
-                  aria-label="Booking status filter"
+                  aria-label={t("Booking status filter")}
                   value={bookingStatus || undefined}
                   onChange={(v) => setBookingStatus(v ?? "")}
                   allowClear
-                  placeholder="Booking status"
+                  placeholder={t("Booking status")}
                   size="large"
                   options={[
-                    { value: "PENDING", label: "Pending" },
-                    { value: "BOOKED", label: "Booked" },
-                    { value: "CANCELLED", label: "Cancelled" },
+                    { value: "PENDING", label: t("Pending") },
+                    { value: "BOOKED", label: t("Booked") },
+                    { value: "CANCELLED", label: t("Cancelled") },
                   ]}
                 />
                 <Select
-                  aria-label="Submission status filter"
+                  aria-label={t("Submission status filter")}
                   value={submitStatus || undefined}
                   onChange={(v) => setSubmitStatus(v ?? "")}
                   allowClear
-                  placeholder="Submission status"
+                  placeholder={t("Submission status")}
                   size="large"
                   options={[
-                    { value: "NOT_SUBMITTED", label: "Not submitted" },
-                    { value: "SUBMITTED", label: "Submitted" },
-                    { value: "APPROVED", label: "Approved" },
-                    { value: "REJECTED", label: "Rejected" },
+                    { value: "NOT_SUBMITTED", label: t("Not submitted") },
+                    { value: "SUBMITTED", label: t("Submitted") },
+                    { value: "APPROVED", label: t("Approved") },
+                    { value: "REJECTED", label: t("Rejected") },
                   ]}
                 />
               </div>
@@ -589,9 +591,9 @@ export default function BonusClient() {
               <>
                 <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50/70 px-4 py-2.5 text-[11px] font-semibold uppercase tracking-wide text-slate-500 sm:px-5">
                   <span>
-                    {records.length} {records.length === 1 ? "work log" : "work logs"}
+                    {records.length} {t(records.length === 1 ? "work log" : "work logs")}
                   </span>
-                  <span className="pr-0.5">Estimated pay</span>
+                  <span className="pr-0.5">{t("Estimated pay")}</span>
                 </div>
                 <ul className="divide-y divide-slate-100">
                   {rows.map(({ record, minutes, multiplied }) => (
@@ -629,13 +631,13 @@ export default function BonusClient() {
                     }}
                     className="h-9 rounded-lg border border-slate-200 px-3 text-sm font-medium text-slate-700 hover:bg-slate-50"
                   >
-                    Show all time
+                    {t("Show all time")}
                   </button>
                   <Link
                     href="/ot-record/add"
                     className="inline-flex h-9 items-center rounded-lg bg-slate-900 px-3 text-sm font-medium text-white hover:bg-slate-700"
                   >
-                    Add work log
+                    {t("Add work log")}
                   </Link>
                 </div>
               </div>
@@ -643,31 +645,30 @@ export default function BonusClient() {
 
             {data && data.pagination.total > 100 && (
               <p className="m-4 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600 sm:m-5">
-                Showing the first 100 entries. Narrow the date range to include
-                every log.
+                {t("Showing the first 100 entries. Narrow the date range to include every log.")}
               </p>
             )}
           </section>
 
           <section
-            aria-label="Salary and rate settings"
+            aria-label={t("Salary and rate settings")}
             className="rounded-2xl border border-slate-200 bg-white p-5 lg:col-start-1"
           >
             <h2 className="text-base font-semibold text-slate-900">
-              Calculation settings
+              {t("Calculation settings")}
             </h2>
             <p className="mt-0.5 text-xs text-slate-500">
-              Adjust your base pay and overtime rates.
+              {t("Adjust your base pay and overtime rates.")}
             </p>
 
-            <FormGroup title="Salary">
+            <FormGroup title={t("Salary")}>
               <Field
-                label="Base salary"
+                label={t("Base salary")}
                 className="grid-cols-[minmax(0,1fr)_minmax(0,210px)]"
               >
                 <Space.Compact block>
                   <InputNumber
-                    aria-label="Monthly base salary"
+                    aria-label={t("Monthly base salary")}
                     min={0}
                     step={100}
                     value={monthlySalary}
@@ -678,7 +679,7 @@ export default function BonusClient() {
                     className={`min-w-0 flex-1 [&_.ant-input-number-input]:px-1 [&_.ant-input-number-input]:text-xs ${amountsVisible ? "" : "[&_.ant-input-number-input]:select-none [&_.ant-input-number-input]:!text-slate-600 [&_.ant-input-number-input]:blur-[10px] [&_.ant-input-number-input]:transition-all [&_.ant-input-number-input]:duration-200"}`}
                   />
                   <Select
-                    aria-label="Salary currency"
+                    aria-label={t("Salary currency")}
                     value={currency}
                     onChange={(value: SalarySettings["currency"]) => {
                       if (currency === value) {
@@ -712,10 +713,10 @@ export default function BonusClient() {
                   />
                 </Space.Compact>
               </Field>
-              <Field label="Workdays / month">
+              <Field label={t("Workdays / month")}>
                 <Space.Compact block>
                   <InputNumber
-                    aria-label="Workdays per month"
+                    aria-label={t("Workdays per month")}
                     min={1}
                     max={31}
                     value={workingDays}
@@ -723,14 +724,14 @@ export default function BonusClient() {
                     className="min-w-0 flex-1"
                   />
                   <span className="flex items-center border border-slate-200 bg-slate-50 px-3 text-sm text-slate-500">
-                    days
+                    {t("days")}
                   </span>
                 </Space.Compact>
               </Field>
-              <Field label="Hours / workday">
+              <Field label={t("Hours / workday")}>
                 <Space.Compact block>
                   <InputNumber
-                    aria-label="Hours per workday"
+                    aria-label={t("Hours per workday")}
                     min={1}
                     max={24}
                     step={0.5}
@@ -739,17 +740,17 @@ export default function BonusClient() {
                     className="min-w-0 flex-1"
                   />
                   <span className="flex items-center border border-slate-200 bg-slate-50 px-3 text-sm text-slate-500">
-                    hrs
+                    {t("hrs")}
                   </span>
                 </Space.Compact>
               </Field>
             </FormGroup>
 
-            <FormGroup title="Tax">
-              <Field label="Tax rate">
+            <FormGroup title={t("Tax")}>
+              <Field label={t("Tax rate")}>
                 <Space.Compact block>
                   <InputNumber
-                    aria-label="Overtime tax rate"
+                    aria-label={t("Overtime tax rate")}
                     min={0}
                     max={100}
                     step={0.5}
@@ -763,15 +764,15 @@ export default function BonusClient() {
                 </Space.Compact>
               </Field>
               <p className="text-xs leading-5 text-slate-500">
-                Applied to estimated overtime pay only.
+                {t("Applied to estimated overtime pay only.")}
               </p>
             </FormGroup>
 
-            <FormGroup title="Overtime multipliers">
-              <Field label="Weekday">
+            <FormGroup title={t("Overtime multipliers")}>
+              <Field label={t("Weekday")}>
                 <Space.Compact block>
                   <InputNumber
-                    aria-label="Weekday multiplier"
+                    aria-label={t("Weekday multiplier")}
                     min={0}
                     max={10}
                     step={0.25}
@@ -784,10 +785,10 @@ export default function BonusClient() {
                   </span>
                 </Space.Compact>
               </Field>
-              <Field label="Normal holiday">
+              <Field label={t("Normal holiday")}>
                 <Space.Compact block>
                   <InputNumber
-                    aria-label="Normal holiday multiplier"
+                    aria-label={t("Normal holiday multiplier")}
                     min={0}
                     max={10}
                     step={0.25}
@@ -800,10 +801,10 @@ export default function BonusClient() {
                   </span>
                 </Space.Compact>
               </Field>
-              <Field label="Weekend (Sat–Sun)">
+              <Field label={t("Weekend (Sat–Sun)")}>
                 <Space.Compact block>
                   <InputNumber
-                    aria-label="Weekend"
+                    aria-label={t("Weekend")}
                     min={0}
                     max={10}
                     step={0.25}
@@ -816,10 +817,10 @@ export default function BonusClient() {
                   </span>
                 </Space.Compact>
               </Field>
-              <Field label="Special day">
+              <Field label={t("Special day")}>
                 <Space.Compact block>
                   <InputNumber
-                    aria-label="Special day multiplier"
+                    aria-label={t("Special day multiplier")}
                     min={0}
                     max={10}
                     step={0.25}
@@ -970,32 +971,33 @@ function LogRow({
   currency: string;
   amountsVisible: boolean;
 }) {
+  const { t, language } = useLanguage();
   const inProgress = record.totalMinutes === null;
   const dayType = getRecordDayType(record);
 
   const chips = dayType === "specialDay" ? (
     <>
-      <Chip tone="high">Special day {specialDayRate}×</Chip>
-      {inProgress && <Chip tone="inProgress">In progress</Chip>}
+      <Chip tone="high">{t("Special day")} {specialDayRate}×</Chip>
+      {inProgress && <Chip tone="inProgress">{t("In progress")}</Chip>}
     </>
   ) : dayType === "normalHoliday" ? (
     <>
-      <Chip tone="high">Normal holiday {normalHolidayRate}×</Chip>
-      {inProgress && <Chip tone="inProgress">In progress</Chip>}
+      <Chip tone="high">{t("Normal holiday")} {normalHolidayRate}×</Chip>
+      {inProgress && <Chip tone="inProgress">{t("In progress")}</Chip>}
     </>
   ) : inProgress ? (
-    <Chip tone="inProgress">In progress</Chip>
+    <Chip tone="inProgress">{t("In progress")}</Chip>
   ) : dayType === "weekend" ? (
-    <Chip tone="weekend">Weekend {weekendRate}×</Chip>
+    <Chip tone="weekend">{t("Weekend")} {weekendRate}×</Chip>
   ) : (
-    <Chip tone="base">Weekday {weekdayRate}×</Chip>
+    <Chip tone="base">{t("Weekday")} {weekdayRate}×</Chip>
   );
 
   return (
     <li className="grid min-w-0 grid-cols-1 items-start gap-x-4 gap-y-2 px-4 py-4 transition-colors hover:bg-slate-50 sm:grid-cols-[minmax(0,1fr)_minmax(0,40%)] sm:px-5">
       <div className="min-w-0">
         <p className="text-xs font-medium text-slate-500">
-          {weekdayShort(record.workDate)}, {prettyDate(record.workDate)}
+          {weekdayShort(record.workDate, language)}, {prettyDate(record.workDate, language)}
         </p>
         <p className="mt-1 truncate text-sm font-semibold text-slate-900">
           {record.project || record.task || "Work log"}

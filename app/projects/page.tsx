@@ -21,6 +21,7 @@ import {
 } from "antd";
 import { FolderKanban, Pencil, Plus } from "lucide-react";
 import { useState } from "react";
+import { useLanguage } from "@/i18n/LanguageProvider";
 
 interface ProjectFormValues {
   name: string;
@@ -29,6 +30,7 @@ interface ProjectFormValues {
 }
 
 export default function ProjectsPage() {
+  const { t } = useLanguage();
   const [form] = Form.useForm<ProjectFormValues>();
   const projectsQuery = useProjects();
   const createProject = useCreateProject();
@@ -97,16 +99,16 @@ export default function ProjectsPage() {
   ).length;
 
   return (
-    <main className="min-h-screen bg-slate-50">
+      <main className="min-h-screen bg-slate-50">
       <div className="mx-auto w-full max-w-5xl px-4 py-5 sm:px-6 sm:py-7">
         <header className="mb-4 flex items-center justify-between gap-3">
           <div>
-            <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-500">Your workspace</p>
+            <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-500">{t("Your workspace")}</p>
             <h1 className="mt-0.5 text-xl font-bold tracking-tight text-slate-950 sm:text-2xl">
-              Projects
+              {t("Projects")}
             </h1>
             <p className="mt-0.5 max-w-2xl text-xs text-slate-500 sm:text-sm">
-              Manage projects available in your work logs.
+              {t("Manage projects available in your work logs.")}
             </p>
           </div>
           <Button
@@ -114,8 +116,8 @@ export default function ProjectsPage() {
             size="small"
             icon={<Plus size={16} />}
             onClick={openCreate}
-            aria-label="Add project"
-            title="Add project"
+            aria-label={t("Add project")}
+            title={t("Add project")}
             className="shrink-0 !h-8 !w-8 !px-0"
           />
         </header>
@@ -124,19 +126,19 @@ export default function ProjectsPage() {
           !projectsQuery.isLoading &&
           projects.length > 0 && (
             <section
-              aria-label="Project overview"
+              aria-label={t("Project overview")}
               className="mb-4 grid grid-cols-2 gap-2"
             >
               <div className="flex items-baseline justify-between gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2">
                 <p className="text-[11px] font-medium text-slate-500">
-                  Total projects
+                  {t("Total projects")}
                 </p>
                 <p className="text-base font-semibold tabular-nums text-slate-900">
                   {projects.length}
                 </p>
               </div>
               <div className="flex items-baseline justify-between gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2">
-                <p className="text-[11px] font-medium text-slate-500">Active</p>
+                <p className="text-[11px] font-medium text-slate-500">{t("Active")}</p>
                 <p className="text-base font-semibold tabular-nums text-slate-700">
                   {activeProjects}
                 </p>
@@ -148,11 +150,11 @@ export default function ProjectsPage() {
           <Alert
             type="error"
             showIcon
-            message="Couldn't load projects"
-            description="Check your connection and try again."
+            message={t("Couldn't load projects")}
+            description={t("Check your connection and try again.")}
             action={
               <Button size="small" onClick={() => projectsQuery.refetch()}>
-                Try again
+                {t("Try again")}
               </Button>
             }
           />
@@ -160,17 +162,17 @@ export default function ProjectsPage() {
           <section className="overflow-hidden rounded-xl border border-slate-200 bg-white">
             <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3 sm:px-5">
               <h2 className="text-sm font-semibold text-slate-800">
-                All projects
+                {t("All projects")}
               </h2>
               {!projectsQuery.isLoading && (
                 <span className="text-xs text-slate-500">
-                  {projects.length} {projects.length === 1 ? "project" : "projects"}
+                  {projects.length} {t(projects.length === 1 ? "project" : "projects")}
                 </span>
               )}
             </div>
             {projectsQuery.isLoading ? (
               <ul
-                aria-label="Loading projects"
+                aria-label={t("Loading projects")}
                 className="divide-y divide-slate-100"
               >
                 {[0, 1, 2].map((item) => (
@@ -197,10 +199,10 @@ export default function ProjectsPage() {
                   aria-hidden="true"
                 />
                 <p className="mt-3 text-sm font-medium text-slate-800">
-                  No projects yet
+                  {t("No projects yet")}
                 </p>
                 <p className="mt-1 text-sm text-slate-500">
-                  Add a project to select it in a work log.
+                  {t("Add a project to select it in a work log.")}
                 </p>
                 <Button
                   type="primary"
@@ -208,7 +210,7 @@ export default function ProjectsPage() {
                   onClick={openCreate}
                   className="mt-4"
                 >
-                  Add project
+                  {t("Add project")}
                 </Button>
               </div>
             ) : (
@@ -236,8 +238,8 @@ export default function ProjectsPage() {
                               }`}
                             >
                               {project.status === "ACTIVE"
-                                ? "Active"
-                                : "Inactive"}
+                                ? t("Active")
+                                : t("Inactive")}
                             </span>
                           </span>
                         </span>
@@ -249,11 +251,11 @@ export default function ProjectsPage() {
                       )}
                     </div>
                     <Button
-                      aria-label={`Edit ${project.name}`}
+                      aria-label={`${t("Edit")} ${project.name}`}
                       icon={<Pencil size={15} />}
                       onClick={() => openEdit(project)}
                     >
-                      <span className="hidden sm:inline">Edit</span>
+                      <span className="hidden sm:inline">{t("Edit")}</span>
                     </Button>
                   </li>
                 ))}
@@ -264,11 +266,11 @@ export default function ProjectsPage() {
       </div>
 
       <Modal
-        title={editingProject ? "Edit project" : "New project"}
+        title={t(editingProject ? "Edit project" : "New project")}
         open={isModalOpen}
         onCancel={closeModal}
         onOk={() => form.submit()}
-        okText={editingProject ? "Save changes" : "Create project"}
+        okText={t(editingProject ? "Save changes" : "Create project")}
         confirmLoading={isSaving}
         cancelButtonProps={{ disabled: isSaving }}
         closable={!isSaving}
@@ -276,7 +278,7 @@ export default function ProjectsPage() {
         destroyOnHidden
       >
         {submitError && (
-          <Alert className="mb-4" type="error" showIcon message={submitError} />
+          <Alert className="mb-4" type="error" showIcon message={t(submitError)} />
         )}
         <Form<ProjectFormValues>
           form={form}
@@ -286,28 +288,28 @@ export default function ProjectsPage() {
         >
           <Form.Item
             name="name"
-            label="Project name"
+            label={t("Project name")}
             rules={[
-              { required: true, whitespace: true, message: "Enter a project name" },
-              { max: 150, message: "Project names can be up to 150 characters" },
+              { required: true, whitespace: true, message: t("Enter a project name") },
+              { max: 150, message: t("Project names can be up to 150 characters") },
             ]}
           >
-            <Input autoFocus maxLength={150} placeholder="e.g. Website redesign" />
+            <Input autoFocus maxLength={150} placeholder={t("e.g. Website redesign")} />
           </Form.Item>
-          <Form.Item name="description" label="Description">
+          <Form.Item name="description" label={t("Description")}>
             <Input.TextArea
               rows={3}
               maxLength={2000}
               showCount
-              placeholder="Add a short description (optional)"
+              placeholder={t("Add a short description (optional)")}
             />
           </Form.Item>
           {editingProject && (
-            <Form.Item name="status" label="Status">
+            <Form.Item name="status" label={t("Status")}>
               <Select
                 options={[
-                  { value: "ACTIVE", label: "Active" },
-                  { value: "INACTIVE", label: "Inactive" },
+                  { value: "ACTIVE", label: t("Active") },
+                  { value: "INACTIVE", label: t("Inactive") },
                 ]}
               />
             </Form.Item>
