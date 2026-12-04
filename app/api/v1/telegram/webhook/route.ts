@@ -160,9 +160,9 @@ export async function POST(request: NextRequest) {
       return answerCallbackQuery(callbackQuery.id, status === "done" ? "Marked done ✅" : "Reminder rejected.", callbackQuery.forwarded);
     }
 
-    const trackingActionMatch = /^track:(done|reject):([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i.exec(callbackQuery.data);
+    const trackingActionMatch = /^track:(done|cancel|reject):([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i.exec(callbackQuery.data);
     if (trackingActionMatch) {
-      const status = trackingActionMatch[1].toLowerCase() === "done" ? "done" : "rejected";
+      const status = trackingActionMatch[1].toLowerCase() === "done" ? "done" : "cancelled";
       const actionId = trackingActionMatch[2];
       const now = new Date();
       const [action] = await db.select().from(wellnessTrackingActionsTable)
@@ -171,7 +171,7 @@ export async function POST(request: NextRequest) {
         return answerCallbackQuery(callbackQuery.id, "This tracking button has expired.", callbackQuery.forwarded);
       }
       if (action.usedAt) {
-        return answerCallbackQuery(callbackQuery.id, action.status === "done" ? "Already completed ✅" : "Already rejected.", callbackQuery.forwarded);
+        return answerCallbackQuery(callbackQuery.id, action.status === "done" ? "Already completed ✅" : "Already cancelled.", callbackQuery.forwarded);
       }
       const [claimed] = await db.update(wellnessTrackingActionsTable)
         .set({ usedAt: now, status })
@@ -193,7 +193,7 @@ export async function POST(request: NextRequest) {
         });
       }
       const activityLabel = action.activity === "eye" ? "Eye break" : "Movement break";
-      return answerCallbackQuery(callbackQuery.id, status === "done" ? `${activityLabel} completed ✅` : `${activityLabel} rejected.`, callbackQuery.forwarded);
+      return answerCallbackQuery(callbackQuery.id, status === "done" ? `${activityLabel} completed ✅` : `${activityLabel} cancelled.`, callbackQuery.forwarded);
     }
 
     // Accept the original callback format used by commit 5f15e3d as well as

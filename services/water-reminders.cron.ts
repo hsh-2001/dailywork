@@ -204,7 +204,7 @@ async function buildWellnessTrackingButtons(
   return {
     inline_keyboard: [[
       { text: activity === "movement" ? `✅ Done · ${amount} min` : "✅ Done", callback_data: `track:done:${actionId}` },
-      { text: "✖ Reject", callback_data: `track:reject:${actionId}` },
+      { text: "Cancel", callback_data: `track:cancel:${actionId}` },
     ]],
   };
 }
