@@ -26,6 +26,9 @@ type WellnessSettings = {
   eyeBreakGoal: number;
   eyeDailyResetAt: string;
   movementGoalMinutes: number;
+  movementQuickAddMinutes: number;
+  movementLargeAddMinutes: number;
+  movementUndoMinutes: number;
   movementDailyResetAt: string;
   eyeRemindersEnabled: boolean;
   eyeReminderIntervalMinutes: number;
@@ -41,6 +44,9 @@ const DEFAULT_WELLNESS_SETTINGS: WellnessSettings = {
   eyeBreakGoal: 8,
   eyeDailyResetAt: "00:00",
   movementGoalMinutes: 30,
+  movementQuickAddMinutes: 5,
+  movementLargeAddMinutes: 10,
+  movementUndoMinutes: 5,
   movementDailyResetAt: "00:00",
   eyeRemindersEnabled: false,
   eyeReminderIntervalMinutes: 20,
@@ -122,6 +128,9 @@ export default function DailyTrackingClient() {
             eyeBreakGoal: remote.eyeBreakGoal,
             eyeDailyResetAt: remote.eyeDailyResetAt,
             movementGoalMinutes: remote.movementGoalMinutes,
+            movementQuickAddMinutes: remote.movementQuickAddMinutes,
+            movementLargeAddMinutes: remote.movementLargeAddMinutes,
+            movementUndoMinutes: remote.movementUndoMinutes,
             movementDailyResetAt: remote.movementDailyResetAt,
             eyeRemindersEnabled: remote.eyeRemindersEnabled,
             eyeReminderIntervalMinutes: remote.eyeReminderIntervalMinutes,
@@ -136,6 +145,9 @@ export default function DailyTrackingClient() {
             eyeBreakGoal: remote.eyeBreakGoal,
             eyeDailyResetAt: remote.eyeDailyResetAt,
             movementGoalMinutes: remote.movementGoalMinutes,
+            movementQuickAddMinutes: remote.movementQuickAddMinutes,
+            movementLargeAddMinutes: remote.movementLargeAddMinutes,
+            movementUndoMinutes: remote.movementUndoMinutes,
             movementDailyResetAt: remote.movementDailyResetAt,
             eyeRemindersEnabled: remote.eyeRemindersEnabled,
             eyeReminderIntervalMinutes: remote.eyeReminderIntervalMinutes,
@@ -444,6 +456,11 @@ export default function DailyTrackingClient() {
     <Card variant="borderless" className="w-full min-w-0 shadow-sm" style={{ borderRadius: 20 }} title={t("Movement settings")}>
       <Space orientation="vertical" size={14} style={{ display: "flex" }}>
         <label className="flex flex-col gap-1.5 text-sm font-medium text-slate-700"><span>{t("Daily movement goal")}</span><InputNumber min={5} max={300} step={5} value={wellnessSettings.movementGoalMinutes} suffix={t("min")} aria-label={t("Daily movement goal")} onChange={(movementGoalMinutes) => typeof movementGoalMinutes === "number" && updateWellnessSettings({ movementGoalMinutes })} style={{ width: "100%" }} /></label>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <label className="flex flex-col gap-1.5 text-sm font-medium text-slate-700"><span>{t("Quick add amount")}</span><InputNumber min={1} max={120} value={wellnessSettings.movementQuickAddMinutes} suffix={t("min")} aria-label={t("Quick add amount")} onChange={(movementQuickAddMinutes) => typeof movementQuickAddMinutes === "number" && updateWellnessSettings({ movementQuickAddMinutes })} style={{ width: "100%" }} /></label>
+          <label className="flex flex-col gap-1.5 text-sm font-medium text-slate-700"><span>{t("Large add amount")}</span><InputNumber min={1} max={120} value={wellnessSettings.movementLargeAddMinutes} suffix={t("min")} aria-label={t("Large add amount")} onChange={(movementLargeAddMinutes) => typeof movementLargeAddMinutes === "number" && updateWellnessSettings({ movementLargeAddMinutes })} style={{ width: "100%" }} /></label>
+          <label className="flex flex-col gap-1.5 text-sm font-medium text-slate-700"><span>{t("Undo amount")}</span><InputNumber min={1} max={120} value={wellnessSettings.movementUndoMinutes} suffix={t("min")} aria-label={t("Undo amount")} onChange={(movementUndoMinutes) => typeof movementUndoMinutes === "number" && updateWellnessSettings({ movementUndoMinutes })} style={{ width: "100%" }} /></label>
+        </div>
         <label className="flex flex-col gap-1.5 text-sm font-medium text-slate-700"><span>{t("Daily reset time")}</span><TimePicker value={toClockValue(wellnessSettings.movementDailyResetAt)} format="hh:mm A" use12Hours aria-label={t("Movement daily reset time")} onChange={(time) => time && updateWellnessSettings({ movementDailyResetAt: time.format("HH:mm") })} style={{ maxWidth: 280, width: "100%" }} /><Text type="secondary">{t("The new tracking day starts at this time.")}</Text></label>
         <div className="flex items-center justify-between gap-4"><div><Text strong>{t("Scheduled movement reminders")}</Text><div><Text type="secondary">{t("A prompt to stand, stretch, or walk")}</Text></div></div><Switch aria-label={t("Enable movement reminders")} checked={wellnessSettings.movementRemindersEnabled} onChange={(movementRemindersEnabled) => updateWellnessSettings({ movementRemindersEnabled })} /></div>
         {wellnessSettings.movementRemindersEnabled && <>
@@ -581,9 +598,9 @@ export default function DailyTrackingClient() {
             </div>
             <Progress percent={Math.min(100, Math.round(wellnessProgress.movementMinutes / wellnessSettings.movementGoalMinutes * 100))} showInfo={false} strokeColor="#10b981" railColor="#d1fae5" aria-label={t("Movement goal")} />
             <Space wrap>
-              <Button type="primary" icon={<Plus size={16} />} onClick={() => updateWellnessProgress({ movementMinutes: wellnessProgress.movementMinutes + 5 })}>{t("Add 5 minutes")}</Button>
-              <Button onClick={() => updateWellnessProgress({ movementMinutes: wellnessProgress.movementMinutes + 10 })}>{t("Add 10 minutes")}</Button>
-              <Button disabled={wellnessProgress.movementMinutes === 0} onClick={() => updateWellnessProgress({ movementMinutes: Math.max(0, wellnessProgress.movementMinutes - 5) })}>{t("Undo 5")}</Button>
+              <Button type="primary" icon={<Plus size={16} />} onClick={() => updateWellnessProgress({ movementMinutes: wellnessProgress.movementMinutes + wellnessSettings.movementQuickAddMinutes })}>{t("Add") + ` ${wellnessSettings.movementQuickAddMinutes} ${t("min")}`}</Button>
+              <Button onClick={() => updateWellnessProgress({ movementMinutes: wellnessProgress.movementMinutes + wellnessSettings.movementLargeAddMinutes })}>{t("Add") + ` ${wellnessSettings.movementLargeAddMinutes} ${t("min")}`}</Button>
+              <Button disabled={wellnessProgress.movementMinutes === 0} onClick={() => updateWellnessProgress({ movementMinutes: Math.max(0, wellnessProgress.movementMinutes - wellnessSettings.movementUndoMinutes) })}>{t("Undo") + ` ${wellnessSettings.movementUndoMinutes}`}</Button>
             </Space>
           </Space>
         </Card>

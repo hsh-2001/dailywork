@@ -28,6 +28,9 @@ const defaults = {
   eyeReminderIntervalMinutes: 20,
   eyeReminderMessage: DEFAULT_EYE_REMINDER_MESSAGE,
   movementGoalMinutes: 30,
+  movementQuickAddMinutes: 5,
+  movementLargeAddMinutes: 10,
+  movementUndoMinutes: 5,
   movementDailyResetAt: "00:00",
   movementRemindersEnabled: false,
   movementReminderIntervalMinutes: 60,
@@ -67,6 +70,9 @@ export async function GET() {
           eyeReminderIntervalMinutes: healthReminderSettingsTable.eyeReminderIntervalMinutes,
           eyeReminderMessage: healthReminderSettingsTable.eyeReminderMessage,
           movementGoalMinutes: healthReminderSettingsTable.movementGoalMinutes,
+          movementQuickAddMinutes: healthReminderSettingsTable.movementQuickAddMinutes,
+          movementLargeAddMinutes: healthReminderSettingsTable.movementLargeAddMinutes,
+          movementUndoMinutes: healthReminderSettingsTable.movementUndoMinutes,
           movementDailyResetAt: healthReminderSettingsTable.movementDailyResetAt,
           movementRemindersEnabled: healthReminderSettingsTable.movementRemindersEnabled,
           movementReminderIntervalMinutes: healthReminderSettingsTable.movementReminderIntervalMinutes,
@@ -137,6 +143,9 @@ export async function PUT(request: NextRequest) {
           eyeReminderMessage: healthReminderSettingsTable.eyeReminderMessage,
           nextEyeReminderAt: healthReminderSettingsTable.nextEyeReminderAt,
           movementGoalMinutes: healthReminderSettingsTable.movementGoalMinutes,
+          movementQuickAddMinutes: healthReminderSettingsTable.movementQuickAddMinutes,
+          movementLargeAddMinutes: healthReminderSettingsTable.movementLargeAddMinutes,
+          movementUndoMinutes: healthReminderSettingsTable.movementUndoMinutes,
           movementDailyResetAt: healthReminderSettingsTable.movementDailyResetAt,
           movementRemindersEnabled: healthReminderSettingsTable.movementRemindersEnabled,
           movementReminderIntervalMinutes: healthReminderSettingsTable.movementReminderIntervalMinutes,
@@ -156,6 +165,9 @@ export async function PUT(request: NextRequest) {
       ? values.eyeReminderMessage.trim()
       : existingHealthSettings?.eyeReminderMessage || defaults.eyeReminderMessage;
     const movementGoalMinutes = values.movementGoalMinutes ?? existingHealthSettings?.movementGoalMinutes ?? defaults.movementGoalMinutes;
+    const movementQuickAddMinutes = values.movementQuickAddMinutes ?? existingHealthSettings?.movementQuickAddMinutes ?? defaults.movementQuickAddMinutes;
+    const movementLargeAddMinutes = values.movementLargeAddMinutes ?? existingHealthSettings?.movementLargeAddMinutes ?? defaults.movementLargeAddMinutes;
+    const movementUndoMinutes = values.movementUndoMinutes ?? existingHealthSettings?.movementUndoMinutes ?? defaults.movementUndoMinutes;
     const movementDailyResetAt = values.movementDailyResetAt ?? existingHealthSettings?.movementDailyResetAt ?? defaults.movementDailyResetAt;
     const movementRemindersEnabled = values.movementRemindersEnabled ?? existingHealthSettings?.movementRemindersEnabled ?? defaults.movementRemindersEnabled;
     const movementReminderIntervalMinutes = values.movementReminderIntervalMinutes ?? existingHealthSettings?.movementReminderIntervalMinutes ?? defaults.movementReminderIntervalMinutes;
@@ -192,6 +204,9 @@ export async function PUT(request: NextRequest) {
       typeof eyeReminderIntervalMinutes !== "number" || !Number.isInteger(eyeReminderIntervalMinutes) || eyeReminderIntervalMinutes < 1 || eyeReminderIntervalMinutes > 240 ||
       eyeReminderMessage.length > 500 ||
       typeof movementGoalMinutes !== "number" || !Number.isInteger(movementGoalMinutes) || movementGoalMinutes < 5 || movementGoalMinutes > 300 ||
+      typeof movementQuickAddMinutes !== "number" || !Number.isInteger(movementQuickAddMinutes) || movementQuickAddMinutes < 1 || movementQuickAddMinutes > 120 ||
+      typeof movementLargeAddMinutes !== "number" || !Number.isInteger(movementLargeAddMinutes) || movementLargeAddMinutes < 1 || movementLargeAddMinutes > 120 ||
+      typeof movementUndoMinutes !== "number" || !Number.isInteger(movementUndoMinutes) || movementUndoMinutes < 1 || movementUndoMinutes > 120 ||
       typeof movementRemindersEnabled !== "boolean" ||
       typeof movementReminderIntervalMinutes !== "number" || !Number.isInteger(movementReminderIntervalMinutes) || movementReminderIntervalMinutes < 1 || movementReminderIntervalMinutes > 240 ||
       movementReminderMessage.length > 500 ||
@@ -238,6 +253,9 @@ export async function PUT(request: NextRequest) {
       eyeReminderMessage,
       nextEyeReminderAt,
       movementGoalMinutes,
+      movementQuickAddMinutes,
+      movementLargeAddMinutes,
+      movementUndoMinutes,
       movementDailyResetAt,
       movementRemindersEnabled,
       movementReminderIntervalMinutes,
@@ -281,6 +299,9 @@ export async function PUT(request: NextRequest) {
           eyeReminderIntervalMinutes: healthReminderSettingsTable.eyeReminderIntervalMinutes,
           eyeReminderMessage: healthReminderSettingsTable.eyeReminderMessage,
           movementGoalMinutes: healthReminderSettingsTable.movementGoalMinutes,
+          movementQuickAddMinutes: healthReminderSettingsTable.movementQuickAddMinutes,
+          movementLargeAddMinutes: healthReminderSettingsTable.movementLargeAddMinutes,
+          movementUndoMinutes: healthReminderSettingsTable.movementUndoMinutes,
           movementDailyResetAt: healthReminderSettingsTable.movementDailyResetAt,
           movementRemindersEnabled: healthReminderSettingsTable.movementRemindersEnabled,
           movementReminderIntervalMinutes: healthReminderSettingsTable.movementReminderIntervalMinutes,
