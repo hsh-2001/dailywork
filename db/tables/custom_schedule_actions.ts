@@ -13,6 +13,7 @@ export const customScheduleActionsTable = pgTable(
       .notNull()
       .references(() => usersTable.userId, { onDelete: "cascade" }),
     scheduledOn: varchar("scheduled_on", { length: 10 }).notNull(),
+    status: varchar("status", { length: 16 }).notNull().default("pending"),
     expiresAt: timestamp("expires_at").notNull(),
     usedAt: timestamp("used_at"),
     createdAt: timestamp("created_at").notNull().defaultNow(),

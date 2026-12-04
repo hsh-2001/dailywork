@@ -1,10 +1,11 @@
 import db from "@/db/db";
 import { customSchedulesTable } from "@/db/tables/custom_schedules";
+import { customScheduleActionsTable } from "@/db/tables/custom_schedule_actions";
 import { getCurrentAuthUser } from "@/lib/auth/current-user";
 import { ApiResponse } from "@/shares/types/apiResponse";
 import { CUSTOM_SCHEDULE_ICON_SET, DEFAULT_CUSTOM_SCHEDULE_ICON } from "@/utils/custom-schedule-icons";
 import { APP_TZ } from "@/utils/datetime";
-import { asc, eq } from "drizzle-orm";
+import { asc, desc, eq } from "drizzle-orm";
 import type { NextRequest } from "next/server";
 
 type ScheduleInput = {
@@ -110,7 +111,19 @@ export async function GET() {
       .where(eq(customSchedulesTable.userId, user.id))
       .orderBy(asc(customSchedulesTable.scheduledTime), asc(customSchedulesTable.title));
 
-    return ApiResponse.success(schedules, "Custom schedules retrieved");
+    const actions = await db
+      .select({ scheduleId: customScheduleActionsTable.customScheduleId, status: customScheduleActionsTable.status, usedAt: customScheduleActionsTable.usedAt, createdAt: customScheduleActionsTable.createdAt })
+      .from(customScheduleActionsTable)
+      .where(eq(customScheduleActionsTable.userId, user.id))
+      .orderBy(desc(customScheduleActionsTable.createdAt));
+    const latestActionBySchedule = new Map<number, string>();
+    for (const action of actions) {
+      if (!latestActionBySchedule.has(action.scheduleId)) {
+        latestActionBySchedule.set(action.scheduleId, action.status === "pending" && action.usedAt ? "done" : action.status);
+      }
+    }
+
+    return ApiResponse.success(schedules.map((schedule) => ({ ...schedule, actionStatus: latestActionBySchedule.get(schedule.id) ?? "pending" })), "Custom schedules retrieved");
   } catch (error) {
     console.error("Unable to load custom schedules", error);
     return ApiResponse.failed("Unable to load custom schedules", "DB_ERROR", 500);

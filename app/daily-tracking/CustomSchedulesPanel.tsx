@@ -1,8 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Alert, App, Button, Card, Checkbox, Col, DatePicker, Divider, Empty, Flex, Form, Grid, Input, Modal, Popconfirm, Radio, Row, Select, Skeleton, Space, Switch, Tag, TimePicker, Typography } from "antd";
-import { Bell, Clock3, Pencil, Plus, Trash2 } from "lucide-react";
+import { Alert, App, Button, Card, Checkbox, Col, DatePicker, Divider, Empty, Flex, Form, Grid, Input, Modal, Popconfirm, Radio, Row, Select, Skeleton, Space, Switch, Table, Tag, TimePicker, Typography } from "antd";
+import { Bell, Clock3, Eye, Pencil, Plus, Trash2 } from "lucide-react";
 import dayjs from "dayjs";
 import { APP_TZ } from "@/utils/datetime";
 import { CUSTOM_SCHEDULE_ICONS, DEFAULT_CUSTOM_SCHEDULE_ICON, type CustomScheduleIcon } from "@/utils/custom-schedule-icons";
@@ -26,6 +26,7 @@ type CustomSchedule = {
   enabled: boolean;
   lastTriggeredOn: string | null;
   completedOn: string | null;
+  actionStatus?: "pending" | "done" | "rejected" | string;
 };
 
 type ScheduleDraft = Omit<CustomSchedule, "id" | "lastTriggeredOn" | "completedOn">;
@@ -127,6 +128,7 @@ export default function CustomSchedulesPanel() {
   const [formError, setFormError] = useState("");
   const [saving, setSaving] = useState(false);
   const [busyScheduleId, setBusyScheduleId] = useState<number | null>(null);
+  const [viewingSchedule, setViewingSchedule] = useState<CustomSchedule | null>(null);
 
   const loadSchedules = useCallback(async () => {
     setLoading(true);
@@ -154,6 +156,25 @@ export default function CustomSchedulesPanel() {
         if (active) setLoading(false);
       });
     return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    const refreshStatuses = () => {
+      if (document.visibilityState !== "visible") return;
+      void fetchSchedules().then((data) => {
+        if (active) setSchedules(data);
+      }).catch(() => undefined);
+    };
+    const interval = window.setInterval(refreshStatuses, 30_000);
+    window.addEventListener("focus", refreshStatuses);
+    document.addEventListener("visibilitychange", refreshStatuses);
+    return () => {
+      active = false;
+      window.clearInterval(interval);
+      window.removeEventListener("focus", refreshStatuses);
+      document.removeEventListener("visibilitychange", refreshStatuses);
+    };
   }, []);
 
   const sortedSchedules = useMemo(() => [...schedules].sort((a, b) =>
@@ -218,7 +239,7 @@ export default function CustomSchedulesPanel() {
       const saved = await readResponse(response) as CustomSchedule;
       setSchedules((current) => editingId === null
         ? [...current, saved]
-        : current.map((schedule) => schedule.id === saved.id ? saved : schedule));
+        : current.map((schedule) => schedule.id === saved.id ? { ...schedule, ...saved } : schedule));
       setModalOpen(false);
       notification.success({
         title: editingId === null ? "Schedule created" : "Schedule updated",
@@ -340,60 +361,30 @@ export default function CustomSchedulesPanel() {
           </Empty>
         </Card>
       ) : (
-        <Row gutter={[16, 16]}>
-          {sortedSchedules.map((schedule) => (
-            <Col key={schedule.id} xs={24} lg={12}>
-              <Card variant="borderless" styles={{ body: { padding: 20 } }} style={{ borderRadius: 20, height: "100%", opacity: schedule.enabled ? 1 : 0.72 }}>
-                <Flex align="flex-start" justify="space-between" gap={12}>
-                  <Flex align="flex-start" gap={12} style={{ minWidth: 0 }}>
-                    <span style={{ display: "inline-flex", flexShrink: 0, alignItems: "center", justifyContent: "center", width: 42, height: 42, borderRadius: 14, background: "#f1f5f9", color: "#475569" }}>
-                      <span aria-hidden="true" style={{ fontSize: 22, lineHeight: 1 }}>{schedule.icon || DEFAULT_CUSTOM_SCHEDULE_ICON}</span>
-                    </span>
-                    <Flex vertical gap={4} style={{ minWidth: 0 }}>
-                      <Text strong style={{ fontSize: 16, overflowWrap: "anywhere" }}>{schedule.title}</Text>
-                      {schedule.description && <Text type="secondary" style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere", lineHeight: 1.55 }}>{schedule.description}</Text>}
-                    </Flex>
-                  </Flex>
-                  <Space size={4} style={{ flexShrink: 0 }}>
-                    <Button type="text" size="middle" icon={<Pencil size={16} />} aria-label={`Edit ${schedule.title}`} title={`Edit ${schedule.title}`} onClick={() => openEdit(schedule)} />
-                    <Popconfirm
-                      title="Delete this schedule?"
-                      description="This action cannot be undone."
-                      okText="Delete"
-                      okButtonProps={{ danger: true, size: "middle" }}
-                      cancelButtonProps={{ size: "middle" }}
-                      onConfirm={() => deleteSchedule(schedule)}
-                    >
-                      <Button type="text" size="middle" className="text-slate-500 hover:text-slate-900" icon={<Trash2 size={16} />} aria-label={`Delete ${schedule.title}`} title={`Delete ${schedule.title}`} loading={busyScheduleId === schedule.id} />
-                    </Popconfirm>
-                  </Space>
-                </Flex>
-                <Flex wrap="wrap" gap={8} style={{ marginTop: 18 }}>
-                  <Tag variant="filled" icon={<Clock3 size={13} />} style={neutralTagStyle}>{schedule.scheduledTime}</Tag>
-                  <Tag variant="filled" style={neutralTagStyle}>{schedule.scheduleDate ? `${t("Once")} · ${dayjs(schedule.scheduleDate).format("D MMM YYYY")}` : schedule.repeatIntervalMinutes && schedule.repeatUntilTime ? `${schedule.scheduledTime}–${schedule.repeatUntilTime} · ${t("every")} ${schedule.repeatIntervalMinutes >= 60 && schedule.repeatIntervalMinutes % 60 === 0 ? `${schedule.repeatIntervalMinutes / 60}h` : `${schedule.repeatIntervalMinutes}m`} · ${formatDays(schedule.daysOfWeek, t)}` : formatDays(schedule.daysOfWeek, t)}</Tag>
-                  <Tag variant="filled" icon={<Bell size={13} />} style={neutralTagStyle}>
-                    {t(schedule.notificationEnabled ? "Telegram on" : "No notification")}
-                  </Tag>
-                  <Tag variant="filled" style={neutralTagStyle}>
-                    {t(schedule.enabled ? "Active" : "Inactive")}
-                  </Tag>
-                  {schedule.completedOn && <Tag variant="filled" color="success">{t("Done")} · {dayjs(schedule.completedOn).format("D MMM")}</Tag>}
-                </Flex>
-                <Divider style={{ margin: "16px 0 12px" }} />
-                <Flex align="center" justify="space-between" gap={12}>
-                  <Text type="secondary">{t(schedule.enabled ? "Schedule is active" : "Schedule is paused")}</Text>
-                  <Switch
-                    checked={schedule.enabled}
-                    loading={busyScheduleId === schedule.id}
-                    aria-label={`${schedule.enabled ? "Disable" : "Enable"} ${schedule.title}`}
-                    onChange={(enabled) => void toggleSchedule(schedule, enabled)}
-                  />
-                </Flex>
-              </Card>
-            </Col>
-          ))}
-        </Row>
+        <Card variant="borderless" styles={{ body: { padding: 0 } }} style={{ borderRadius: 20, overflow: "hidden" }}>
+          <Table<CustomSchedule> rowKey="id" dataSource={sortedSchedules} scroll={{ x: 920 }} pagination={{ pageSize: 10, showSizeChanger: false }}
+            columns={[
+              { title: t("Routine"), dataIndex: "title", key: "title", render: (_: unknown, schedule) => <Space><span style={{ fontSize: 22 }}>{schedule.icon || DEFAULT_CUSTOM_SCHEDULE_ICON}</span><span><Text strong>{schedule.title}</Text><br /><Text type="secondary">{schedule.description || t("No description")}</Text></span></Space> },
+              { title: t("Time"), dataIndex: "scheduledTime", key: "time", render: (_: unknown, schedule) => <Space direction="vertical" size={0}><Text>{schedule.scheduledTime}</Text><Text type="secondary">{schedule.scheduleDate ? `${t("Once")} · ${dayjs(schedule.scheduleDate).format("D MMM YYYY")}` : schedule.repeatIntervalMinutes && schedule.repeatUntilTime ? `${schedule.scheduledTime}–${schedule.repeatUntilTime} · ${formatDays(schedule.daysOfWeek, t)}` : formatDays(schedule.daysOfWeek, t)}</Text></Space> },
+              { title: t("Status"), key: "status", render: (_: unknown, schedule) => <Space wrap><Switch size="small" checked={schedule.enabled} loading={busyScheduleId === schedule.id} aria-label={`${schedule.enabled ? "Disable" : "Enable"} ${schedule.title}`} onChange={(enabled) => void toggleSchedule(schedule, enabled)} /><Tag color={schedule.actionStatus === "done" ? "success" : schedule.actionStatus === "rejected" ? "error" : "default"}>{schedule.actionStatus === "done" ? t("Done") : schedule.actionStatus === "rejected" ? t("Rejected") : t("No response")}</Tag></Space> },
+              { title: t("Telegram"), key: "telegram", render: (_: unknown, schedule) => <Space><Tag icon={<Bell size={13} />}>{t(schedule.notificationEnabled ? "On" : "Off")}</Tag>{schedule.doneButtonEnabled && <Tag>{t("Done / Reject")}</Tag>}</Space> },
+              { title: t("Actions"), key: "actions", fixed: "right", render: (_: unknown, schedule) => <Space size={0}><Button type="text" icon={<Eye size={16} />} aria-label={`View ${schedule.title}`} title={t("View details")} onClick={() => setViewingSchedule(schedule)} /><Button type="text" icon={<Pencil size={16} />} aria-label={`Edit ${schedule.title}`} title={t("Edit")} onClick={() => openEdit(schedule)} /><Popconfirm title={t("Delete this schedule?")} description={t("This action cannot be undone.")} okText={t("Delete")} okButtonProps={{ danger: true }} onConfirm={() => deleteSchedule(schedule)}><Button type="text" danger icon={<Trash2 size={16} />} aria-label={`Delete ${schedule.title}`} title={t("Delete")} loading={busyScheduleId === schedule.id} /></Popconfirm></Space> },
+            ]}
+          />
+        </Card>
       )}
+
+      <Modal title={viewingSchedule?.title ?? t("Schedule details")} open={Boolean(viewingSchedule)} onCancel={() => setViewingSchedule(null)} footer={<Button onClick={() => setViewingSchedule(null)}>{t("Close")}</Button>}>
+        {viewingSchedule && <Space orientation="vertical" size={10} style={{ display: "flex" }}>
+          <Text>{viewingSchedule.icon} {viewingSchedule.title}</Text>
+          <Text type="secondary">{viewingSchedule.description || t("No description")}</Text>
+          <Text>{t("Time")}: {viewingSchedule.scheduledTime}</Text>
+          <Text>{t("Repeat")}: {viewingSchedule.scheduleDate ? `${t("Once")} · ${dayjs(viewingSchedule.scheduleDate).format("D MMM YYYY")}` : formatDays(viewingSchedule.daysOfWeek, t)}</Text>
+          <Text>{t("Telegram")}: {t(viewingSchedule.notificationEnabled ? "On" : "Off")}</Text>
+          <Text>{t("Status")}: {t(viewingSchedule.actionStatus === "done" ? "Done" : viewingSchedule.actionStatus === "rejected" ? "Rejected" : "No response")}</Text>
+          {viewingSchedule.completedOn && <Text type="secondary">{t("Last completed")}: {dayjs(viewingSchedule.completedOn).format("D MMM YYYY")}</Text>}
+        </Space>}
+      </Modal>
 
       <Modal
         title={t(editingId === null ? "Add schedule" : "Edit schedule")}
@@ -584,8 +575,8 @@ export default function CustomSchedulesPanel() {
               <Divider style={{ margin: 0 }} />
               <Flex align="center" justify="space-between" gap={16}>
                 <Flex vertical>
-                  <Text strong>{t("Add a Done button")}</Text>
-                  <Text type="secondary">{t("Let me mark this reminder done from Telegram.")}</Text>
+                  <Text strong>{t("Add Done and Reject buttons")}</Text>
+                  <Text type="secondary">{t("Choose Done or Reject directly from the Telegram reminder.")}</Text>
                 </Flex>
                 <Switch checked={draft.doneButtonEnabled} disabled={!draft.notificationEnabled} onChange={(doneButtonEnabled) => setDraft((current) => ({ ...current, doneButtonEnabled }))} />
               </Flex>

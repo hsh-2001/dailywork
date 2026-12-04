@@ -704,10 +704,10 @@ export async function runDueWaterReminders(now = new Date()) {
       .returning({ id: customSchedulesTable.id });
     if (!claimed) continue;
 
-    const doneActionId = schedule.doneButtonEnabled ? crypto.randomUUID() : null;
-    if (doneActionId) {
+    const actionId = schedule.doneButtonEnabled ? crypto.randomUUID() : null;
+    if (actionId) {
       await db.insert(customScheduleActionsTable).values({
-        id: doneActionId,
+        id: actionId,
         customScheduleId: schedule.id,
         userId: schedule.userId,
         scheduledOn: localDate,
@@ -727,12 +727,12 @@ export async function runDueWaterReminders(now = new Date()) {
       schedule.telegramChatId,
       message,
       "Custom schedule reminder",
-      doneActionId
+      actionId
         ? {
-            inline_keyboard: [[{
-              text: "✅ Done",
-              callback_data: `schedule:done:${doneActionId}`,
-            }]],
+            inline_keyboard: [[
+              { text: "✅ Done", callback_data: `schedule:done:${actionId}` },
+              { text: "✖ Reject", callback_data: `schedule:reject:${actionId}` },
+            ]],
           }
         : undefined,
     );
@@ -748,10 +748,10 @@ export async function runDueWaterReminders(now = new Date()) {
           ),
         );
     } else if (!sent) {
-      if (doneActionId) {
+      if (actionId) {
         await db
           .delete(customScheduleActionsTable)
-          .where(eq(customScheduleActionsTable.id, doneActionId));
+          .where(eq(customScheduleActionsTable.id, actionId));
       }
       await db
         .update(customSchedulesTable)

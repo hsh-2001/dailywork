@@ -112,15 +112,17 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    const doneMatch = /^schedule:done:([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i.exec(callbackQuery.data);
-    if (doneMatch) {
-      const actionId = doneMatch[1];
+    const scheduleActionMatch = /^schedule:(done|reject):([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i.exec(callbackQuery.data);
+    if (scheduleActionMatch) {
+      const status = scheduleActionMatch[1].toLowerCase() as "done" | "rejected";
+      const actionId = scheduleActionMatch[2];
       const now = new Date();
       const [action] = await db
         .select({
           scheduledOn: customScheduleActionsTable.scheduledOn,
           expiresAt: customScheduleActionsTable.expiresAt,
           usedAt: customScheduleActionsTable.usedAt,
+          status: customScheduleActionsTable.status,
           scheduleId: customScheduleActionsTable.customScheduleId,
         })
         .from(customScheduleActionsTable)
@@ -130,12 +132,12 @@ export async function POST(request: NextRequest) {
         return answerCallbackQuery(callbackQuery.id, "This reminder button has expired.", callbackQuery.forwarded);
       }
       if (action.usedAt) {
-        return answerCallbackQuery(callbackQuery.id, "This reminder is already marked done.", callbackQuery.forwarded);
+        return answerCallbackQuery(callbackQuery.id, `This reminder is already ${action.status === "rejected" ? "rejected" : "marked done"}.`, callbackQuery.forwarded);
       }
 
       const [usedAction] = await db
         .update(customScheduleActionsTable)
-        .set({ usedAt: now })
+        .set({ usedAt: now, status })
         .where(and(
           eq(customScheduleActionsTable.id, actionId),
           isNull(customScheduleActionsTable.usedAt),
@@ -143,14 +145,16 @@ export async function POST(request: NextRequest) {
         ))
         .returning({ id: customScheduleActionsTable.id });
       if (!usedAction) {
-        return answerCallbackQuery(callbackQuery.id, "This reminder is already marked done.", callbackQuery.forwarded);
+        return answerCallbackQuery(callbackQuery.id, "This reminder already has a response.", callbackQuery.forwarded);
       }
 
-      await db
-        .update(customSchedulesTable)
-        .set({ completedOn: action.scheduledOn, updatedAt: now })
-        .where(eq(customSchedulesTable.id, action.scheduleId));
-      return answerCallbackQuery(callbackQuery.id, "Marked done ✅", callbackQuery.forwarded);
+      if (status === "done") {
+        await db
+          .update(customSchedulesTable)
+          .set({ completedOn: action.scheduledOn, updatedAt: now })
+          .where(eq(customSchedulesTable.id, action.scheduleId));
+      }
+      return answerCallbackQuery(callbackQuery.id, status === "done" ? "Marked done ✅" : "Reminder rejected.", callbackQuery.forwarded);
     }
 
     // Accept the original callback format used by commit 5f15e3d as well as
