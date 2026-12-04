@@ -2,8 +2,11 @@ import { recordWaterReminderAction } from "@/services/water-reminder-action";
 import db from "@/db/db";
 import { customScheduleActionsTable } from "@/db/tables/custom_schedule_actions";
 import { customSchedulesTable } from "@/db/tables/custom_schedules";
+import { wellnessTrackingActionsTable, wellnessTrackingLogsTable } from "@/db/tables/wellness_tracking";
+import { healthReminderSettingsTable } from "@/db/tables/health_reminder_settings";
 import { and, eq, gt, isNull } from "drizzle-orm";
 import type { NextRequest } from "next/server";
+import { trackingDayKey } from "@/utils/tracking-day";
 
 type TelegramCallbackQuery = {
   id: string;
@@ -155,6 +158,42 @@ export async function POST(request: NextRequest) {
           .where(eq(customSchedulesTable.id, action.scheduleId));
       }
       return answerCallbackQuery(callbackQuery.id, status === "done" ? "Marked done ✅" : "Reminder rejected.", callbackQuery.forwarded);
+    }
+
+    const trackingActionMatch = /^track:(done|reject):([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i.exec(callbackQuery.data);
+    if (trackingActionMatch) {
+      const status = trackingActionMatch[1].toLowerCase() === "done" ? "done" : "rejected";
+      const actionId = trackingActionMatch[2];
+      const now = new Date();
+      const [action] = await db.select().from(wellnessTrackingActionsTable)
+        .where(eq(wellnessTrackingActionsTable.id, actionId)).limit(1);
+      if (!action || action.expiresAt <= now) {
+        return answerCallbackQuery(callbackQuery.id, "This tracking button has expired.", callbackQuery.forwarded);
+      }
+      if (action.usedAt) {
+        return answerCallbackQuery(callbackQuery.id, action.status === "done" ? "Already completed ✅" : "Already rejected.", callbackQuery.forwarded);
+      }
+      const [claimed] = await db.update(wellnessTrackingActionsTable)
+        .set({ usedAt: now, status })
+        .where(and(eq(wellnessTrackingActionsTable.id, actionId), isNull(wellnessTrackingActionsTable.usedAt), gt(wellnessTrackingActionsTable.expiresAt, now)))
+        .returning({ id: wellnessTrackingActionsTable.id });
+      if (!claimed) return answerCallbackQuery(callbackQuery.id, "This tracking reminder already has a response.", callbackQuery.forwarded);
+      if (status === "done") {
+        const [settings] = await db.select({
+          eyeReset: healthReminderSettingsTable.eyeDailyResetAt,
+          movementReset: healthReminderSettingsTable.movementDailyResetAt,
+        }).from(healthReminderSettingsTable).where(eq(healthReminderSettingsTable.userId, action.userId)).limit(1);
+        const resetAt = action.activity === "eye" ? settings?.eyeReset : settings?.movementReset;
+        await db.insert(wellnessTrackingLogsTable).values({
+          userId: action.userId,
+          activity: action.activity,
+          amount: action.amount,
+          loggedOn: trackingDayKey(resetAt ?? "00:00", now),
+          source: "telegram",
+        });
+      }
+      const activityLabel = action.activity === "eye" ? "Eye break" : "Movement break";
+      return answerCallbackQuery(callbackQuery.id, status === "done" ? `${activityLabel} completed ✅` : `${activityLabel} rejected.`, callbackQuery.forwarded);
     }
 
     // Accept the original callback format used by commit 5f15e3d as well as

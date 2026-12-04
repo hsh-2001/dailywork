@@ -269,7 +269,57 @@ export default function DailyTrackingClient() {
     }
     setWellnessProgress(next);
     localStorage.setItem(WELLNESS_PROGRESS_KEY, JSON.stringify(next));
+    for (const [activity, value, previous] of [
+      ["eye", updates.eyeBreaks, wellnessProgress.eyeDate === next.eyeDate ? wellnessProgress.eyeBreaks : 0],
+      ["movement", updates.movementMinutes, wellnessProgress.movementDate === next.movementDate ? wellnessProgress.movementMinutes : 0],
+    ] as const) {
+      if (value === undefined || value === previous) continue;
+      void fetch("/api/v1/wellness-progress", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ activity, amount: value - previous }),
+      }).catch((error: unknown) => console.error("Unable to save wellness progress", error));
+    }
   };
+
+  useEffect(() => {
+    let cancelled = false;
+    let syncing = false;
+    const syncWellnessProgress = async () => {
+      if (cancelled || syncing || document.visibilityState !== "visible") return;
+      syncing = true;
+      try {
+        const response = await fetch("/api/v1/wellness-progress");
+        if (!response.ok) return;
+        const result = await response.json();
+        const progress = result.data;
+        if (cancelled || !progress) return;
+        const next = {
+          eyeDate: String(progress.eyeDate ?? ""),
+          eyeBreaks: Math.max(0, Number(progress.eyeBreaks ?? 0)),
+          movementDate: String(progress.movementDate ?? ""),
+          movementMinutes: Math.max(0, Number(progress.movementMinutes ?? 0)),
+        };
+        setWellnessProgress(next);
+        localStorage.setItem(WELLNESS_PROGRESS_KEY, JSON.stringify(next));
+      } catch (error) {
+        console.error("Unable to sync wellness progress", error);
+      } finally {
+        syncing = false;
+      }
+    };
+    const refreshWhenVisible = () => { if (document.visibilityState === "visible") void syncWellnessProgress(); };
+    const interval = window.setInterval(refreshWhenVisible, 15_000);
+    document.addEventListener("visibilitychange", refreshWhenVisible);
+    window.addEventListener("focus", refreshWhenVisible);
+    void syncWellnessProgress();
+    return () => {
+      cancelled = true;
+      window.clearInterval(interval);
+      document.removeEventListener("visibilitychange", refreshWhenVisible);
+      window.removeEventListener("focus", refreshWhenVisible);
+    };
+  }, []);
 
   useEffect(() => {
     const refreshDailyProgress = () => {

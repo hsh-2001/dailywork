@@ -3,6 +3,7 @@ import { waterReminderSettingsTable } from "../db/tables/water_reminder_settings
 import { healthReminderSettingsTable } from "../db/tables/health_reminder_settings";
 import { customSchedulesTable } from "../db/tables/custom_schedules";
 import { customScheduleActionsTable } from "../db/tables/custom_schedule_actions";
+import { wellnessTrackingActionsTable } from "../db/tables/wellness_tracking";
 import { waterReminderActionsTable } from "../db/tables/water_intake";
 import { and, eq, isNull, lt, lte, or } from "drizzle-orm";
 import { APP_TZ } from "@/utils/datetime";
@@ -478,10 +479,19 @@ export async function runDueWaterReminders(now = new Date()) {
       settings.reminderMessage ||
         DEFAULT_EYE_REMINDER_MESSAGE,
     );
+    const actionId = crypto.randomUUID();
+    await db.insert(wellnessTrackingActionsTable).values({
+      id: actionId, userId: settings.userId, activity: "eye", amount: 1,
+      expiresAt: new Date(now.getTime() + 24 * 60 * 60_000),
+    });
     const sent = await sendTelegramMessage(
       settings.telegramChatId,
       text,
       "Eye break reminder",
+      { inline_keyboard: [[
+        { text: "✅ Done", callback_data: `track:done:${actionId}` },
+        { text: "✖ Reject", callback_data: `track:reject:${actionId}` },
+      ]] },
     );
     if (!sent) {
       await db
@@ -560,10 +570,19 @@ export async function runDueWaterReminders(now = new Date()) {
       settings.actionMessages,
     );
     const text = formatTelegramMessage(movementMessage);
+    const actionId = crypto.randomUUID();
+    await db.insert(wellnessTrackingActionsTable).values({
+      id: actionId, userId: settings.userId, activity: "movement", amount: 5,
+      expiresAt: new Date(now.getTime() + 24 * 60 * 60_000),
+    });
     const sent = await sendTelegramMessage(
       settings.telegramChatId,
       text,
       "Movement reminder",
+      { inline_keyboard: [[
+        { text: "✅ Done · 5 min", callback_data: `track:done:${actionId}` },
+        { text: "✖ Reject", callback_data: `track:reject:${actionId}` },
+      ]] },
     );
     if (!sent) {
       await db
