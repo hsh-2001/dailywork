@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { App, Button, Input, Switch, TimePicker } from "antd";
 import { APP_TZ } from "@/utils/datetime";
 import dayjs from "dayjs";
-import { useLanguage } from "@/i18n/LanguageProvider";
+import { translateNotificationMessage, useLanguage } from "@/i18n/LanguageProvider";
 
 type WaterSettings = {
   enabled: boolean;
@@ -57,20 +57,20 @@ export default function TelegramSettingsClient() {
       .catch((cause: unknown) => {
         const errorText = cause instanceof Error ? cause.message : "Unable to load Telegram settings.";
         const hint = errorText === "Unable to load water reminder settings"
-          ? " Apply the Telegram destination database migration and reload."
+          ? "Apply the Telegram destination database migration and reload."
           : "";
         notification.error({
-          title: errorText,
-          description: hint || undefined,
+          title: translateNotificationMessage(errorText, t),
+          description: hint ? t(hint) : undefined,
           placement: "topRight",
         });
       })
       .finally(() => setLoading(false));
-  }, [notification]);
+  }, [notification, t]);
 
   const save = async () => {
     if (settings.quietHoursEnabled && settings.quietHoursStart === settings.quietHoursEnd) {
-      notification.error({ title: "Choose different start and end times for quiet hours.", placement: "topRight" });
+      notification.error({ title: t("Choose different start and end times for quiet hours."), placement: "topRight" });
       return;
     }
     setSaving(true);
@@ -86,15 +86,15 @@ export default function TelegramSettingsClient() {
         throw new Error(result?.message ?? "Unable to save Telegram settings.");
       }
       setSaved(true);
-      notification.success({ title: "Telegram settings saved.", placement: "topRight" });
+      notification.success({ title: t("Telegram settings saved."), placement: "topRight" });
     } catch (cause) {
       const errorText = cause instanceof Error ? cause.message : "Unable to save Telegram settings.";
       const hint = errorText === "Unable to save water reminder settings"
-        ? " Apply the Telegram destination database migration and try again."
+        ? "Apply the Telegram destination database migration and try again."
         : "";
       notification.error({
-        title: errorText,
-        description: hint || undefined,
+        title: translateNotificationMessage(errorText, t),
+        description: hint ? t(hint) : undefined,
         placement: "topRight",
       });
     } finally {
@@ -109,12 +109,12 @@ export default function TelegramSettingsClient() {
       const result = await response.json().catch(() => null);
       if (!response.ok) throw new Error(result?.message ?? "Unable to send the Telegram test message.");
       notification.success({
-        title: "Test message delivered to your Telegram group.",
+        title: t("Test message delivered to your Telegram group."),
         placement: "topRight",
       });
     } catch (cause) {
       notification.error({
-        title: cause instanceof Error ? cause.message : "Unable to send the Telegram test message.",
+        title: translateNotificationMessage(cause instanceof Error ? cause.message : "Unable to send the Telegram test message.", t),
         placement: "topRight",
       });
     } finally {

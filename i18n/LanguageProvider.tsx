@@ -18,6 +18,8 @@ const translations: Record<Language, Dictionary> = {
     Profile: "ប្រវត្តិរូប",
     "Update your name and account details.": "ធ្វើបច្ចុប្បន្នភាពឈ្មោះ និងព័ត៌មានគណនីរបស់អ្នក។",
     "Manage your Daily Work preferences and account options.": "គ្រប់គ្រងចំណូលចិត្ត Daily Work និងជម្រើសគណនីរបស់អ្នក។",
+    "Font family": "ពុម្ពអក្សរ",
+    "Choose a font for the app.": "ជ្រើសរើសពុម្ពអក្សរសម្រាប់កម្មវិធី។",
     Language: "ភាសា",
     English: "អង់គ្លេស",
     Khmer: "ខ្មែរ",
@@ -34,6 +36,28 @@ const translations: Record<Language, Dictionary> = {
     active: "សកម្ម",
     "Schedule is active": "កាលវិភាគកំពុងដំណើរការ",
     "Schedule is paused": "កាលវិភាគត្រូវបានផ្អាក",
+    "Schedule created": "បានបង្កើតកាលវិភាគ",
+    "Schedule updated": "បានធ្វើបច្ចុប្បន្នភាពកាលវិភាគ",
+    "Schedule enabled": "បានបើកកាលវិភាគ",
+    "Schedule disabled": "បានបិទកាលវិភាគ",
+    "Schedule deleted": "បានលុបកាលវិភាគ",
+    "Enter a schedule name.": "បញ្ចូលឈ្មោះកាលវិភាគ។",
+    "Choose a valid schedule time.": "ជ្រើសរើសម៉ោងកាលវិភាគដែលត្រឹមត្រូវ។",
+    "Choose a schedule date.": "ជ្រើសរើសកាលបរិច្ឆេទកាលវិភាគ។",
+    "Choose an interval and end time.": "ជ្រើសរើសចន្លោះពេល និងម៉ោងបញ្ចប់។",
+    "The end time must be later than the start time.": "ម៉ោងបញ្ចប់ត្រូវនៅក្រោយម៉ោងចាប់ផ្តើម។",
+    "Choose today or a future date.": "ជ្រើសរើសថ្ងៃនេះ ឬកាលបរិច្ឆេទនៅថ្ងៃក្រោយ។",
+    "A schedule with this name, time, and date or repeat days already exists.": "មានកាលវិភាគដែលមានឈ្មោះ ម៉ោង និងកាលបរិច្ឆេទ ឬថ្ងៃធ្វើដដែលនេះរួចហើយ។",
+    "A schedule with this name, time, and repeat days already exists": "មានកាលវិភាគដែលមានឈ្មោះ ម៉ោង និងថ្ងៃធ្វើដដែលនេះរួចហើយ។",
+    "Check the schedule name, time, date, and repeat days": "ពិនិត្យឈ្មោះកាលវិភាគ ម៉ោង កាលបរិច្ឆេទ និងថ្ងៃធ្វើឡើងវិញ។",
+    "Schedule not found": "រកមិនឃើញកាលវិភាគទេ។",
+    "You can create up to 100 schedules": "អ្នកអាចបង្កើតកាលវិភាគបានរហូតដល់ 100។",
+    "Unable to save this schedule.": "មិនអាចរក្សាទុកកាលវិភាគនេះបានទេ។",
+    "Unable to update this schedule.": "មិនអាចធ្វើបច្ចុប្បន្នភាពកាលវិភាគនេះបានទេ។",
+    "Unable to delete this schedule.": "មិនអាចលុបកាលវិភាគនេះបានទេ។",
+    "Unable to create custom schedule": "មិនអាចបង្កើតកាលវិភាគផ្ទាល់ខ្លួនបានទេ។",
+    "Unable to update custom schedule": "មិនអាចធ្វើបច្ចុប្បន្នភាពកាលវិភាគផ្ទាល់ខ្លួនបានទេ។",
+    "Unable to delete custom schedule": "មិនអាចលុបកាលវិភាគផ្ទាល់ខ្លួនបានទេ។",
     "Every day": "រាល់ថ្ងៃ",
     Weekdays: "ថ្ងៃធ្វើការ",
     Weekends: "ចុងសប្តាហ៍",
@@ -252,6 +276,20 @@ const translations: Record<Language, Dictionary> = {
     "Unable to save Telegram settings.": "មិនអាចរក្សាទុកការកំណត់ Telegram បានទេ។",
     "Unable to send the Telegram test message.": "មិនអាចផ្ញើសារសាកល្បង Telegram បានទេ។",
     "Test message delivered to your Telegram group.": "បានផ្ញើសារសាកល្បងទៅក្រុម Telegram របស់អ្នក។",
+    "Save your public group username or chat ID before sending a test.": "រក្សាទុកឈ្មោះក្រុមសាធារណៈ ឬលេខសម្គាល់ជជែក មុនពេលផ្ញើសារសាកល្បង។",
+    "Telegram sending is not configured on the server.": "មិនទាន់បានកំណត់ការផ្ញើ Telegram នៅលើម៉ាស៊ីនមេទេ។",
+    "The server Telegram endpoint is invalid.": "ទីតាំង Telegram របស់ម៉ាស៊ីនមេមិនត្រឹមត្រូវទេ។",
+    "Telegram sender returned HTTP {status}.": "សេវាផ្ញើ Telegram បានត្រឡប់កំហុស HTTP {status}។",
+    "API_CENTER returned HTTP 502. Its Telegram sending service could not complete the request; check the API_CENTER service logs and bot credentials.": "API_CENTER បានត្រឡប់កំហុស HTTP 502។ សេវាផ្ញើ Telegram មិនអាចបញ្ចប់សំណើបានទេ។ សូមពិនិត្យកំណត់ហេតុសេវា API_CENTER និងព័ត៌មាន bot។",
+    "Apply the Telegram destination database migration and reload.": "អនុវត្តការផ្លាស់ប្តូរមូលដ្ឋានទិន្នន័យសម្រាប់ទីតាំង Telegram រួចផ្ទុកទំព័រឡើងវិញ។",
+    "Apply the Telegram destination database migration and try again.": "អនុវត្តការផ្លាស់ប្តូរមូលដ្ឋានទិន្នន័យសម្រាប់ទីតាំង Telegram រួចព្យាយាមម្ដងទៀត។",
+    "Test message sent to your Telegram group.": "បានផ្ញើសារសាកល្បងទៅក្រុម Telegram របស់អ្នក។",
+    "Water log sent to Telegram.": "បានផ្ញើកំណត់ត្រាផឹកទឹកទៅ Telegram។",
+    "Unable to send the water log to Telegram.": "មិនអាចផ្ញើកំណត់ត្រាផឹកទឹកទៅ Telegram បានទេ។",
+    "Unable to send water log to Telegram.": "មិនអាចផ្ញើកំណត់ត្រាផឹកទឹកទៅ Telegram បានទេ។",
+    "Telegram sending is not configured for this user.": "មិនទាន់បានកំណត់ការផ្ញើ Telegram សម្រាប់អ្នកប្រើនេះទេ។",
+    "Unable to load water reminder settings": "មិនអាចផ្ទុកការកំណត់ការរំលឹកផឹកទឹកបានទេ។",
+    "Unable to save water reminder settings": "មិនអាចរក្សាទុកការកំណត់ការរំលឹកផឹកទឹកបានទេ។",
     "Loading salary settings…": "កំពុងផ្ទុកការកំណត់ប្រាក់ខែ…",
     "Unable to load salary settings.": "មិនអាចផ្ទុកការកំណត់ប្រាក់ខែបានទេ។",
     "Salary settings were not returned.": "មិនទទួលបានការកំណត់ប្រាក់ខែទេ។",
@@ -631,6 +669,13 @@ type LanguageContextValue = { language: Language; setLanguage: (language: Langua
 const LanguageContext = createContext<LanguageContextValue | null>(null);
 const STORAGE_KEY = "daily-work-language";
 const LANGUAGE_CHANGE_EVENT = "daily-work-language-change";
+
+export function translateNotificationMessage(message: string, t: (text: string) => string) {
+  const telegramStatus = message.match(/^Telegram sender returned HTTP (\d+)\.$/);
+  return telegramStatus
+    ? t("Telegram sender returned HTTP {status}.").replace("{status}", telegramStatus[1])
+    : t(message);
+}
 
 function subscribeToLanguage(onChange: () => void) {
   window.addEventListener(LANGUAGE_CHANGE_EVENT, onChange);

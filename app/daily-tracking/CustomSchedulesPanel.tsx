@@ -244,13 +244,13 @@ export default function CustomSchedulesPanel() {
         : current.map((schedule) => schedule.id === saved.id ? { ...schedule, ...saved } : schedule));
       setModalOpen(false);
       notification.success({
-        title: editingId === null ? "Schedule created" : "Schedule updated",
+        title: t(editingId === null ? "Schedule created" : "Schedule updated"),
         placement: "topRight",
       });
     } catch (error) {
       const message = error instanceof Error ? error.message : "Unable to save this schedule.";
       setFormError(message);
-      notification.error({ title: message, placement: "topRight" });
+      notification.error({ title: t(message), placement: "topRight" });
     } finally {
       setSaving(false);
     }
@@ -267,12 +267,12 @@ export default function CustomSchedulesPanel() {
       const saved = await readResponse(response) as CustomSchedule;
       setSchedules((current) => current.map((item) => item.id === saved.id ? saved : item));
       notification.success({
-        title: enabled ? "Schedule enabled" : "Schedule disabled",
+        title: t(enabled ? "Schedule enabled" : "Schedule disabled"),
         placement: "topRight",
       });
     } catch (error) {
       notification.error({
-        title: error instanceof Error ? error.message : "Unable to update this schedule.",
+        title: t(error instanceof Error ? error.message : "Unable to update this schedule."),
         placement: "topRight",
       });
     } finally {
@@ -285,10 +285,10 @@ export default function CustomSchedulesPanel() {
     try {
       await readResponse(await fetch(`/api/v1/custom-schedules/${schedule.id}`, { method: "DELETE" }));
       setSchedules((current) => current.filter((item) => item.id !== schedule.id));
-      notification.success({ title: "Schedule deleted", placement: "topRight" });
+      notification.success({ title: t("Schedule deleted"), placement: "topRight" });
     } catch (error) {
       notification.error({
-        title: error instanceof Error ? error.message : "Unable to delete this schedule.",
+        title: t(error instanceof Error ? error.message : "Unable to delete this schedule."),
         placement: "topRight",
       });
     } finally {
@@ -331,7 +331,7 @@ export default function CustomSchedulesPanel() {
 
   return (
     <Space orientation="vertical" size={16} style={{ display: "flex", width: "100%", minWidth: 0 }}>
-      <Card variant="borderless" style={{ borderRadius: 20 }}>
+      <Card variant="borderless" className="!shadow-none" style={{ borderRadius: 20 }}>
         <Flex wrap="wrap" justify="space-between" align="center" gap={16}>
           <Flex vertical gap={8}>
             <Title level={4} style={{ margin: 0 }}>{t("Your routines")}</Title>
@@ -352,9 +352,9 @@ export default function CustomSchedulesPanel() {
       {loadError && <Alert type="error" showIcon title={t("Schedules could not load")} description={loadError} action={<Button size="middle" onClick={() => void loadSchedules()}>{t("Retry")}</Button>} />}
 
       {loading ? (
-        <Card variant="borderless" style={{ borderRadius: 20 }}><Skeleton active paragraph={{ rows: 4 }} /></Card>
+        <Card variant="borderless" className="!shadow-none" style={{ borderRadius: 20 }}><Skeleton active paragraph={{ rows: 4 }} /></Card>
       ) : sortedSchedules.length === 0 ? (
-        <Card variant="borderless" style={{ borderRadius: 20 }}>
+        <Card variant="borderless" className="!shadow-none" style={{ borderRadius: 20 }}>
           <Empty
             image={Empty.PRESENTED_IMAGE_SIMPLE}
             description={t("No custom schedules yet. Add a routine to create your first reminder.")}
@@ -363,7 +363,7 @@ export default function CustomSchedulesPanel() {
           </Empty>
         </Card>
       ) : (
-        <Card variant="borderless" styles={{ body: { padding: 0 } }} style={{ borderRadius: 20, overflow: "hidden" }}>
+        <Card variant="borderless" className="!shadow-none" styles={{ body: { padding: 0 } }} style={{ borderRadius: 20, overflow: "hidden" }}>
           <Table<CustomSchedule> rowKey="id" dataSource={sortedSchedules} scroll={{ x: 920 }} pagination={{ pageSize: 10, showSizeChanger: false }}
             columns={[
               { title: t("Routine"), dataIndex: "title", key: "title", render: (_: unknown, schedule) => <Space><span style={{ fontSize: 22 }}>{schedule.icon || DEFAULT_CUSTOM_SCHEDULE_ICON}</span><span><Text strong>{schedule.title}</Text><br /><Text type="secondary">{schedule.description || t("No description")}</Text></span></Space> },
@@ -402,7 +402,7 @@ export default function CustomSchedulesPanel() {
         width={600}
       >
         <Form layout="vertical" style={{ marginTop: 16 }}>
-          {formError && <Alert type="error" showIcon title={formError} style={{ marginBottom: 16 }} />}
+          {formError && <Alert type="error" showIcon title={t(formError)} style={{ marginBottom: 16 }} />}
           <Form.Item label={t("Schedule name")} required style={{ marginBottom: 16 }}>
             <Flex gap={8}>
               <Select
@@ -567,7 +567,7 @@ export default function CustomSchedulesPanel() {
               {!draft.daysOfWeek.length && <Text type="danger">{t("Select at least one day.")}</Text>}
             </Form.Item>
           )}
-          <Card variant="outlined" styles={{ body: { padding: 16 } }}>
+          <Card variant="outlined" className="!shadow-none" styles={{ body: { padding: 16 } }}>
             <Space orientation="vertical" size={12} style={{ display: "flex" }}>
               <Flex align="center" justify="space-between" gap={16}>
                 <Flex vertical>

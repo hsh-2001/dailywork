@@ -1,5 +1,19 @@
 import type { Metadata, Viewport } from "next";
-import { Fredoka, Geist_Mono, Noto_Sans_Khmer, Nunito } from "next/font/google";
+import Script from "next/script";
+import {
+  Baloo_2,
+  Comic_Neue,
+  Fredoka,
+  Geist_Mono,
+  Lobster,
+  Montserrat,
+  Noto_Sans_Khmer,
+  Nunito,
+  Open_Sans,
+  Playfair_Display,
+  Poppins,
+  Roboto,
+} from "next/font/google";
 import "./globals.css";
 import QueryProvider from "@/providers/QueryProvider";
 import { AntdRegistry } from "@ant-design/nextjs-registry";
@@ -7,6 +21,7 @@ import { App as AntdApp, ConfigProvider } from "antd";
 import AppShell from "@/components/AppShell";
 import AuthProvider from "@/app/auth-provider";
 import { LanguageProvider } from "@/i18n/LanguageProvider";
+import { FontProvider } from "@/i18n/FontProvider";
 
 const nunito = Nunito({
   variable: "--font-nunito",
@@ -22,6 +37,15 @@ const notoSansKhmer = Noto_Sans_Khmer({
   variable: "--font-noto-sans-khmer",
   subsets: ["khmer"],
 });
+
+const comicNeue = Comic_Neue({ weight: "400", variable: "--font-comic-neue", subsets: ["latin"] });
+const baloo2 = Baloo_2({ weight: "400", variable: "--font-baloo-2", subsets: ["latin"] });
+const poppins = Poppins({ weight: "400", variable: "--font-poppins", subsets: ["latin"] });
+const montserrat = Montserrat({ weight: "400", variable: "--font-montserrat", subsets: ["latin"] });
+const roboto = Roboto({ weight: "400", variable: "--font-roboto", subsets: ["latin"] });
+const openSans = Open_Sans({ weight: "400", variable: "--font-open-sans", subsets: ["latin"] });
+const lobster = Lobster({ weight: "400", variable: "--font-lobster", subsets: ["latin"] });
+const playfairDisplay = Playfair_Display({ weight: "400", variable: "--font-playfair-display", subsets: ["latin"] });
 
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
@@ -71,20 +95,41 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${nunito.variable} ${fredoka.variable} ${notoSansKhmer.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${nunito.variable} ${fredoka.variable} ${notoSansKhmer.variable} ${geistMono.variable} ${comicNeue.variable} ${baloo2.variable} ${poppins.variable} ${montserrat.variable} ${roboto.variable} ${openSans.variable} ${lobster.variable} ${playfairDisplay.variable} h-full antialiased`}
+      suppressHydrationWarning
     >
       <body className="min-h-full flex flex-col">
+        <Script
+          id="reload-loading-overlay"
+          strategy="beforeInteractive"
+          dangerouslySetInnerHTML={{
+            __html: `(() => {
+              const root = document.documentElement;
+              const navigation = performance.getEntriesByType("navigation")[0];
+              if (navigation && navigation.type === "reload") root.classList.add("is-reloading");
+              window.addEventListener("beforeunload", () => root.classList.add("is-reloading"));
+              window.addEventListener("pageshow", (event) => {
+                if (event.persisted) root.classList.remove("is-reloading");
+              });
+            })();`,
+          }}
+        />
+        <div className="reload-loading-overlay" role="status" aria-label="Loading page">
+          <span className="reload-loading-spinner" aria-hidden="true" />
+        </div>
         <AntdRegistry>
           <AuthProvider>
-            <LanguageProvider>
-              <QueryProvider>
-                <ConfigProvider theme={{ token: { fontFamily: "var(--font-nunito), var(--font-noto-sans-khmer), system-ui, sans-serif" } }}>
-                  <AntdApp notification={{ placement: "topLeft" }}>
-                    <AppShell>{children}</AppShell>
-                  </AntdApp>
-                </ConfigProvider>
-              </QueryProvider>
-            </LanguageProvider>
+            <FontProvider>
+              <LanguageProvider>
+                <QueryProvider>
+                  <ConfigProvider theme={{ token: { fontFamily: "var(--app-font-family, var(--font-nunito)), var(--font-noto-sans-khmer), system-ui, sans-serif" } }}>
+                    <AntdApp notification={{ placement: "topLeft" }}>
+                      <AppShell>{children}</AppShell>
+                    </AntdApp>
+                  </ConfigProvider>
+                </QueryProvider>
+              </LanguageProvider>
+            </FontProvider>
           </AuthProvider>
         </AntdRegistry>
       </body>

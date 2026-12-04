@@ -7,7 +7,7 @@ import { DEFAULT_MOVEMENT_REMINDER_ACTIONS, RANDOM_MOVEMENT_REMINDER, SELECTED_M
 import { DEFAULT_EYE_REMINDER_MESSAGE } from "@/utils/eye-reminder-message";
 import CustomSchedulesPanel from "./CustomSchedulesPanel";
 import TelegramMessageInput from "@/components/TelegramMessageInput";
-import { useLanguage } from "@/i18n/LanguageProvider";
+import { translateNotificationMessage, useLanguage } from "@/i18n/LanguageProvider";
 import { trackingDayKey } from "@/utils/tracking-day";
 import dayjs from "dayjs";
 
@@ -195,16 +195,16 @@ export default function DailyTrackingClient() {
         const result = await response.json().catch(() => null);
         if (!response.ok) throw new Error(result?.message ?? "Unable to send the water log to Telegram.");
         if (result.data?.sent) {
-          notification.success({ title: "Water log sent to Telegram.", placement: "topRight" });
+          notification.success({ title: t("Water log sent to Telegram."), placement: "topRight" });
         }
       }).catch((error: unknown) => {
         notification.error({
-          title: error instanceof Error ? error.message : "Unable to send the water log to Telegram.",
+          title: translateNotificationMessage(error instanceof Error ? error.message : "Unable to send the water log to Telegram.", t),
           placement: "topRight",
         });
       });
     }
-  }, [amount, notification, settings.dailyResetAt]);
+  }, [amount, notification, settings.dailyResetAt, t]);
 
   useEffect(() => {
     if (!settingsLoaded) return;
@@ -406,14 +406,14 @@ export default function DailyTrackingClient() {
   const { Title, Text } = Typography;
   const waterSettingsPanel = (
     <Space orientation="vertical" size={16} className="w-full min-w-0" style={{ display: "flex" }}>
-      <Card variant="borderless" className="w-full min-w-0 shadow-sm" style={{ borderRadius: 20 }} title={t("Water goals")}>
+      <Card variant="borderless" className="w-full min-w-0 !shadow-none" style={{ borderRadius: 20 }} title={t("Water goals")}>
         <Row gutter={[16, 16]}>
           <Col xs={24} sm={12}><label className="flex flex-col gap-1.5 text-sm font-medium text-slate-700"><span>{t("Daily goal")}</span><InputNumber min={250} max={6000} step={250} value={settings.goalMl} suffix="ml" aria-label={t("Daily water goal")} onChange={(goalMl) => typeof goalMl === "number" && saveSettings({ ...settings, goalMl })} style={{ width: "100%" }} /></label></Col>
           <Col xs={24} sm={12}><label className="flex flex-col gap-1.5 text-sm font-medium text-slate-700"><span>{t("Serving size")}</span><InputNumber min={100} max={1000} step={50} value={settings.servingMl} suffix="ml" aria-label={t("Water serving size")} onChange={(servingMl) => typeof servingMl === "number" && saveSettings({ ...settings, servingMl })} style={{ width: "100%" }} /></label></Col>
           <Col xs={24}><label className="flex flex-col gap-1.5 text-sm font-medium text-slate-700"><span>{t("Daily reset time")}</span><TimePicker value={toClockValue(settings.dailyResetAt)} format="hh:mm A" use12Hours aria-label={t("Water daily reset time")} onChange={(time) => time && saveSettings({ ...settings, dailyResetAt: time.format("HH:mm") })} style={{ maxWidth: 280, width: "100%" }} /><Text type="secondary">{t("The new tracking day starts at this time.")}</Text></label></Col>
         </Row>
       </Card>
-      <Card variant="borderless" className="w-full min-w-0 shadow-sm" style={{ borderRadius: 20 }} title={t("Water reminders")} extra={<Tag variant="filled" color={settings.enabled && settings.telegramEnabled ? "success" : "default"}>{settings.enabled && settings.telegramEnabled ? t("On") : t("Off")}</Tag>}>
+      <Card variant="borderless" className="w-full min-w-0 !shadow-none" style={{ borderRadius: 20 }} title={t("Water reminders")} extra={<Tag variant="filled" color={settings.enabled && settings.telegramEnabled ? "success" : "default"}>{settings.enabled && settings.telegramEnabled ? t("On") : t("Off")}</Tag>}>
         <Space orientation="vertical" size={14} style={{ display: "flex" }}>
           <div className="flex items-center justify-between gap-4">
             <div>
@@ -439,7 +439,7 @@ export default function DailyTrackingClient() {
     </Space>
   );
   const eyeSettingsPanel = (
-    <Card variant="borderless" className="w-full min-w-0 shadow-sm" style={{ borderRadius: 20 }} title={t("Eye care settings")}>
+    <Card variant="borderless" className="w-full min-w-0 !shadow-none" style={{ borderRadius: 20 }} title={t("Eye care settings")}>
       <Space orientation="vertical" size={14} style={{ display: "flex" }}>
         <label className="flex flex-col gap-1.5 text-sm font-medium text-slate-700"><span>{t("Daily eye break goal")}</span><InputNumber min={1} max={24} value={wellnessSettings.eyeBreakGoal} suffix={t("breaks")} aria-label={t("Daily eye break goal")} onChange={(eyeBreakGoal) => typeof eyeBreakGoal === "number" && updateWellnessSettings({ eyeBreakGoal })} style={{ width: "100%" }} /></label>
         <label className="flex flex-col gap-1.5 text-sm font-medium text-slate-700"><span>{t("Daily reset time")}</span><TimePicker value={toClockValue(wellnessSettings.eyeDailyResetAt)} format="hh:mm A" use12Hours aria-label={t("Eye care daily reset time")} onChange={(time) => time && updateWellnessSettings({ eyeDailyResetAt: time.format("HH:mm") })} style={{ maxWidth: 280, width: "100%" }} /><Text type="secondary">{t("The new tracking day starts at this time.")}</Text></label>
@@ -453,7 +453,7 @@ export default function DailyTrackingClient() {
     </Card>
   );
   const movementSettingsPanel = (
-    <Card variant="borderless" className="w-full min-w-0 shadow-sm" style={{ borderRadius: 20 }} title={t("Movement settings")}>
+    <Card variant="borderless" className="w-full min-w-0 !shadow-none" style={{ borderRadius: 20 }} title={t("Movement settings")}>
       <Space orientation="vertical" size={14} style={{ display: "flex" }}>
         <label className="flex flex-col gap-1.5 text-sm font-medium text-slate-700"><span>{t("Daily movement goal")}</span><InputNumber min={5} max={300} step={5} value={wellnessSettings.movementGoalMinutes} suffix={t("min")} aria-label={t("Daily movement goal")} onChange={(movementGoalMinutes) => typeof movementGoalMinutes === "number" && updateWellnessSettings({ movementGoalMinutes })} style={{ width: "100%" }} /></label>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -485,7 +485,7 @@ export default function DailyTrackingClient() {
             {movementActions.map((action, index) => {
               const selected = selectedMovementActions.includes(index);
               return (
-                <div key={index} className={`group relative h-fit self-start rounded-2xl border p-3.5 transition-all duration-200 sm:p-4 ${selected ? "border-sky-300 bg-gradient-to-br from-sky-50 to-white shadow-[0_8px_24px_-16px_rgba(2,132,199,0.45)] ring-1 ring-sky-100" : "border-slate-200/80 bg-white hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-md"}`}>
+                <div key={index} className={`group relative h-fit self-start rounded-2xl border p-3.5 transition-all duration-200 sm:p-4 ${selected ? "border-sky-300 bg-gradient-to-br from-sky-50 to-white ring-1 ring-sky-100" : "border-slate-200/80 bg-white hover:-translate-y-0.5 hover:border-slate-300"}`}>
                   <div className="absolute right-2 top-2 z-10 flex items-center gap-1">
                     {selected && <Button htmlType="button" type="text" size="small" icon={<Pencil size={15} />} aria-label={`Edit ${action.title}`} title={`Edit ${action.title}`} onClick={() => setEditingMovementActionIndex((current) => current === index ? null : index)} />}
                     <Button htmlType="button" type="text" danger size="small" icon={<Trash2 size={15} />} aria-label={`Remove ${action.title}`} title={`Remove ${action.title}`} onClick={() => removeMovementAction(index)} disabled={movementActions.length <= 1} />
@@ -547,7 +547,7 @@ export default function DailyTrackingClient() {
   const tabPanels: Record<TrackingTab, React.ReactNode> = {
     water: (
       <Space orientation="vertical" size={16} className="w-full min-w-0" style={{ display: "flex" }}>
-        <Card variant="borderless" className="w-full min-w-0 shadow-sm" style={{ borderRadius: 20 }}>
+        <Card variant="borderless" className="w-full min-w-0 !shadow-none" style={{ borderRadius: 20 }}>
           <Space orientation="vertical" size={16} style={{ display: "flex" }}>
             <div className="flex items-start justify-between gap-4">
               <div>
@@ -572,7 +572,7 @@ export default function DailyTrackingClient() {
     ),
     eyes: (
       <Space orientation="vertical" size={16} className="w-full min-w-0" style={{ display: "flex" }}>
-        <Card variant="borderless" className="w-full min-w-0 shadow-sm" style={{ borderRadius: 20 }}>
+        <Card variant="borderless" className="w-full min-w-0 !shadow-none" style={{ borderRadius: 20 }}>
           <Space orientation="vertical" size={16} style={{ display: "flex" }}>
             <div>
               <Statistic title={t("Eye breaks today")} value={wellnessProgress.eyeBreaks} suffix={`/ ${wellnessSettings.eyeBreakGoal}`} styles={{ content: { fontSize: 34, fontWeight: 700, color: "#0f172a" } }} />
@@ -590,7 +590,7 @@ export default function DailyTrackingClient() {
     ),
     body: (
       <Space orientation="vertical" size={16} className="w-full min-w-0" style={{ display: "flex" }}>
-        <Card variant="borderless" className="w-full min-w-0 shadow-sm" style={{ borderRadius: 20 }}>
+        <Card variant="borderless" className="w-full min-w-0 !shadow-none" style={{ borderRadius: 20 }}>
           <Space orientation="vertical" size={16} style={{ display: "flex" }}>
             <div>
               <Statistic title={t("Movement today")} value={wellnessProgress.movementMinutes} suffix={`/ ${wellnessSettings.movementGoalMinutes} ${t("min")}`} styles={{ content: { fontSize: 34, fontWeight: 700, color: "#0f172a" } }} />

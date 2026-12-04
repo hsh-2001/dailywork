@@ -40,6 +40,10 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   );
 
   useEffect(() => {
+    document.documentElement.classList.remove("is-reloading");
+  }, []);
+
+  useEffect(() => {
     if (isLandingPage && authSession.isSuccess && authSession.data) {
       router.replace("/dashboard");
       return;

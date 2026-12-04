@@ -1,7 +1,9 @@
 "use client";
 
 import Link from "next/link";
+import { Select } from "antd";
 import AuthControls from "@/components/AuthControls";
+import { FONT_FAMILIES, useFontFamily, type FontFamily } from "@/i18n/FontProvider";
 import { useLanguage } from "@/i18n/LanguageProvider";
 import {
   ArrowRight,
@@ -10,11 +12,13 @@ import {
   FolderKanban,
   Settings2,
   Send,
+  Type,
   UserRound,
 } from "lucide-react";
 
 export default function SettingsPage() {
   const { t } = useLanguage();
+  const { fontFamily, setFontFamily } = useFontFamily();
   return (
     <main className="min-h-screen bg-slate-50 px-4 py-5 sm:px-6 sm:py-7 lg:px-8">
       <div className="mx-auto max-w-5xl">
@@ -25,6 +29,30 @@ export default function SettingsPage() {
         <p className="mt-0.5 max-w-2xl text-xs text-slate-500 sm:text-sm">
           {t("Manage your Daily Work preferences and account options.")}
         </p>
+
+        <section className="mt-4 rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-start gap-3">
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-600">
+                <Type size={18} aria-hidden="true" />
+              </span>
+              <span>
+                <span className="block text-sm font-medium text-slate-800">{t("Font family")}</span>
+                <span className="mt-0.5 block text-xs text-slate-500 sm:text-sm">{t("Choose a font for the app.")}</span>
+              </span>
+            </div>
+            <div className="w-full sm:max-w-xs">
+              <Select<FontFamily>
+                aria-label={t("Font family")}
+                value={fontFamily}
+                onChange={(value) => setFontFamily(value)}
+                options={FONT_FAMILIES.map(({ value, label }) => ({ value, label }))}
+                size="large"
+                style={{ width: "100%" }}
+              />
+            </div>
+          </div>
+        </section>
 
         <section className="mt-4 overflow-hidden rounded-xl border border-slate-200 bg-white">
           <Link
