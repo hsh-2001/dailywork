@@ -168,7 +168,7 @@ export default function OTRecordClient() {
       <div className="mx-auto w-full max-w-6xl px-4 py-5 sm:px-6 sm:py-7">
         <header className="mb-3 flex items-center justify-between gap-3">
           <div>
-            <h1 className="text-xl font-bold tracking-tight text-slate-950 sm:text-2xl">
+            <h1 className="text-xl font-medium tracking-tight text-slate-950 sm:text-2xl">
               {t("Work logs")}
             </h1>
             <p className="mt-0.5 text-xs text-slate-500 sm:text-sm">
@@ -400,7 +400,7 @@ export default function OTRecordClient() {
 
             <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-3.5 py-2.5 sm:px-5">
               <span className="text-xs font-medium text-slate-600">{t("Total hours")}{activeFilterCount > 0 ? ` (${t("filtered")})` : ""}</span>
-              <span className="text-sm font-bold tabular-nums text-slate-800">{totalHoursLabel}</span>
+              <span className="text-sm font-medium tabular-nums text-slate-800">{totalHoursLabel}</span>
             </div>
             {(data?.summary?.weekdays?.length ?? 0) > 0 && (
               <div className="border-b border-slate-100 px-3.5 py-3 sm:px-5">
@@ -566,7 +566,7 @@ export default function OTRecordClient() {
               <li key={record.id} className="rounded-lg border border-slate-200 bg-white px-3 py-2.5">
                 <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
                   <p className="text-xs font-semibold text-slate-900">{record.workDate}</p>
-                  <span className="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-bold tabular-nums text-slate-800">
+                  <span className="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium tabular-nums text-slate-800">
                     {formatTotal(record.totalMinutes)}
                   </span>
                   <p className="w-full text-[11px] tabular-nums text-slate-600">

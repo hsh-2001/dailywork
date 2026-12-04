@@ -177,7 +177,7 @@ export default function AuthPage({ isSignUp }: { isSignUp: boolean }) {
     <main className="flex min-h-svh items-center justify-center px-4 py-6 sm:py-10">
       <section className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7 md:p-9">
         <Link href="/" className="text-sm font-semibold text-slate-800">Daily Work</Link>
-        <h1 className="mt-6 text-2xl font-bold tracking-tight text-slate-900 sm:mt-7">
+        <h1 className="mt-6 text-2xl font-medium tracking-tight text-slate-900 sm:mt-7">
           {t(isCompletingLink ? "Complete sign-in" : isResettingPassword ? "Password help" : isSignUp ? "Create your account" : "Welcome back")}
         </h1>
         <p className="mt-2 text-sm leading-6 text-slate-500">

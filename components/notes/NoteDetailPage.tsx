@@ -176,7 +176,7 @@ export default function NoteDetailPage({ noteId }: { noteId: number }) {
             <p className="mb-2 text-xs font-semibold uppercase tracking-[0.14em] text-slate-400">
               {t("Note")}
             </p>
-            <h1 className="wrap-break-word text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">
+            <h1 className="wrap-break-word text-2xl font-medium tracking-tight text-slate-950 sm:text-3xl">
               {note.title}
             </h1>
             <p className="mt-2 text-xs text-slate-400">
@@ -203,7 +203,7 @@ export default function NoteDetailPage({ noteId }: { noteId: number }) {
               </p>
             )}
           </header>
-          <div className="min-h-40 wrap-break-word text-[15px] leading-7 text-slate-700 [&_a]:text-slate-700 [&_a]:underline [&_blockquote]:my-4 [&_blockquote]:border-l-2 [&_blockquote]:border-slate-300 [&_blockquote]:pl-4 [&_code]:rounded [&_code]:bg-slate-100 [&_code]:px-1 [&_code]:font-mono [&_h1]:my-4 [&_h1]:text-2xl [&_h1]:font-bold [&_h1]:text-slate-900 [&_h2]:my-3 [&_h2]:text-xl [&_h2]:font-semibold [&_h2]:text-slate-900 [&_h3]:my-3 [&_h3]:text-lg [&_h3]:font-semibold [&_h3]:text-slate-900 [&_ol]:my-3 [&_ol]:list-inside [&_ol]:list-decimal [&_pre]:my-3 [&_pre]:overflow-x-auto [&_pre]:rounded-lg [&_pre]:bg-slate-100 [&_pre]:p-4 [&_ul]:my-3 [&_ul]:list-inside [&_ul]:list-disc">
+          <div className="min-h-40 wrap-break-word text-[15px] leading-7 text-slate-700 [&_a]:text-slate-700 [&_a]:underline [&_blockquote]:my-4 [&_blockquote]:border-l-2 [&_blockquote]:border-slate-300 [&_blockquote]:pl-4 [&_code]:rounded [&_code]:bg-slate-100 [&_code]:px-1 [&_code]:font-mono [&_h1]:my-4 [&_h1]:text-2xl [&_h1]:font-medium [&_h1]:text-slate-900 [&_h2]:my-3 [&_h2]:text-xl [&_h2]:font-semibold [&_h2]:text-slate-900 [&_h3]:my-3 [&_h3]:text-lg [&_h3]:font-semibold [&_h3]:text-slate-900 [&_ol]:my-3 [&_ol]:list-inside [&_ol]:list-decimal [&_pre]:my-3 [&_pre]:overflow-x-auto [&_pre]:rounded-lg [&_pre]:bg-slate-100 [&_pre]:p-4 [&_ul]:my-3 [&_ul]:list-inside [&_ul]:list-disc">
             <NoteContent
               content={note.content}
               onTaskToggle={handleTaskToggle}

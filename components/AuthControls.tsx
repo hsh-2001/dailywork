@@ -10,7 +10,7 @@ import { signOut } from "firebase/auth";
 import { getFirebaseAuth } from "@/lib/auth/firebase";
 import { useLanguage } from "@/i18n/LanguageProvider";
 
-export default function AuthControls() {
+export default function AuthControls({ variant = "compact" }: { variant?: "compact" | "settings" }) {
   const { t } = useLanguage();
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -39,9 +39,23 @@ export default function AuthControls() {
     }
   };
 
-  return <div className="flex shrink-0 items-center gap-2">
-    {signOutError && <span role="alert" className="text-xs text-red-600">{t(signOutError)}</span>}
-    <span className="hidden max-w-40 truncate text-xs text-slate-500 sm:block">{user.name || user.email}</span>
-    <Button type="text" size="small" icon={<LogOut size={16} />} onClick={handleSignOut} loading={isSigningOut} aria-label={t("Sign out")} title={t("Sign out")} className="text-slate-500! hover:text-slate-900!" />
+  return <div className={`flex ${variant === "settings" ? "w-full items-center justify-between gap-4" : "shrink-0 items-center gap-2"}`}>
+    <div className="min-w-0">
+      {variant === "settings" && <span className="block text-sm font-medium text-slate-800">{t("Account")}</span>}
+      <span className={`block truncate text-xs text-slate-500 ${variant === "compact" ? "hidden max-w-40 sm:block" : "mt-0.5"}`}>{user.name || user.email}</span>
+      {signOutError && <span role="alert" className="mt-1 block text-xs text-red-600">{t(signOutError)}</span>}
+    </div>
+    <Button
+      type={variant === "settings" ? "default" : "text"}
+      size={variant === "settings" ? "middle" : "small"}
+      icon={<LogOut size={16} />}
+      onClick={handleSignOut}
+      loading={isSigningOut}
+      aria-label={t("Sign out")}
+      title={t("Sign out")}
+      className={variant === "settings" ? "shrink-0" : "text-slate-500! hover:text-slate-900!"}
+    >
+      {variant === "settings" ? t("Sign out") : null}
+    </Button>
   </div>;
 }

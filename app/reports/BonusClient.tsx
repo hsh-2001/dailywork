@@ -230,7 +230,7 @@ export default function BonusClient() {
             <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500">
               {t("Work summary")}
             </p>
-            <h1 className="text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">
+            <h1 className="text-2xl font-medium tracking-tight text-slate-950 sm:text-3xl">
               {t("Bonus calculator")}
             </h1>
             <p className="mt-1 text-sm text-slate-500">
@@ -337,7 +337,7 @@ export default function BonusClient() {
             calculationSettingsQuery.isLoading ? (
               <Skeleton.Input active className="mt-3!" />
             ) : (
-              <p className="mt-2 min-w-0 text-[clamp(1.75rem,8vw,3rem)] font-bold leading-tight tabular-nums tracking-tight text-slate-950 [overflow-wrap:anywhere]">
+              <p className="mt-2 min-w-0 text-[clamp(1.75rem,8vw,3rem)] font-medium leading-tight tabular-nums tracking-tight text-slate-950 [overflow-wrap:anywhere]">
                 <AmountMask visible={amountsVisible}>
                   {formatBonusMoney(netPay, currency)}
                 </AmountMask>

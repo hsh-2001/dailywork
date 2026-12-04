@@ -90,7 +90,7 @@ export default function NotesPage() {
           <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
             <div>
               <p className="mb-2 text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">{t("Your workspace")}</p>
-              <h1 className="text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl">{t("Notes")}</h1>
+              <h1 className="text-3xl font-medium tracking-tight text-slate-950 sm:text-4xl">{t("Notes")}</h1>
               <p className="mt-2 max-w-md text-sm text-slate-500">{t("Keep plans, ideas, and checklists together. Mark finished notes complete to clear overdue reminders.")}</p>
             </div>
             <Button type="primary" size="middle" icon={<Plus size={16} />} onClick={openCreate} className="!h-10 shrink-0 !rounded-lg !px-4 font-medium shadow-sm">{t("New note")}</Button>
@@ -100,7 +100,7 @@ export default function NotesPage() {
               { label: t("All notes"), value: notes.length, color: "text-slate-950" },
               { label: t("Active"), value: activeCount, color: "text-slate-800" },
               { label: t("Completed"), value: completedCount, color: "text-slate-600" },
-            ].map((stat) => <div key={stat.label} className="rounded-xl border border-white/90 bg-white/80 px-3.5 py-2.5 shadow-sm"><p className={`text-xl font-bold tabular-nums ${stat.color}`}>{stat.value}</p><p className="mt-0.5 text-[11px] font-medium text-slate-500">{stat.label}</p></div>)}
+            ].map((stat) => <div key={stat.label} className="rounded-xl border border-white/90 bg-white/80 px-3.5 py-2.5 shadow-sm"><p className={`text-xl font-medium tabular-nums ${stat.color}`}>{stat.value}</p><p className="mt-0.5 text-[11px] font-medium text-slate-500">{stat.label}</p></div>)}
           </div>
         </header>
 

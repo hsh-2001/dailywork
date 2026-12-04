@@ -4,8 +4,6 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Select } from "antd";
-import AuthControls from "@/components/AuthControls";
 import { useLanguage } from "@/i18n/LanguageProvider";
 import { useAuthSession } from "@/hooks/auth-session.hook";
 import {
@@ -104,7 +102,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <div className={`min-h-screen ${keyboardOpen || isAuthRoute ? "pb-0" : "pb-24"} lg:pb-0`}>
       {!isAuthRoute && (
-        <header className="sticky top-0 z-30 border-b border-slate-200/60 bg-white/80 pt-[env(safe-area-inset-top)] shadow-[0_4px_24px_rgba(15,23,42,0.035)] backdrop-blur-2xl">
+        <header className="site-navbar sticky top-0 z-30 border-b border-blue-100/80 pt-[env(safe-area-inset-top)] shadow-[0_4px_24px_rgba(59,130,246,0.07)] backdrop-blur-2xl">
         <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-3 px-4 sm:h-16 sm:px-6 lg:h-[4.5rem] lg:px-8">
           <Link
             href="/dashboard"
@@ -120,7 +118,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
               priority
             />
             <span className="min-w-0">
-              <span className="block truncate text-sm font-bold leading-tight tracking-tight text-slate-950 sm:text-base">
+              <span className="block truncate text-sm font-medium leading-tight tracking-tight text-slate-950 sm:text-base">
                 Daily Work
                 </span>
               <span className="mt-0.5 hidden text-[11px] leading-tight tracking-wide text-slate-500 lg:block">
@@ -131,11 +129,11 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 
           {!isLandingPage && <nav
             aria-label={t("Main navigation")}
-            className="relative hidden grid-cols-5 items-center gap-0 rounded-full border border-slate-200/70 bg-slate-100/75 p-1 shadow-inner shadow-slate-900/[0.025] lg:grid"
+            className="relative hidden grid-cols-5 items-center gap-0 rounded-full border border-blue-100/80 bg-linear-to-r from-blue-50/90 via-white/95 to-sky-50/90 p-1 shadow-[0_6px_20px_rgba(59,130,246,0.08)] lg:grid"
           >
             <span
               aria-hidden="true"
-              className="pointer-events-none absolute bottom-1 left-1 top-1 z-0 rounded-full border border-indigo-100 bg-white shadow-[0_4px_12px_rgba(79,70,229,0.12)] transition-transform duration-500 [transition-timing-function:cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
+              className="pointer-events-none absolute bottom-1 left-1 top-1 z-0 rounded-full border border-slate-200/80 bg-white/90 shadow-sm transition-transform duration-500 [transition-timing-function:cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
               style={{
                 width: "calc((100% - 0.5rem) / 5)",
                 transform: `translateX(${activeQuickIndex * 100}%)`,
@@ -150,8 +148,8 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                   aria-current={active ? "page" : undefined}
                   className={`group relative z-10 flex h-9 items-center justify-center gap-1.5 rounded-full px-1.5 text-xs font-semibold transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 xl:px-2 ${
                     active
-                      ? "text-indigo-700"
-                      : "text-slate-600 hover:bg-white/75 hover:text-slate-950"
+                      ? "text-slate-700"
+                      : "text-slate-600 hover:bg-white/85 hover:text-slate-900"
                   }`}
                 >
                   <Icon
@@ -166,18 +164,39 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
             })}
           </nav>}
           <div className="flex shrink-0 items-center gap-2">
-            <Select
-              aria-label={t("Language")}
-              value={language}
-              onChange={(nextLanguage: "en" | "km") => setLanguage(nextLanguage)}
-              options={[
-                { value: "en", label: "English" },
-                { value: "km", label: "ខ្មែរ" },
-              ]}
-              size="middle"
-              style={{ width: 104 }}
-            />
-            <AuthControls />
+            <div role="group" aria-label={t("Language")} className="flex h-10 items-center gap-1.5">
+              <button
+                type="button"
+                aria-pressed={language === "en"}
+                onClick={() => setLanguage("en")}
+                className={`text-xs font-extrabold tracking-wide transition-colors focus-visible:rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-500 ${language === "en" ? "text-slate-800" : "text-slate-400 hover:text-slate-600"}`}
+              >
+                EN
+              </button>
+              <button
+                type="button"
+                role="switch"
+                aria-label={t("Language")}
+                aria-checked={language === "km"}
+                onClick={() => setLanguage(language === "en" ? "km" : "en")}
+                className="relative h-9 w-[4.25rem] shrink-0 rounded-full border border-slate-300/80 bg-slate-200/80 p-1 shadow-inner transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-500"
+              >
+                <span
+                  aria-hidden="true"
+                  className={`absolute left-1 top-1 flex size-[27px] items-center justify-center rounded-full border border-white/90 bg-white text-[19px] leading-none shadow-[0_2px_6px_rgba(15,23,42,0.2)] transition-transform duration-300 ease-out motion-reduce:transition-none ${language === "km" ? "translate-x-8" : "translate-x-0"}`}
+                >
+                  {language === "en" ? "🇬🇧" : "🇰🇭"}
+                </span>
+              </button>
+              <button
+                type="button"
+                aria-pressed={language === "km"}
+                onClick={() => setLanguage("km")}
+                className={`text-xs font-extrabold tracking-wide transition-colors focus-visible:rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-500 ${language === "km" ? "text-slate-800" : "text-slate-400 hover:text-slate-600"}`}
+              >
+                ខ្មែរ
+              </button>
+            </div>
           </div>
         </div>
         </header>
@@ -190,12 +209,12 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       <nav
         aria-label={t("Quick navigation")}
         aria-hidden={keyboardOpen || isPublicRoute}
-        className={`${keyboardOpen || isPublicRoute ? "hidden" : "fixed inset-x-0 bottom-0 z-20 px-3 pt-2 pb-[calc(env(safe-area-inset-bottom)+0.2rem)]"} lg:hidden`}
+        className={`${keyboardOpen || isPublicRoute ? "hidden" : "fixed inset-x-0 bottom-0 z-20 px-3 pt-2 pb-[calc(env(safe-area-inset-bottom)+0.2rem)]"} mobile-navbar lg:hidden`}
       >
-        <ul className="relative mx-auto grid max-w-xl grid-cols-5 rounded-full border border-slate-200/80 bg-white/90 p-1 shadow-[0_8px_24px_rgba(15,23,42,0.14)] backdrop-blur-2xl">
+        <ul className="relative mx-auto grid max-w-xl grid-cols-5 rounded-full border border-indigo-100/80 bg-linear-to-r from-indigo-50/90 via-white/95 to-sky-50/90 p-1 shadow-[0_8px_26px_rgba(79,70,229,0.14)] backdrop-blur-2xl">
           <span
             aria-hidden="true"
-            className="pointer-events-none absolute bottom-1 left-1 top-1 z-0 rounded-full border border-white/90 bg-white/55 shadow-[0_4px_14px_rgba(15,23,42,0.12),inset_0_1px_0_rgba(255,255,255,0.95)] backdrop-blur-xl transition-transform duration-300 ease-out motion-reduce:transition-none"
+            className="pointer-events-none absolute bottom-1 left-1 top-1 z-0 rounded-full border border-slate-200/80 bg-white/90 shadow-sm backdrop-blur-xl transition-transform duration-300 ease-out motion-reduce:transition-none"
             style={{
               width: "calc((100% - 0.5rem) / 5)",
               transform: `translateX(${activeQuickIndex * 100}%)`,

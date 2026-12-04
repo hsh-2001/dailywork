@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useSyncExternalStore } from "react";
 
 export type Language = "en" | "km";
 type Dictionary = Record<string, string>;
@@ -502,6 +502,7 @@ const translations: Record<Language, Dictionary> = {
     "Normal day": "ថ្ងៃធម្មតា",
     "Confirm your current password if you already have one.": "បញ្ជាក់ពាក្យសម្ងាត់បច្ចុប្បន្ន ប្រសិនបើអ្នកមានរួចហើយ។",
     "Current password": "ពាក្យសម្ងាត់បច្ចុប្បន្ន",
+    Account: "គណនី",
     "Sign out": "ចាកចេញ",
     "Project & task": "គម្រោង និងកិច្ចការ",
     Duration: "រយៈពេល",
@@ -629,21 +630,35 @@ const translations: Record<Language, Dictionary> = {
 type LanguageContextValue = { language: Language; setLanguage: (language: Language) => void; t: (text: string) => string };
 const LanguageContext = createContext<LanguageContextValue | null>(null);
 const STORAGE_KEY = "daily-work-language";
+const LANGUAGE_CHANGE_EVENT = "daily-work-language-change";
+
+function subscribeToLanguage(onChange: () => void) {
+  window.addEventListener(LANGUAGE_CHANGE_EVENT, onChange);
+  window.addEventListener("storage", onChange);
+  return () => {
+    window.removeEventListener(LANGUAGE_CHANGE_EVENT, onChange);
+    window.removeEventListener("storage", onChange);
+  };
+}
+
+function getStoredLanguage(): Language {
+  return window.localStorage.getItem(STORAGE_KEY) === "en" ? "en" : "km";
+}
+
+function getServerLanguage(): Language {
+  return "km";
+}
 
 export function LanguageProvider({ children }: { children: React.ReactNode }) {
-  const [language, setLanguage] = useState<Language>("en");
-
-  useEffect(() => {
-    const saved = window.localStorage.getItem(STORAGE_KEY);
-    const initial = saved === "km" || saved === "en"
-      ? saved
-      : window.navigator.language.toLowerCase().startsWith("km") ? "km" : "en";
-    setLanguage(initial);
-  }, []);
+  const language = useSyncExternalStore(
+    subscribeToLanguage,
+    getStoredLanguage,
+    getServerLanguage,
+  );
 
   const changeLanguage = useCallback((next: Language) => {
     window.localStorage.setItem(STORAGE_KEY, next);
-    setLanguage(next);
+    window.dispatchEvent(new Event(LANGUAGE_CHANGE_EVENT));
   }, []);
 
   useEffect(() => {

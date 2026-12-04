@@ -23,7 +23,7 @@ export default function HomePageClient() {
             <span className="size-2 rounded-full bg-emerald-500" />
             {t("Work and wellbeing, in one place")}
           </span>
-          <h1 className="mt-6 text-4xl font-bold tracking-tight text-slate-950 sm:text-5xl lg:text-6xl">{t("Make your workday easier to track and easier to balance.")}</h1>
+          <h1 className="mt-6 text-4xl font-medium tracking-tight text-slate-950 sm:text-5xl lg:text-6xl">{t("Make your workday easier to track and easier to balance.")}</h1>
           <p className="mx-auto mt-6 max-w-2xl text-lg leading-8 text-slate-600 sm:text-xl">{t("Daily Work brings together work-hour logs, project tracking, overtime estimates, and personal wellness reminders in a simple workspace.")}</p>
           <div className="mt-9 flex flex-col justify-center gap-3 sm:flex-row">
             <Link href="/auth/sign-up" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-indigo-600 px-6 py-3 font-semibold text-white shadow-lg shadow-indigo-600/20 transition hover:bg-indigo-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600">{t("Create your account")} <ArrowRight size={17} aria-hidden="true" /></Link>
@@ -32,7 +32,7 @@ export default function HomePageClient() {
         </div>
         <section aria-labelledby="features-heading" className="mt-20 sm:mt-24">
           <div className="mx-auto mb-9 max-w-2xl text-center">
-            <h2 id="features-heading" className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">{t("Tools for a more organized workday")}</h2>
+            <h2 id="features-heading" className="text-2xl font-medium tracking-tight text-slate-900 sm:text-3xl">{t("Tools for a more organized workday")}</h2>
             <p className="mt-3 text-base leading-7 text-slate-600">{t("Keep your work records and small daily wellbeing habits together, with reminders you can adjust to your routine.")}</p>
           </div>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -46,7 +46,7 @@ export default function HomePageClient() {
           </div>
         </section>
         <section className="mt-16 rounded-3xl border border-indigo-100 bg-white/85 px-6 py-8 text-center shadow-sm sm:mt-20 sm:px-10 sm:py-10">
-          <h2 className="text-2xl font-bold tracking-tight text-slate-900">{t("Start with a clearer view of your day")}</h2>
+          <h2 className="text-2xl font-medium tracking-tight text-slate-900">{t("Start with a clearer view of your day")}</h2>
           <p className="mx-auto mt-3 max-w-xl leading-7 text-slate-600">{t("Organize work records, estimate overtime, and make room for water, eye-rest, and movement breaks.")}</p>
           <Link href="/auth/sign-up" className="mt-6 inline-flex items-center gap-2 font-semibold text-indigo-700 hover:text-indigo-800">{t("Get started")} <ArrowRight size={16} aria-hidden="true" /></Link>
         </section>

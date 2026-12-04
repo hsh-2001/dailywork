@@ -104,7 +104,7 @@ export default function ProjectsPage() {
         <header className="mb-4 flex items-center justify-between gap-3">
           <div>
             <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-500">{t("Your workspace")}</p>
-            <h1 className="mt-0.5 text-xl font-bold tracking-tight text-slate-950 sm:text-2xl">
+            <h1 className="mt-0.5 text-xl font-medium tracking-tight text-slate-950 sm:text-2xl">
               {t("Projects")}
             </h1>
             <p className="mt-0.5 max-w-2xl text-xs text-slate-500 sm:text-sm">

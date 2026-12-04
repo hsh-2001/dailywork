@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import AuthControls from "@/components/AuthControls";
 import { useLanguage } from "@/i18n/LanguageProvider";
 import {
   ArrowRight,
@@ -18,7 +19,7 @@ export default function SettingsPage() {
     <main className="min-h-screen bg-slate-50 px-4 py-5 sm:px-6 sm:py-7 lg:px-8">
       <div className="mx-auto max-w-5xl">
         <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-500">{t("Your workspace")}</p>
-        <h1 className="mt-0.5 text-xl font-bold tracking-tight text-slate-950 sm:text-2xl">
+        <h1 className="mt-0.5 text-xl font-medium tracking-tight text-slate-950 sm:text-2xl">
           {t("Settings")}
         </h1>
         <p className="mt-0.5 max-w-2xl text-xs text-slate-500 sm:text-sm">
@@ -120,6 +121,9 @@ export default function SettingsPage() {
             </span>
             <ArrowRight size={18} className="shrink-0 text-slate-400 transition-transform group-hover:translate-x-0.5 group-hover:text-slate-700" aria-hidden="true" />
           </Link>
+        </section>
+        <section className="mt-4 rounded-xl border border-slate-200 bg-white px-4 py-3 sm:px-5">
+          <AuthControls variant="settings" />
         </section>
       </div>
     </main>

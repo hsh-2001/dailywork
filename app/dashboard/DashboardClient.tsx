@@ -110,7 +110,7 @@ export default function DashboardClient() {
           <div className="flex items-center justify-between gap-3">
             <div>
             <p className="text-xs font-medium text-slate-500">{t("Your workspace")}</p>
-            <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">{t("Dashboard")}</h1>
+            <h1 className="mt-1 text-2xl font-medium tracking-tight text-slate-950 sm:text-3xl">{t("Dashboard")}</h1>
             </div>
             <Link href="/ot-record/add" className="shrink-0">
               <Button type="primary" icon={<Plus size={16} />} className="h-9! rounded-lg! px-3! text-sm!">{t("Add work log")}</Button>

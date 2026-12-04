@@ -15,7 +15,7 @@ export default function TelegramSettingsPage() {
         </Link>
         <div className="mt-3">
           <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-500">{t("Your workspace")}</p>
-          <h1 className="mt-0.5 text-xl font-bold tracking-tight text-slate-950 sm:text-2xl">{t("Telegram")}</h1>
+          <h1 className="mt-0.5 text-xl font-medium tracking-tight text-slate-950 sm:text-2xl">{t("Telegram")}</h1>
           <p className="mt-0.5 max-w-2xl text-xs text-slate-500 sm:text-sm">{t("Choose where your Telegram notifications are sent.")}</p>
         </div>
         <section className="mt-4 overflow-hidden rounded-xl border border-slate-200 bg-white">

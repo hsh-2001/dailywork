@@ -95,9 +95,9 @@ export default function NoteContent({
           key={`heading-${index}`}
           className={
             heading[1].length === 1
-              ? "text-base font-bold text-slate-900"
+              ? "text-base font-medium text-slate-900"
               : heading[1].length === 2
-                ? "text-sm font-bold text-slate-900"
+                ? "text-sm font-medium text-slate-900"
                 : "text-sm font-semibold text-slate-800"
           }
         >
