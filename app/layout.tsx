@@ -1,16 +1,26 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Fredoka, Geist_Mono, Noto_Sans_Khmer, Nunito } from "next/font/google";
 import "./globals.css";
 import QueryProvider from "@/providers/QueryProvider";
 import { AntdRegistry } from "@ant-design/nextjs-registry";
-import { App as AntdApp } from "antd";
+import { App as AntdApp, ConfigProvider } from "antd";
 import AppShell from "@/components/AppShell";
 import AuthProvider from "@/app/auth-provider";
 import { LanguageProvider } from "@/i18n/LanguageProvider";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+const nunito = Nunito({
+  variable: "--font-nunito",
   subsets: ["latin"],
+});
+
+const fredoka = Fredoka({
+  variable: "--font-fredoka",
+  subsets: ["latin"],
+});
+
+const notoSansKhmer = Noto_Sans_Khmer({
+  variable: "--font-noto-sans-khmer",
+  subsets: ["khmer"],
 });
 
 const geistMono = Geist_Mono({
@@ -61,16 +71,18 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${nunito.variable} ${fredoka.variable} ${notoSansKhmer.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
         <AntdRegistry>
           <AuthProvider>
             <LanguageProvider>
               <QueryProvider>
-                <AntdApp notification={{ placement: "topLeft" }}>
-                  <AppShell>{children}</AppShell>
-                </AntdApp>
+                <ConfigProvider theme={{ token: { fontFamily: "var(--font-nunito), var(--font-noto-sans-khmer), system-ui, sans-serif" } }}>
+                  <AntdApp notification={{ placement: "topLeft" }}>
+                    <AppShell>{children}</AppShell>
+                  </AntdApp>
+                </ConfigProvider>
               </QueryProvider>
             </LanguageProvider>
           </AuthProvider>

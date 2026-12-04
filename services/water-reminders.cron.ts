@@ -168,8 +168,12 @@ async function buildWaterLogButton(
       inline_keyboard: [
         [
           {
-            text: `➕ Add ${settings.servingMl.toLocaleString("en-US")} ml`,
-            callback_data: `water:ask:${actionId}`,
+            text: "✅ Yes, log it",
+            callback_data: `water:yes:${actionId}`,
+          },
+          {
+            text: "Cancel",
+            callback_data: `water:no:${actionId}`,
           },
         ],
       ],
