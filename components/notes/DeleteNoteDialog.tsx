@@ -2,6 +2,7 @@
 
 import { Alert, Button, Modal } from "antd";
 import type { INoteResponse } from "@/shares/dtos/note/note";
+import { useLanguage } from "@/i18n/LanguageProvider";
 
 interface DeleteNoteDialogProps {
   note: INoteResponse | null;
@@ -18,9 +19,10 @@ export default function DeleteNoteDialog({
   onCancel,
   onConfirm,
 }: DeleteNoteDialogProps) {
+  const { t } = useLanguage();
   return (
     <Modal
-      title="Delete this note?"
+      title={t("Delete this note?")}
       open={Boolean(note)}
       onCancel={onCancel}
       footer={null}
@@ -28,15 +30,15 @@ export default function DeleteNoteDialog({
       closable={!isDeleting}
       mask={{ closable: !isDeleting }}
     >
-      <p className="text-sm text-slate-600">This action cannot be undone.</p>
+      <p className="text-sm text-slate-600">{t("This action cannot be undone.")}</p>
       {note && <p className="mt-2 truncate text-sm font-medium text-slate-800">{note.title}</p>}
       {error && <Alert className="mt-4" type="error" showIcon message={error} />}
       <div className="mt-5 flex flex-col-reverse gap-2 border-t border-slate-100 pt-4 sm:flex-row sm:justify-end">
         <Button onClick={onCancel} disabled={isDeleting}>
-          Cancel
+          {t("Cancel")}
         </Button>
         <Button danger type="primary" loading={isDeleting} onClick={onConfirm}>
-          Delete
+          {t("Delete")}
         </Button>
       </div>
     </Modal>

@@ -3,6 +3,7 @@
 import { Button, Tooltip } from "antd";
 import { Bold, Code2, Heading2, Italic, Link2, List, ListChecks, ListOrdered, Quote, Strikethrough } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useLanguage } from "@/i18n/LanguageProvider";
 
 const htmlEscapes: Record<string, string> = {
   "&": "&amp;",
@@ -130,6 +131,7 @@ function addTaskCheckbox(listItem: HTMLLIElement) {
 interface NoteRichEditorProps { value?: string; onChange?: (value: string) => void; }
 
 export default function NoteRichEditor({ value = "", onChange }: NoteRichEditorProps) {
+  const { t } = useLanguage();
   const editorRef = useRef<HTMLDivElement>(null);
   const lastValue = useRef(value);
   const [activeTools, setActiveTools] = useState<Record<string, boolean>>({});
@@ -221,16 +223,16 @@ export default function NoteRichEditor({ value = "", onChange }: NoteRichEditorP
   };
 
   const tools = [
-    { key: "bold", label: "Bold", icon: <Bold size={15} />, run: () => format("bold") },
-    { key: "italic", label: "Italic", icon: <Italic size={15} />, run: () => format("italic") },
-    { key: "strike", label: "Strikethrough", icon: <Strikethrough size={15} />, run: () => format("strikeThrough") },
-    { key: "heading", label: "Heading", icon: <Heading2 size={15} />, run: () => format("formatBlock", "h2") },
-    { key: "bulleted", label: "Bulleted list", icon: <List size={15} />, run: () => format("insertUnorderedList") },
-    { key: "numbered", label: "Numbered list", icon: <ListOrdered size={15} />, run: () => format("insertOrderedList") },
-    { key: "todo", label: "To-do list", icon: <ListChecks size={15} />, run: formatTaskList },
-    { key: "quote", label: "Quote", icon: <Quote size={15} />, run: () => format("formatBlock", "blockquote") },
-    { key: "code", label: "Code", icon: <Code2 size={15} />, run: () => format("formatBlock", "pre") },
-    { key: "link", label: "Link", icon: <Link2 size={15} />, run: () => { const href = window.prompt("Enter link URL"); if (href && /^(https?:\/\/|mailto:)/i.test(href)) format("createLink", href); } },
+    { key: "bold", label: t("Bold"), icon: <Bold size={15} />, run: () => format("bold") },
+    { key: "italic", label: t("Italic"), icon: <Italic size={15} />, run: () => format("italic") },
+    { key: "strike", label: t("Strikethrough"), icon: <Strikethrough size={15} />, run: () => format("strikeThrough") },
+    { key: "heading", label: t("Heading"), icon: <Heading2 size={15} />, run: () => format("formatBlock", "h2") },
+    { key: "bulleted", label: t("Bulleted list"), icon: <List size={15} />, run: () => format("insertUnorderedList") },
+    { key: "numbered", label: t("Numbered list"), icon: <ListOrdered size={15} />, run: () => format("insertOrderedList") },
+    { key: "todo", label: t("To-do list"), icon: <ListChecks size={15} />, run: formatTaskList },
+    { key: "quote", label: t("Quote"), icon: <Quote size={15} />, run: () => format("formatBlock", "blockquote") },
+    { key: "code", label: t("Code"), icon: <Code2 size={15} />, run: () => format("formatBlock", "pre") },
+    { key: "link", label: t("Link"), icon: <Link2 size={15} />, run: () => { const href = window.prompt(t("Enter link URL")); if (href && /^(https?:\/\/|mailto:)/i.test(href)) format("createLink", href); } },
   ];
 
   return (
@@ -238,7 +240,7 @@ export default function NoteRichEditor({ value = "", onChange }: NoteRichEditorP
       <div className="flex flex-nowrap gap-0 overflow-x-auto border-b border-slate-200 bg-slate-50 p-1">
         <EditorToolbar tools={tools} activeTools={activeTools} />
       </div>
-      <div ref={editorRef} contentEditable suppressContentEditableWarning role="textbox" aria-multiline="true" data-placeholder="Write your note... Formatting appears as you type." onInput={() => { updateValue(); refreshActiveTools(); }} onKeyUp={refreshActiveTools} onMouseUp={refreshActiveTools} onKeyDown={continueTaskList} onBlur={updateValue} onClick={(event) => { if ((event.target as HTMLElement).matches('input[type="checkbox"]')) requestAnimationFrame(updateValue); }} onPaste={(event) => { event.preventDefault(); const text = event.clipboardData.getData("text/plain"); document.execCommand("insertText", false, text); updateValue(); }} className="min-h-36 whitespace-pre-wrap break-words px-3 py-2 text-base leading-7 text-slate-800 outline-none sm:min-h-44 [&_blockquote]:my-2 [&_blockquote]:border-l-2 [&_blockquote]:border-slate-300 [&_blockquote]:pl-3 [&_h1]:my-2 [&_h1]:text-2xl [&_h1]:font-bold [&_h2]:my-2 [&_h2]:text-xl [&_h2]:font-semibold [&_h3]:my-2 [&_h3]:text-lg [&_h3]:font-semibold [&_ol]:my-2 [&_ol]:list-inside [&_ol]:list-decimal [&_pre]:my-2 [&_pre]:overflow-x-auto [&_pre]:rounded [&_pre]:bg-slate-100 [&_pre]:p-3 [&_ul]:my-2 [&_ul]:list-inside [&_ul]:list-disc" />
+      <div ref={editorRef} contentEditable suppressContentEditableWarning role="textbox" aria-multiline="true" data-placeholder={t("Write your note... Formatting appears as you type.")} onInput={() => { updateValue(); refreshActiveTools(); }} onKeyUp={refreshActiveTools} onMouseUp={refreshActiveTools} onKeyDown={continueTaskList} onBlur={updateValue} onClick={(event) => { if ((event.target as HTMLElement).matches('input[type="checkbox"]')) requestAnimationFrame(updateValue); }} onPaste={(event) => { event.preventDefault(); const text = event.clipboardData.getData("text/plain"); document.execCommand("insertText", false, text); updateValue(); }} className="min-h-36 whitespace-pre-wrap break-words px-3 py-2 text-base leading-7 text-slate-800 outline-none sm:min-h-44 [&_blockquote]:my-2 [&_blockquote]:border-l-2 [&_blockquote]:border-slate-300 [&_blockquote]:pl-3 [&_h1]:my-2 [&_h1]:text-2xl [&_h1]:font-bold [&_h2]:my-2 [&_h2]:text-xl [&_h2]:font-semibold [&_h3]:my-2 [&_h3]:text-lg [&_h3]:font-semibold [&_ol]:my-2 [&_ol]:list-inside [&_ol]:list-decimal [&_pre]:my-2 [&_pre]:overflow-x-auto [&_pre]:rounded [&_pre]:bg-slate-100 [&_pre]:p-3 [&_ul]:my-2 [&_ul]:list-inside [&_ul]:list-disc" />
       <style jsx>{`[data-placeholder]:empty:before { content: attr(data-placeholder); color: #94a3b8; pointer-events: none; }`}</style>
     </div>
   );

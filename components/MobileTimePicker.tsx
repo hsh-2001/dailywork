@@ -5,6 +5,7 @@ import { Input } from "antd";
 import { Picker } from "antd-mobile";
 import dayjs, { Dayjs } from "dayjs";
 import { Clock } from "lucide-react";
+import { useLanguage } from "@/i18n/LanguageProvider";
 
 interface MobileTimePickerProps {
   value?: Dayjs | null;
@@ -26,6 +27,7 @@ export default function MobileTimePicker({
   timeSuffix,
   minuteStep = 5,
 }: MobileTimePickerProps) {
+  const { t } = useLanguage();
   const [visible, setVisible] = useState(false);
 
   const hours = useMemo(
@@ -52,7 +54,7 @@ export default function MobileTimePicker({
       <Input
         readOnly
         size="large"
-        placeholder={placeholder}
+        placeholder={t(placeholder)}
         value={value ? dayjs(value).format("HH:mm") : ""}
         suffix={
           <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
@@ -64,7 +66,7 @@ export default function MobileTimePicker({
         className="cursor-pointer"
       />
       <Picker
-        title={title}
+        title={title ? t(title) : undefined}
         columns={[hours, minutes]}
         visible={visible}
         value={pickerValue}

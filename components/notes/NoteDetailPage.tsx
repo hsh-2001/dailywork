@@ -18,8 +18,11 @@ import {
 } from "lucide-react";
 import dayjs from "dayjs";
 import { useRouter } from "next/navigation";
+import { useLanguage } from "@/i18n/LanguageProvider";
+import "dayjs/locale/km";
 
 export default function NoteDetailPage({ noteId }: { noteId: number }) {
+  const { t, language } = useLanguage();
   const router = useRouter();
   const noteQuery = useNote(noteId);
   const setPinned = useSetNotePinned();
@@ -64,9 +67,9 @@ export default function NoteDetailPage({ noteId }: { noteId: number }) {
         <Alert
           type="error"
           showIcon
-          message="Unable to load this note."
+          message={t("Unable to load this note.")}
           action={
-            <Button onClick={() => router.push("/notes")}>Back to notes</Button>
+            <Button onClick={() => router.push("/notes")}>{t("Back to notes")}</Button>
           }
         />
       </main>
@@ -83,7 +86,7 @@ export default function NoteDetailPage({ noteId }: { noteId: number }) {
             onClick={() => router.push("/notes")}
             className="w-fit! !pl-0 !text-slate-500 hover:!text-slate-900"
           >
-            All notes
+            {t("All notes")}
           </Button>
           <div className="grid w-full grid-cols-3 gap-2 sm:w-auto sm:flex sm:items-center">
             <Button
@@ -95,12 +98,12 @@ export default function NoteDetailPage({ noteId }: { noteId: number }) {
               onClick={() =>
                 setPinned.mutate({ id: note.id, pinned: !note.pinned })
               }
-              aria-label={note.pinned ? "Unpin note" : "Pin note"}
-              title={note.pinned ? "Unpin note" : "Pin note"}
+              aria-label={t(note.pinned ? "Unpin note" : "Pin note")}
+              title={t(note.pinned ? "Unpin note" : "Pin note")}
               className={`!min-w-0 !px-2 sm:!px-3 ${note.pinned ? "!text-slate-700" : "!text-slate-500"}`}
             >
               <span className="hidden min-[420px]:inline">
-                {note.pinned ? "Pinned" : "Pin"}
+                {t(note.pinned ? "Pinned" : "Pin")}
               </span>
             </Button>
             <Button
@@ -120,25 +123,25 @@ export default function NoteDetailPage({ noteId }: { noteId: number }) {
               }
               aria-label={
                 note.status === "COMPLETED"
-                  ? "Mark note active"
-                  : "Mark note complete"
+                  ? t("Mark note active")
+                  : t("Mark note complete")
               }
-              title={note.status === "COMPLETED" ? "Mark active" : "Complete"}
+              title={t(note.status === "COMPLETED" ? "Mark active" : "Complete")}
               className="!min-w-0 !px-2 sm:!px-3"
             >
               <span className="hidden min-[420px]:inline">
-                {note.status === "COMPLETED" ? "Mark active" : "Complete"}
+                {t(note.status === "COMPLETED" ? "Mark active" : "Complete")}
               </span>
             </Button>
             <Button
               type="primary"
               icon={<Pencil size={15} />}
               onClick={() => router.push(`/notes/edit?id=${note.id}`)}
-              aria-label="Edit note"
-              title="Edit note"
+              aria-label={t("Edit note")}
+              title={t("Edit note")}
               className="!min-w-0 !rounded-lg !px-2 sm:!px-3"
             >
-              <span className="hidden min-[420px]:inline">Edit</span>
+              <span className="hidden min-[420px]:inline">{t("Edit")}</span>
             </Button>
           </div>
         </div>
@@ -148,7 +151,7 @@ export default function NoteDetailPage({ noteId }: { noteId: number }) {
             className="mb-3"
             type="error"
             showIcon
-            message="Unable to update pin. Please try again."
+            message={t("Unable to update pin. Please try again.")}
           />
         )}
         {setStatus.isError && (
@@ -156,7 +159,7 @@ export default function NoteDetailPage({ noteId }: { noteId: number }) {
             className="mb-3"
             type="error"
             showIcon
-            message="Unable to update note status. Please try again."
+            message={t("Unable to update note status. Please try again.")}
           />
         )}
         {updateNote.isError && (
@@ -164,25 +167,25 @@ export default function NoteDetailPage({ noteId }: { noteId: number }) {
             className="mb-3"
             type="error"
             showIcon
-            message="Unable to update checklist item. Please try again."
+            message={t("Unable to update checklist item. Please try again.")}
           />
         )}
 
         <article className="rounded-xl border border-slate-200/80 bg-white px-5 py-6 shadow-[0_8px_24px_rgba(15,23,42,0.035)] sm:px-8 sm:py-7">
           <header className="mb-6 border-b border-slate-100 pb-4">
             <p className="mb-2 text-xs font-semibold uppercase tracking-[0.14em] text-slate-400">
-              Note
+              {t("Note")}
             </p>
             <h1 className="wrap-break-word text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">
               {note.title}
             </h1>
             <p className="mt-2 text-xs text-slate-400">
-              Updated {dayjs(note.updatedAt).format("MMMM D, YYYY [at] h:mm A")}
+              {t("Updated {date}").replace("{date}", dayjs(note.updatedAt).locale(language).format("MMMM D, YYYY [at] h:mm A"))}
             </p>
             {note.status === "COMPLETED" && (
               <p className="mt-3 inline-flex items-center gap-1.5 rounded-md bg-emerald-50 px-2.5 py-1 text-sm font-medium text-emerald-700 ring-1 ring-inset ring-emerald-200">
                 <Check size={15} aria-hidden="true" />
-                Completed
+                {t("Completed")}
               </p>
             )}
             {note.deadline && (
@@ -193,9 +196,9 @@ export default function NoteDetailPage({ noteId }: { noteId: number }) {
                 <time dateTime={note.deadline}>
                   {note.status !== "COMPLETED" &&
                   dayjs(note.deadline).isBefore(dayjs(), "day")
-                    ? "Overdue · "
-                    : "Due "}
-                  {dayjs(note.deadline).format("MMMM D, YYYY")}
+                    ? `${t("Overdue")} · `
+                    : `${t("Due")} `}
+                  {dayjs(note.deadline).locale(language).format("MMMM D, YYYY")}
                 </time>
               </p>
             )}

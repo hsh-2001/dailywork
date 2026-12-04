@@ -9,10 +9,12 @@ import dayjs, { type Dayjs } from "dayjs";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import MobileDatePicker from "@/components/MobileDatePicker";
+import { useLanguage } from "@/i18n/LanguageProvider";
 
 type NoteEditorValues = Omit<INoteRequest, "deadline"> & { deadline?: Dayjs | null };
 
 export default function NoteEditorPage({ noteId }: { noteId: number | null }) {
+  const { t } = useLanguage();
   const router = useRouter();
   const screens = Grid.useBreakpoint();
   const isMobile = screens.md === false;
@@ -46,7 +48,7 @@ export default function NoteEditorPage({ noteId }: { noteId: number | null }) {
   if (noteId !== null && (noteQuery.isError || !note)) {
     return (
       <main className="mx-auto max-w-3xl px-4 py-5">
-        <Alert type="error" showIcon message="Unable to load this note." action={<Button onClick={() => router.push("/notes")}>Back to notes</Button>} />
+        <Alert type="error" showIcon message={t("Unable to load this note.")} action={<Button onClick={() => router.push("/notes")}>{t("Back to notes")}</Button>} />
       </main>
     );
   }
@@ -56,19 +58,19 @@ export default function NoteEditorPage({ noteId }: { noteId: number | null }) {
       <div className="mx-auto w-full max-w-4xl p-2 sm:px-5 sm:py-4">
         <header className="sticky top-[calc(3.5rem+env(safe-area-inset-top))] z-20 -mx-3 mb-3 flex min-h-10 items-center justify-between gap-3 border-b border-slate-200/80 bg-slate-50/95 px-3 py-2 backdrop-blur sm:-mx-5 sm:px-5 lg:top-16">
           <Button type="text" icon={<ArrowLeft size={16} />} onClick={() => router.push("/notes")} className="!pl-0 !text-slate-500 hover:!text-slate-900">
-            Notes
+            {t("Notes")}
           </Button>
           <div className="flex items-center gap-2">
-            <span className="hidden text-xs text-slate-400 sm:inline">{isSaving ? "Saving…" : "Changes save when you click Save"}</span>
-            <Button onClick={() => router.push("/notes")} disabled={isSaving}>Cancel</Button>
+            <span className="hidden text-xs text-slate-400 sm:inline">{isSaving ? t("Saving…") : t("Changes save when you click Save")}</span>
+            <Button onClick={() => router.push("/notes")} disabled={isSaving}>{t("Cancel")}</Button>
             <Button type="primary" htmlType="submit" form="note-editor-form" loading={isSaving} disabled={isSaving}>
-              Save
+              {t("Save")}
             </Button>
           </div>
         </header>
 
         <section className="rounded-xl border border-slate-200 bg-white p-2 sm:px-7 sm:py-6">
-          {error && <Alert className="mb-4" type="error" showIcon message="Unable to save this note. Your draft is still here; try again." />}
+          {error && <Alert className="mb-4" type="error" showIcon message={t("Unable to save this note. Your draft is still here; try again.")} />}
           <Form<NoteEditorValues>
             id="note-editor-form"
             form={form}
@@ -80,26 +82,26 @@ export default function NoteEditorPage({ noteId }: { noteId: number | null }) {
             <Form.Item
               name="title"
               rules={[
-                { required: true, whitespace: true, message: "Enter a title" },
-                { max: 200, message: "Titles can be up to 200 characters" },
+                { required: true, whitespace: true, message: t("Enter a title") },
+                { max: 200, message: t("Titles can be up to 200 characters") },
               ]}
               className="!mb-3"
             >
               <Input
                 maxLength={200}
-                aria-label="Note title"
-                placeholder="Untitled"
+                aria-label={t("Note title")}
+                placeholder={t("Untitled")}
                 className="!h-auto !rounded-none !border-0 !px-0 !py-1 !text-2xl !font-semibold !shadow-none placeholder:!text-slate-300 focus:!shadow-none sm:!text-3xl"
               />
             </Form.Item>
             <Form.Item name="deadline" className="!mb-4">
               {isMobile ? (
-                <MobileDatePicker title="Deadline" allowClear placeholder="Set a deadline" />
+                <MobileDatePicker title={t("Deadline")} allowClear placeholder={t("Set a deadline")} />
               ) : (
                 <DatePicker
                   allowClear
                   format="MMM D, YYYY"
-                  placeholder="Set a deadline"
+                  placeholder={t("Set a deadline")}
                   suffixIcon={<CalendarClock size={15} />}
                   className="!w-full sm:!w-64"
                 />
@@ -107,7 +109,7 @@ export default function NoteEditorPage({ noteId }: { noteId: number | null }) {
             </Form.Item>
             <Form.Item
               name="content"
-              rules={[{ required: true, whitespace: true, message: "Enter some content" }]}
+              rules={[{ required: true, whitespace: true, message: t("Enter some content") }]}
               className="!mb-0"
             >
               <NoteRichEditor />

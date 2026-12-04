@@ -7,6 +7,7 @@ import type { WorkDaySelection } from "@/shares/dtos/record/recordResponse";
 import { CalendarDays } from "lucide-react";
 import MobileDatePicker from "./MobileDatePicker";
 import MobileTimePicker from "./MobileTimePicker";
+import { useLanguage } from "@/i18n/LanguageProvider";
 
 export interface OTRecordFormValues {
   workDate: Dayjs;
@@ -35,6 +36,7 @@ export default function OTRecordForm({
   projectsLoading,
   currentProject,
 }: OTRecordFormProps) {
+  const { t } = useLanguage();
   const screens = Grid.useBreakpoint();
   // `screens` is {} on the first render, so only treat as mobile once md is explicitly false
   const isMobile = screens.md === false;
@@ -66,11 +68,11 @@ export default function OTRecordForm({
     >
       <Form.Item
         name="workDate"
-        label="Work Date"
-        rules={[{ required: true, message: "Please select work date" }]}
+        label={t("Work Date")}
+        rules={[{ required: true, message: t("Please select work date") }]}
       >
         {isMobile ? (
-          <MobileDatePicker title="Work date" />
+          <MobileDatePicker title={t("Work date")} />
         ) : (
           <DatePicker className="w-full" suffixIcon={<CalendarDays size={16} />} />
         )}
@@ -79,11 +81,11 @@ export default function OTRecordForm({
       <div className="grid grid-cols-2 gap-3 sm:gap-4">
         <Form.Item
           name="startTime"
-          label="Start Time"
-          rules={[{ required: true, message: "Select start time" }]}
+          label={t("Start Time")}
+          rules={[{ required: true, message: t("Select start time") }]}
         >
           {isMobile ? (
-            <MobileTimePicker title="Start time" placeholder="Start" />
+            <MobileTimePicker title={t("Start time")} placeholder={t("Start")} />
           ) : (
             <TimePicker className="w-full" format="HH:mm" />
           )}
@@ -91,10 +93,10 @@ export default function OTRecordForm({
 
         <Form.Item
           name="endTime"
-          label="End Time"
+          label={t("End Time")}
           dependencies={["startTime"]}
           rules={[
-            { required: true, message: "Select end time" },
+            { required: true, message: t("Select end time") },
             ({ getFieldValue }) => ({
               validator(_, value) {
                 const start = getFieldValue("startTime");
@@ -106,13 +108,13 @@ export default function OTRecordForm({
                 ) {
                   return Promise.resolve();
                 }
-                return Promise.reject(new Error("End time must differ from start time"));
+                return Promise.reject(new Error(t("End time must differ from start time")));
               },
             }),
           ]}
         >
           {isMobile ? (
-            <MobileTimePicker title="End time" placeholder="End" />
+            <MobileTimePicker title={t("End time")} placeholder={t("End")} />
           ) : (
             <TimePicker className="w-full" format="HH:mm" />
           )}
@@ -120,16 +122,16 @@ export default function OTRecordForm({
       </div>
 
       <div className="grid grid-cols-2 gap-3 sm:gap-4">
-        <Form.Item name="breakStartTime" label="Break Start">
+        <Form.Item name="breakStartTime" label={t("Break Start")}>
           {isMobile ? (
-            <MobileTimePicker title="Break start" placeholder="Optional" />
+            <MobileTimePicker title={t("Break start")} placeholder={t("Optional")} />
           ) : (
-            <TimePicker className="w-full" format="HH:mm" placeholder="Optional" />
+            <TimePicker className="w-full" format="HH:mm" placeholder={t("Optional")} />
           )}
         </Form.Item>
         <Form.Item
           name="breakEndTime"
-          label="Break End"
+          label={t("Break End")}
           dependencies={["startTime", "endTime", "breakStartTime"]}
           rules={[({ getFieldValue }) => ({
             validator(_, value) {
@@ -138,7 +140,7 @@ export default function OTRecordForm({
               const end = getFieldValue("endTime");
               if (!breakStart && !value) return Promise.resolve();
               if (!breakStart || !value) {
-                return Promise.reject(new Error("Enter both break start and break end times"));
+                return Promise.reject(new Error(t("Enter both break start and break end times")));
               }
               if (!start) return Promise.resolve();
 
@@ -151,12 +153,12 @@ export default function OTRecordForm({
                 ? minutes(value) + 1440
                 : minutes(value);
               if (breakStartMinute < workStart || breakEndMinute <= breakStartMinute) {
-                return Promise.reject(new Error("Break time must be after work starts"));
+                return Promise.reject(new Error(t("Break time must be after work starts")));
               }
               if (end) {
                 const workEnd = minutes(end) <= workStart ? minutes(end) + 1440 : minutes(end);
                 if (breakEndMinute > workEnd) {
-                  return Promise.reject(new Error("Break time must finish before work ends"));
+                  return Promise.reject(new Error(t("Break time must finish before work ends")));
                 }
               }
               return Promise.resolve();
@@ -164,64 +166,64 @@ export default function OTRecordForm({
           })]}
         >
           {isMobile ? (
-            <MobileTimePicker title="Break end" placeholder="Optional" />
+            <MobileTimePicker title={t("Break end")} placeholder={t("Optional")} />
           ) : (
-            <TimePicker className="w-full" format="HH:mm" placeholder="Optional" />
+            <TimePicker className="w-full" format="HH:mm" placeholder={t("Optional")} />
           )}
         </Form.Item>
       </div>
 
       <div className="grid grid-cols-1 gap-x-4 sm:grid-cols-2">
-        <Form.Item name="project" label="Project">
+        <Form.Item name="project" label={t("Project")}>
           <Select
             allowClear
-            placeholder="Select a project"
+            placeholder={t("Select a project")}
             options={projectOptions}
             loading={projectsLoading}
           />
         </Form.Item>
 
-        <Form.Item name="task" label="Task">
-          <Input placeholder="Enter task" enterKeyHint="next" allowClear />
+        <Form.Item name="task" label={t("Task")}>
+          <Input placeholder={t("Enter task")} enterKeyHint="next" allowClear />
         </Form.Item>
       </div>
 
-      <Form.Item name="note" label="Remark">
+      <Form.Item name="note" label={t("Remark")}>
         <Input.TextArea
           autoSize={{ minRows: 2, maxRows: 6 }}
-          placeholder="Enter note"
+          placeholder={t("Enter note")}
           enterKeyHint="done"
         />
       </Form.Item>
 
-      <Form.Item name="dayType" label="Day type">
+      <Form.Item name="dayType" label={t("Day type")}>
         <Radio.Group
           optionType="button"
           size="small"
           buttonStyle="solid"
           options={[
-            { value: "NORMAL", label: "Normal day" },
-            { value: "NORMAL_HOLIDAY", label: "Normal holiday" },
-            { value: "SPECIAL_DAY", label: "Special day" },
+            { value: "NORMAL", label: t("Normal day") },
+            { value: "NORMAL_HOLIDAY", label: t("Normal holiday") },
+            { value: "SPECIAL_DAY", label: t("Special day") },
           ]}
           className="flex flex-wrap"
         />
       </Form.Item>
 
       <div className="grid grid-cols-1 gap-x-4 sm:grid-cols-2">
-        <Form.Item name="bookingStatus" label="Booking status" rules={[{ required: true }]}>
+        <Form.Item name="bookingStatus" label={t("Booking status")} rules={[{ required: true }]}>
           <Select options={[
-            { value: "PENDING", label: "Pending" },
-            { value: "BOOKED", label: "Booked" },
-            { value: "CANCELLED", label: "Cancelled" },
+            { value: "PENDING", label: t("Pending") },
+            { value: "BOOKED", label: t("Booked") },
+            { value: "CANCELLED", label: t("Cancelled") },
           ]} />
         </Form.Item>
-        <Form.Item name="submitStatus" label="Submit status" rules={[{ required: true }]}>
+        <Form.Item name="submitStatus" label={t("Submit status")} rules={[{ required: true }]}>
           <Select options={[
-            { value: "NOT_SUBMITTED", label: "Not submitted" },
-            { value: "SUBMITTED", label: "Submitted" },
-            { value: "APPROVED", label: "Approved" },
-            { value: "REJECTED", label: "Rejected" },
+            { value: "NOT_SUBMITTED", label: t("Not submitted") },
+            { value: "SUBMITTED", label: t("Submitted") },
+            { value: "APPROVED", label: t("Approved") },
+            { value: "REJECTED", label: t("Rejected") },
           ]} />
         </Form.Item>
       </div>

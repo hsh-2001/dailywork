@@ -10,6 +10,7 @@ export const healthReminderSettingsTable = pgTable(
       .primaryKey()
       .references(() => usersTable.userId, { onDelete: "cascade" }),
     eyeBreakGoal: integer("eye_break_goal").notNull().default(8),
+    eyeDailyResetAt: varchar("eye_daily_reset_at", { length: 5 }).notNull().default("00:00"),
     eyeRemindersEnabled: boolean("eye_reminders_enabled").notNull().default(false),
     eyeReminderIntervalMinutes: integer("eye_reminder_interval_minutes").notNull().default(20),
     eyeReminderMessage: varchar("eye_reminder_message", { length: 500 })
@@ -17,6 +18,7 @@ export const healthReminderSettingsTable = pgTable(
       .default(DEFAULT_EYE_REMINDER_MESSAGE),
     nextEyeReminderAt: timestamp("next_eye_reminder_at"),
     movementGoalMinutes: integer("movement_goal_minutes").notNull().default(30),
+    movementDailyResetAt: varchar("movement_daily_reset_at", { length: 5 }).notNull().default("00:00"),
     movementRemindersEnabled: boolean("movement_reminders_enabled").notNull().default(false),
     movementReminderIntervalMinutes: integer("movement_reminder_interval_minutes").notNull().default(60),
     movementReminderMessage: varchar("movement_reminder_message", { length: 500 })

@@ -6,6 +6,7 @@ import { DatePicker } from "antd-mobile";
 import dayjs, { Dayjs } from "dayjs";
 import { Calendar, X } from "lucide-react";
 import { APP_TZ } from "@/utils/datetime"; // also registers the dayjs utc/timezone plugins
+import { useLanguage } from "@/i18n/LanguageProvider";
 
 interface MobileDatePickerProps {
   value?: Dayjs | null;
@@ -48,7 +49,11 @@ export default function MobileDatePicker({
   min,
   max,
 }: MobileDatePickerProps) {
+  const { t } = useLanguage();
   const [visible, setVisible] = useState(false);
+  const displayValue = value
+    ? value.format("DD MMM YYYY").replace(/\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\b/, (month) => t(month))
+    : "";
 
   // Stable Date objects: a new Date on every render makes the controlled wheel reset
   const wheelValue = useMemo(
@@ -69,14 +74,14 @@ export default function MobileDatePicker({
       <Input
         readOnly
         size="large"
-        placeholder={placeholder}
-        value={value ? value.format("DD MMM YYYY") : ""}
+        placeholder={t(placeholder)}
+        value={displayValue}
         suffix={
           <span className="flex items-center gap-1">
             {allowClear && value && (
               <button
                 type="button"
-                aria-label={`Clear ${title?.toLowerCase() ?? "date"}`}
+                aria-label={`${t("Clear")} ${title ? t(title).toLowerCase() : t("date")}`}
                 onClick={(event) => {
                   event.stopPropagation();
                   onChange?.(null);
@@ -93,16 +98,16 @@ export default function MobileDatePicker({
         className="cursor-pointer"
       />
       <DatePicker
-        title={title}
-        cancelText="Cancel"
-        confirmText="Confirm"
+        title={title ? t(title) : undefined}
+        cancelText={t("Cancel")}
+        confirmText={t("Confirm")}
         precision="day"
         visible={visible}
         value={wheelValue}
         min={minDate}
         max={maxDate}
         renderLabel={(type, data) =>
-          type === "month" ? MONTHS[data - 1] : String(data)
+          type === "month" ? t(MONTHS[data - 1]) : String(data)
         }
         onClose={() => setVisible(false)}
         onConfirm={(date) => onChange?.(fromWheelDate(date))}

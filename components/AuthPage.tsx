@@ -13,11 +13,13 @@ import {
 } from "firebase/auth";
 import { authSessionQueryKey } from "@/hooks/auth-session.hook";
 import { getFirebaseAuth } from "@/lib/auth/firebase";
+import { useLanguage } from "@/i18n/LanguageProvider";
 
 const EMAIL_STORAGE_KEY = "daily-work-email-link-address";
 const NAME_STORAGE_KEY = "daily-work-email-link-name";
 
 export default function AuthPage({ isSignUp }: { isSignUp: boolean }) {
+  const { t } = useLanguage();
   const router = useRouter();
   const queryClient = useQueryClient();
   const [email, setEmail] = useState("");
@@ -176,10 +178,10 @@ export default function AuthPage({ isSignUp }: { isSignUp: boolean }) {
       <section className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7 md:p-9">
         <Link href="/" className="text-sm font-semibold text-slate-800">Daily Work</Link>
         <h1 className="mt-6 text-2xl font-bold tracking-tight text-slate-900 sm:mt-7">
-          {isCompletingLink ? "Complete sign-in" : isResettingPassword ? "Password help" : isSignUp ? "Create your account" : "Welcome back"}
+          {t(isCompletingLink ? "Complete sign-in" : isResettingPassword ? "Password help" : isSignUp ? "Create your account" : "Welcome back")}
         </h1>
         <p className="mt-2 text-sm leading-6 text-slate-500">
-          {isCompletingLink
+          {t(isCompletingLink
             ? "Enter the same email address that received this link."
             : isResettingPassword
               ? "To change a Daily Work password, sign in and update it from Profile using your current password."
@@ -187,17 +189,17 @@ export default function AuthPage({ isSignUp }: { isSignUp: boolean }) {
               ? "Create an account with any valid email format and a password. Email verification is not required."
               : signInMethod === "password"
                 ? "Sign in with the email and password saved for your Daily Work account."
-                : "We’ll email you a one-time sign-in link. No password needed."}
+              : "We’ll email you a one-time sign-in link. No password needed.")}
         </p>
         {!isSignUp && !isCompletingLink && !isResettingPassword && (
-          <div className="mt-5 grid grid-cols-2 gap-1 rounded-lg bg-slate-100 p-1 sm:mt-6 sm:gap-2" role="group" aria-label="Sign-in method">
+          <div className="mt-5 grid grid-cols-2 gap-1 rounded-lg bg-slate-100 p-1 sm:mt-6 sm:gap-2" role="group" aria-label={t("Sign-in method")}>
             <button
               type="button"
               aria-pressed={signInMethod === "password"}
               onClick={() => setSignInMethod("password")}
               className={`min-h-11 whitespace-nowrap rounded-md px-2 py-2 text-xs font-medium sm:px-3 sm:text-sm ${signInMethod === "password" ? "bg-white text-slate-900 shadow-sm" : "text-slate-600 hover:text-slate-900"}`}
             >
-              Password
+              {t("Password")}
             </button>
             <button
               type="button"
@@ -205,24 +207,24 @@ export default function AuthPage({ isSignUp }: { isSignUp: boolean }) {
               onClick={() => setSignInMethod("email-link")}
               className={`min-h-11 whitespace-nowrap rounded-md px-2 py-2 text-xs font-medium sm:px-3 sm:text-sm ${signInMethod === "email-link" ? "bg-white text-slate-900 shadow-sm" : "text-slate-600 hover:text-slate-900"}`}
             >
-              One-time link
+              {t("One-time link")}
             </button>
           </div>
         )}
         <form className="mt-6 space-y-4 sm:mt-7" onSubmit={submit}>
-          {!isCompletingLink && isSignUp && <label className="block text-sm font-medium text-slate-700">Name<input name="name" required autoComplete="name" maxLength={255} className="mt-1.5 block min-h-12 w-full rounded-lg border border-slate-300 px-3 py-2.5 font-normal" /></label>}
-          <label className="block text-sm font-medium text-slate-700">Email<input name="email" type="email" required autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} className="mt-1.5 block min-h-12 w-full rounded-lg border border-slate-300 px-3 py-2.5 font-normal" /></label>
-          {!isCompletingLink && (isSignUp || (!isResettingPassword && signInMethod === "password")) && <label className="block text-sm font-medium text-slate-700">Password<input name="password" type="password" required minLength={6} autoComplete={isSignUp ? "new-password" : "current-password"} className="mt-1.5 block min-h-12 w-full rounded-lg border border-slate-300 px-3 py-2.5 font-normal" /></label>}
-          {!isCompletingLink && isSignUp && <label className="block text-sm font-medium text-slate-700">Confirm password<input name="confirmPassword" type="password" required minLength={6} autoComplete="new-password" className="mt-1.5 block min-h-12 w-full rounded-lg border border-slate-300 px-3 py-2.5 font-normal" /></label>}
+          {!isCompletingLink && isSignUp && <label className="block text-sm font-medium text-slate-700">{t("Name")}<input name="name" required autoComplete="name" maxLength={255} className="mt-1.5 block min-h-12 w-full rounded-lg border border-slate-300 px-3 py-2.5 font-normal" /></label>}
+          <label className="block text-sm font-medium text-slate-700">{t("Email")}<input name="email" type="email" required autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} className="mt-1.5 block min-h-12 w-full rounded-lg border border-slate-300 px-3 py-2.5 font-normal" /></label>
+          {!isCompletingLink && (isSignUp || (!isResettingPassword && signInMethod === "password")) && <label className="block text-sm font-medium text-slate-700">{t("Password")}<input name="password" type="password" required minLength={6} autoComplete={isSignUp ? "new-password" : "current-password"} className="mt-1.5 block min-h-12 w-full rounded-lg border border-slate-300 px-3 py-2.5 font-normal" /></label>}
+          {!isCompletingLink && isSignUp && <label className="block text-sm font-medium text-slate-700">{t("Confirm password")}<input name="confirmPassword" type="password" required minLength={6} autoComplete="new-password" className="mt-1.5 block min-h-12 w-full rounded-lg border border-slate-300 px-3 py-2.5 font-normal" /></label>}
           {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
           {notice && <p role="status" className="text-sm text-emerald-700">{notice}</p>}
           <button disabled={busy} className="min-h-12 w-full rounded-lg bg-slate-800 px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-700 disabled:opacity-60">
-            {busy ? "Please wait…" : isCompletingLink ? "Complete sign-in" : isResettingPassword ? "Show password help" : isSignUp ? "Create account" : signInMethod === "password" ? "Sign in with password" : "Email me a sign-in link"}
+            {t(busy ? "Please wait…" : isCompletingLink ? "Complete sign-in" : isResettingPassword ? "Show password help" : isSignUp ? "Create account" : signInMethod === "password" ? "Sign in with password" : "Email me a sign-in link")}
           </button>
         </form>
-        {!isSignUp && !isCompletingLink && !isResettingPassword && signInMethod === "password" && <button type="button" onClick={() => { setIsResettingPassword(true); setError(""); setNotice(""); }} className="mt-4 block w-full text-center text-sm font-semibold text-slate-700 hover:text-slate-950">Forgot password?</button>}
-        {isResettingPassword && <button type="button" onClick={() => { setIsResettingPassword(false); setError(""); setNotice(""); }} className="mt-4 block w-full text-center text-sm font-semibold text-slate-700 hover:text-slate-950">Back to sign in</button>}
-        {!isCompletingLink && <p className="mt-6 text-center text-sm text-slate-500">{isSignUp ? "Already have an account? " : "New to Daily Work? "}<Link className="font-semibold text-slate-700 hover:text-slate-950" href={isSignUp ? "/auth/sign-in" : "/auth/sign-up"}>{isSignUp ? "Sign in" : "Create an account"}</Link></p>}
+        {!isSignUp && !isCompletingLink && !isResettingPassword && signInMethod === "password" && <button type="button" onClick={() => { setIsResettingPassword(true); setError(""); setNotice(""); }} className="mt-4 block w-full text-center text-sm font-semibold text-slate-700 hover:text-slate-950">{t("Forgot password?")}</button>}
+        {isResettingPassword && <button type="button" onClick={() => { setIsResettingPassword(false); setError(""); setNotice(""); }} className="mt-4 block w-full text-center text-sm font-semibold text-slate-700 hover:text-slate-950">{t("Back to sign in")}</button>}
+        {!isCompletingLink && <p className="mt-6 text-center text-sm text-slate-500">{t(isSignUp ? "Already have an account? " : "New to Daily Work? ")}<Link className="font-semibold text-slate-700 hover:text-slate-950" href={isSignUp ? "/auth/sign-in" : "/auth/sign-up"}>{t(isSignUp ? "Sign in" : "Create an account")}</Link></p>}
       </section>
     </main>
   );

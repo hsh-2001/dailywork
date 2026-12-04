@@ -4,6 +4,8 @@ import { CalendarClock, Check, Circle, MoreHorizontal, Pin, StickyNote } from "l
 import dayjs from "dayjs";
 import type { INoteResponse } from "@/shares/dtos/note/note";
 import NoteContent from "@/components/notes/NoteContent";
+import { useLanguage } from "@/i18n/LanguageProvider";
+import "dayjs/locale/km";
 
 interface NoteCardProps {
   note: INoteResponse;
@@ -24,12 +26,13 @@ export default function NoteCard({
   onDelete,
   isPinning,
 }: NoteCardProps) {
+  const { t, language } = useLanguage();
   const items: MenuProps["items"] = [
-    { key: "edit", label: "Edit note" },
-    { key: "status", label: note.status === "COMPLETED" ? "Mark active" : "Mark completed", icon: note.status === "COMPLETED" ? <Circle size={14} /> : <Check size={14} /> },
-    { key: "pin", label: note.pinned ? "Unpin note" : "Pin note" },
+    { key: "edit", label: t("Edit note") },
+    { key: "status", label: t(note.status === "COMPLETED" ? "Mark active" : "Mark completed"), icon: note.status === "COMPLETED" ? <Circle size={14} /> : <Check size={14} /> },
+    { key: "pin", label: t(note.pinned ? "Unpin note" : "Pin note") },
     { type: "divider" },
-    { key: "delete", label: "Delete note", danger: true },
+    { key: "delete", label: t("Delete note"), danger: true },
   ];
 
   const handleAction: MenuProps["onClick"] = ({ key }) => {
@@ -58,17 +61,17 @@ export default function NoteCard({
       <div className="min-w-0 flex-1">
         <div className="flex min-w-0 items-center gap-2">
           <h2 className="truncate text-sm font-semibold text-slate-900 sm:text-[15px]">{note.title}</h2>
-          {note.pinned && <Pin size={13} className="shrink-0 fill-slate-500 text-slate-500" aria-label="Pinned" role="img" />}
+          {note.pinned && <Pin size={13} className="shrink-0 fill-slate-500 text-slate-500" aria-label={t("Pinned")} role="img" />}
         </div>
         <div className="mt-1.5 line-clamp-3 max-h-12 overflow-hidden text-xs leading-4 text-slate-500 [&_blockquote]:border-slate-200 [&_blockquote]:pl-2 [&_h1]:text-sm [&_h2]:text-xs [&_h3]:text-xs">
           <NoteContent content={note.content} />
         </div>
-        {note.status === "COMPLETED" && <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold leading-4 text-emerald-700 ring-1 ring-inset ring-emerald-200"><Check size={11} aria-hidden="true" />Completed</span>}
+        {note.status === "COMPLETED" && <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold leading-4 text-emerald-700 ring-1 ring-inset ring-emerald-200"><Check size={11} aria-hidden="true" />{t("Completed")}</span>}
         {note.deadline && (() => {
-          const deadline = dayjs(note.deadline);
+          const deadline = dayjs(note.deadline).locale(language);
           const overdue = note.status !== "COMPLETED" && deadline.isBefore(dayjs(), "day");
           const dueToday = deadline.isSame(dayjs(), "day");
-          const label = overdue ? "Overdue" : dueToday ? "Due today" : "Due";
+          const label = t(overdue ? "Overdue" : dueToday ? "Due today" : "Due");
           const badgeColor = overdue
             ? "bg-red-50 text-red-700 ring-red-200"
             : dueToday
@@ -81,11 +84,11 @@ export default function NoteCard({
         })()}
       </div>
       <time className="hidden shrink-0 text-xs text-slate-400 md:block" dateTime={note.updatedAt}>
-        {dayjs(note.updatedAt).format("MMM D, YYYY")}
+        {dayjs(note.updatedAt).locale(language).format("MMM D, YYYY")}
       </time>
       <div onClick={(event) => event.stopPropagation()} onKeyDown={(event) => event.stopPropagation()}>
         <Dropdown menu={{ items, onClick: handleAction }} trigger={["click"]} placement="bottomRight">
-          <Button type="text" size="small" icon={<MoreHorizontal size={18} />} aria-label={`Actions for ${note.title}`} title="Note actions" disabled={isPinning} className="!h-9 !w-9 !min-w-9 !text-slate-500 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100" />
+          <Button type="text" size="small" icon={<MoreHorizontal size={18} />} aria-label={t("Actions for {title}").replace("{title}", note.title)} title={t("Note actions")} disabled={isPinning} className="!h-9 !w-9 !min-w-9 !text-slate-500 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100" />
         </Dropdown>
       </div>
     </article>

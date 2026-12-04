@@ -5,6 +5,7 @@ import type { IRecordResponse } from "@/shares/dtos/record/recordResponse";
 import { formatTime } from "@/utils/datetime";
 import { getRecordDayType } from "@/utils/workday-type";
 import RecordStatusBadges from "@/components/RecordStatusBadges";
+import { useLanguage } from "@/i18n/LanguageProvider";
 
 interface RecordListProps {
   data: IRecordResponse[];
@@ -30,8 +31,9 @@ const formatTotal = (value: number | null) => {
 };
 
 function LoadingRecords() {
+  const { t } = useLanguage();
   return (
-    <div aria-label="Loading work logs" className="divide-y divide-slate-100">
+    <div aria-label={t("Loading work logs")} className="divide-y divide-slate-100">
       {[0, 1, 2].map((item) => (
         <div
           key={item}
@@ -59,6 +61,7 @@ export default function RecordList({
   onEdit,
   onDelete,
 }: RecordListProps) {
+  const { t } = useLanguage();
   const hasRecords = data.length > 0;
   const screens = Grid.useBreakpoint();
   const isMobile = screens.md === false;
@@ -80,10 +83,10 @@ export default function RecordList({
       ) : hasRecords ? (
         <>
           <div className="hidden grid-cols-[1fr_1fr_1.3fr_auto] gap-3 border-b border-slate-100 bg-slate-50/80 px-5 py-2 text-[10px] font-semibold uppercase tracking-wide text-slate-500 md:grid">
-            <span>Work date</span>
-            <span>Hours</span>
-            <span>Project &amp; task</span>
-            <span className="pr-1">Duration</span>
+            <span>{t("Work date")}</span>
+            <span>{t("Hours")}</span>
+            <span>{t("Project & task")}</span>
+            <span className="pr-1">{t("Duration")}</span>
           </div>
 
           <ul className="divide-y divide-slate-100">
@@ -114,8 +117,8 @@ export default function RecordList({
                         getRecordDayType(record) === "normalHoliday") && (
                         <span className="shrink-0 rounded-full bg-slate-100 px-1.5 py-0.5 text-[9px] font-medium text-slate-700 ring-1 ring-inset ring-slate-200">
                           {getRecordDayType(record) === "specialDay"
-                            ? "Special day"
-                            : "Normal holiday"}
+                            ? t("Special day")
+                            : t("Normal holiday")}
                         </span>
                       )}
                     </div>
@@ -129,7 +132,7 @@ export default function RecordList({
                         icon={<Pencil size={16} />}
                         aria-label={`Edit work log from ${record.workDate}`}
                         onClick={() => onEdit(record.id)}
-                        title="Edit work log"
+                        title={t("Edit work log")}
                         className="!h-8 !w-8 !min-w-8 !border-0 !bg-transparent !p-0 !text-slate-500 !shadow-none hover:!bg-transparent hover:!text-slate-900"
                       />
                       <Button
@@ -145,11 +148,11 @@ export default function RecordList({
                   </div>
                   <div className="mt-0.5 flex min-w-0 items-center justify-between gap-2 text-[11px] leading-4">
                     <p className="min-w-0 truncate font-medium text-slate-700">
-                      {[record.project, record.task].filter(Boolean).join(" · ") || "No project or task"}
+                      {[record.project, record.task].filter(Boolean).join(" · ") || t("No project or task")}
                     </p>
                     <p className="flex shrink-0 items-center gap-1 whitespace-nowrap tabular-nums text-slate-500">
                       <Clock3 size={12} aria-hidden="true" />
-                      {formatTime(record.startTime)}–{record.endTime ? formatTime(record.endTime) : <span className="ml-1 inline-flex rounded-full bg-amber-50 px-1.5 py-0.5 text-[9px] font-semibold text-amber-700 ring-1 ring-inset ring-amber-200">In progress</span>}
+                          {formatTime(record.startTime)}–{record.endTime ? formatTime(record.endTime) : <span className="ml-1 inline-flex rounded-full bg-amber-50 px-1.5 py-0.5 text-[9px] font-semibold text-amber-700 ring-1 ring-inset ring-amber-200">{t("In progress")}</span>}
                     </p>
                   </div>
                   <RecordStatusBadges bookingStatus={record.bookingStatus} submitStatus={record.submitStatus} />
@@ -171,8 +174,8 @@ export default function RecordList({
                         getRecordDayType(record) === "normalHoliday") && (
                         <span className="mt-1 inline-flex rounded-full bg-slate-100 px-1.5 py-0.5 text-[9px] font-medium text-slate-700 ring-1 ring-inset ring-slate-200">
                           {getRecordDayType(record) === "specialDay"
-                            ? "Special day"
-                            : "Normal holiday"}
+                            ? t("Special day")
+                            : t("Normal holiday")}
                         </span>
                       )}
                     </div>
@@ -180,17 +183,17 @@ export default function RecordList({
 
                   <div className="flex items-center gap-2 text-[13px] text-slate-600 md:pl-0">
                     <Clock3 size={14} className="shrink-0 text-slate-400" aria-hidden="true" />
-                    <span className="tabular-nums">{formatTime(record.startTime)} – {record.endTime ? formatTime(record.endTime) : <span className="ml-1 inline-flex rounded-full bg-amber-50 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700 ring-1 ring-inset ring-amber-200">In progress</span>}</span>
+                    <span className="tabular-nums">{formatTime(record.startTime)} – {record.endTime ? formatTime(record.endTime) : <span className="ml-1 inline-flex rounded-full bg-amber-50 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700 ring-1 ring-inset ring-amber-200">{t("In progress")}</span>}</span>
                   </div>
 
                   <div className="min-w-0 md:pr-2">
                     <p className="truncate text-[13px] font-medium text-slate-800">
-                      {record.project || record.task || "No project or task"}
+                      {record.project || record.task || t("No project or task")}
                     </p>
                     <p className="truncate text-[11px] text-slate-500">
                       {record.project && record.task
                         ? record.task
-                        : record.note || (record.project ? "No task details" : "Add project or task details")}
+                        : record.note || (record.project ? t("No task details") : t("Add project or task details"))}
                     </p>
                     <RecordStatusBadges bookingStatus={record.bookingStatus} submitStatus={record.submitStatus} />
                   </div>
@@ -206,7 +209,7 @@ export default function RecordList({
                         icon={<Pencil size={16} />}
                         aria-label={`Edit work log from ${record.workDate}`}
                         onClick={() => onEdit(record.id)}
-                        title="Edit work log"
+                        title={t("Edit work log")}
                         className="!h-8 !w-8 !min-w-8 !border-0 !bg-transparent !p-0 !text-slate-500 !shadow-none hover:!bg-transparent hover:!text-slate-900"
                       />
                       <Button
@@ -234,22 +237,22 @@ export default function RecordList({
 
           <div className="flex flex-col gap-2 border-t border-slate-100 px-3.5 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:py-3">
             <p className="text-xs text-slate-500" aria-live="polite">
-              Showing {firstItem}–{lastItem} of {total} work logs
+              {t("Showing")} {firstItem}–{lastItem} {t("of")} {total} {t("work logs")}
             </p>
             {isMobile ? (
-              <nav aria-label="Work log pages" className="flex items-center justify-between gap-3">
+              <nav aria-label={t("Work log pages")} className="flex items-center justify-between gap-3">
                 <Button
-                  aria-label="Previous page"
+                  aria-label={t("Previous page")}
                   icon={<ChevronLeft size={16} />}
                   disabled={pagination.page <= 1}
                   onClick={() => onPaginationChange({ ...pagination, page: pagination.page - 1 })}
                   className="!h-9 !w-9 !min-w-9 !p-0"
                 />
                 <span className="min-w-20 text-center text-xs font-medium tabular-nums text-slate-600" aria-current="page">
-                  Page {pagination.page} of {totalPages}
+                  {t("Page")} {pagination.page} {t("of")} {totalPages}
                 </span>
                 <Button
-                  aria-label="Next page"
+                  aria-label={t("Next page")}
                   icon={<ChevronRight size={16} />}
                   disabled={pagination.page >= totalPages}
                   onClick={() => onPaginationChange({ ...pagination, page: pagination.page + 1 })}
@@ -274,12 +277,12 @@ export default function RecordList({
           <span className="mx-auto flex size-12 items-center justify-center rounded-xl bg-slate-100 text-slate-500">
             <CalendarDays size={22} aria-hidden="true" />
           </span>
-          <h3 className="mt-4 text-sm font-semibold text-slate-900">No work logs yet</h3>
+          <h3 className="mt-4 text-sm font-semibold text-slate-900">{t("No work logs yet")}</h3>
           <p className="mx-auto mt-1 max-w-sm text-sm leading-6 text-slate-500">
-            Add your first entry to keep your hours and project details together.
+            {t("Add your first entry to keep your hours and project details together.")}
           </p>
           <Link href="/ot-record/add" className="mt-4 inline-flex min-h-10 items-center gap-2 rounded-lg bg-slate-800 px-4 text-sm font-semibold text-white transition-colors hover:bg-slate-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-500">
-            Add work log <ArrowRight size={15} aria-hidden="true" />
+            {t("Add work log")} <ArrowRight size={15} aria-hidden="true" />
           </Link>
         </div>
       )}

@@ -1,4 +1,5 @@
 import type { BookingStatus, SubmitStatus } from "@/shares/dtos/record/recordResponse";
+import { useLanguage } from "@/i18n/LanguageProvider";
 
 const bookingStatusBadge: Record<BookingStatus, { label: string; className: string }> = {
   PENDING: { label: "Pending booking", className: "bg-amber-50 text-amber-700 ring-amber-200" },
@@ -20,6 +21,7 @@ export default function RecordStatusBadges({
   bookingStatus: BookingStatus;
   submitStatus: SubmitStatus;
 }) {
+  const { t } = useLanguage();
   const badges = [
     bookingStatusBadge[bookingStatus],
     submitStatusBadge[submitStatus],
@@ -32,7 +34,7 @@ export default function RecordStatusBadges({
           key={label}
           className={`rounded-full px-1.5 py-0.5 text-[9px] font-medium leading-3 ring-1 ring-inset ${className}`}
         >
-          {label}
+          {t(label)}
         </span>
       ))}
     </div>

@@ -8,8 +8,10 @@ import { useState } from "react";
 import { authSessionQueryKey, useAuthSession } from "@/hooks/auth-session.hook";
 import { signOut } from "firebase/auth";
 import { getFirebaseAuth } from "@/lib/auth/firebase";
+import { useLanguage } from "@/i18n/LanguageProvider";
 
 export default function AuthControls() {
+  const { t } = useLanguage();
   const router = useRouter();
   const queryClient = useQueryClient();
   const { data: user } = useAuthSession();
@@ -38,8 +40,8 @@ export default function AuthControls() {
   };
 
   return <div className="flex shrink-0 items-center gap-2">
-    {signOutError && <span role="alert" className="text-xs text-red-600">{signOutError}</span>}
+    {signOutError && <span role="alert" className="text-xs text-red-600">{t(signOutError)}</span>}
     <span className="hidden max-w-40 truncate text-xs text-slate-500 sm:block">{user.name || user.email}</span>
-    <Button type="text" size="small" icon={<LogOut size={16} />} onClick={handleSignOut} loading={isSigningOut} aria-label="Sign out" title="Sign out" className="text-slate-500! hover:text-slate-900!" />
+    <Button type="text" size="small" icon={<LogOut size={16} />} onClick={handleSignOut} loading={isSigningOut} aria-label={t("Sign out")} title={t("Sign out")} className="text-slate-500! hover:text-slate-900!" />
   </div>;
 }

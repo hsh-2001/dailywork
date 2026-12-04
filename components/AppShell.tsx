@@ -42,11 +42,15 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   );
 
   useEffect(() => {
+    if (isLandingPage && authSession.isSuccess && authSession.data) {
+      router.replace("/dashboard");
+      return;
+    }
     if (!isPublicRoute && authSession.isSuccess && !authSession.data) {
       const next = `${pathname}${window.location.search}${window.location.hash}`;
       router.replace(`/auth/sign-in?next=${encodeURIComponent(next)}`);
     }
-  }, [authSession.data, authSession.isSuccess, isPublicRoute, pathname, router]);
+  }, [authSession.data, authSession.isSuccess, isLandingPage, isPublicRoute, pathname, router]);
 
   useEffect(() => {
     const viewport = window.visualViewport;
@@ -126,7 +130,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           </Link>
 
           {!isLandingPage && <nav
-            aria-label="Main navigation"
+            aria-label={t("Main navigation")}
             className="relative hidden grid-cols-5 items-center gap-0 rounded-full border border-slate-200/70 bg-slate-100/75 p-1 shadow-inner shadow-slate-900/[0.025] lg:grid"
           >
             <span
@@ -184,7 +188,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       </div>
 
       <nav
-        aria-label="Quick navigation"
+        aria-label={t("Quick navigation")}
         aria-hidden={keyboardOpen || isPublicRoute}
         className={`${keyboardOpen || isPublicRoute ? "hidden" : "fixed inset-x-0 bottom-0 z-20 px-3 pt-2 pb-[calc(env(safe-area-inset-bottom)+0.2rem)]"} lg:hidden`}
       >
@@ -204,7 +208,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                 <Link
                   href={href}
                   aria-current={active ? "page" : undefined}
-                  aria-label={label}
+                  aria-label={t(label)}
                   aria-disabled={active || undefined}
                   tabIndex={active ? -1 : undefined}
                   onClick={(event) => {

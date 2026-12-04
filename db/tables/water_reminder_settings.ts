@@ -18,6 +18,7 @@ export const waterReminderSettingsTable = pgTable(
     intervalMinutes: integer("interval_minutes").notNull().default(60),
     goalMl: integer("goal_ml").notNull().default(2000),
     servingMl: integer("serving_ml").notNull().default(250),
+    dailyResetAt: varchar("daily_reset_at", { length: 5 }).notNull().default("00:00"),
     reminderMessage: varchar("reminder_message", { length: 500 }).notNull().default("A quick reminder to pause and drink some water."),
     nextReminderAt: timestamp("next_reminder_at"),
     updatedAt: timestamp("updated_at").notNull().defaultNow(),

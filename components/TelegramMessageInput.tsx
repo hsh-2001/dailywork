@@ -4,6 +4,7 @@ import { useId, useRef, useState } from "react";
 import { Button, Dropdown, Input, Popover, Tooltip, Typography } from "antd";
 import type { TextAreaRef } from "antd/es/input/TextArea";
 import { Bold, Code2, EyeOff, Italic, Link2, MoreHorizontal, Smile, Strikethrough, Underline } from "lucide-react";
+import { useLanguage } from "@/i18n/LanguageProvider";
 
 const FORMATS = [
   { title: "Bold", marker: "*", icon: Bold },
@@ -91,6 +92,7 @@ type Props = {
 };
 
 export default function TelegramMessageInput({ value, onChange, label, ariaLabel, maxLength = 500, rows = 4, placeholder, onBlur }: Props) {
+  const { t } = useLanguage();
   const inputRef = useRef<TextAreaRef | null>(null);
   const inputId = useId();
   const [emojiPickerOpen, setEmojiPickerOpen] = useState(false);
@@ -111,7 +113,7 @@ export default function TelegramMessageInput({ value, onChange, label, ariaLabel
   }
 
   const emojiPicker = <div className="w-72 sm:w-80">
-    <Input aria-label="Search emoji" placeholder="Search emoji" allowClear value={emojiSearch} onChange={(event) => setEmojiSearch(event.target.value)} />
+    <Input aria-label={t("Search emoji")} placeholder={t("Search emoji")} allowClear value={emojiSearch} onChange={(event) => setEmojiSearch(event.target.value)} />
     <div className="mt-2 max-h-72 space-y-3 overflow-y-auto pr-1">
       {EMOJI_GROUPS.map((group) => {
         const query = emojiSearch.trim().toLowerCase();
@@ -120,13 +122,13 @@ export default function TelegramMessageInput({ value, onChange, label, ariaLabel
           : group.items;
         if (!items.length) return null;
         return <section key={group.name}>
-          <Typography.Text type="secondary" className="mb-1 block text-xs">{group.name}</Typography.Text>
+          <Typography.Text type="secondary" className="mb-1 block text-xs">{t(group.name)}</Typography.Text>
           <div className="grid grid-cols-8 gap-1">
             {items.map((emoji, index) => <button key={`${emoji}-${index}`} type="button" title={`Insert ${emoji}`} aria-label={`Insert emoji ${emoji}`} className="flex size-8 items-center justify-center rounded text-xl hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-sky-500" onMouseDown={(event) => event.preventDefault()} onClick={() => insertEmoji(emoji)}>{emoji}</button>)}
           </div>
         </section>;
       })}
-      {emojiSearch && !EMOJI_GROUPS.some((group) => group.name.toLowerCase().includes(emojiSearch.trim().toLowerCase()) || group.items.some((emoji) => emoji.includes(emojiSearch.trim()))) && <Typography.Text type="secondary">No matching emoji</Typography.Text>}
+      {emojiSearch && !EMOJI_GROUPS.some((group) => group.name.toLowerCase().includes(emojiSearch.trim().toLowerCase()) || group.items.some((emoji) => emoji.includes(emojiSearch.trim()))) && <Typography.Text type="secondary">{t("No matching emoji")}</Typography.Text>}
     </div>
   </div>;
 
@@ -182,24 +184,24 @@ export default function TelegramMessageInput({ value, onChange, label, ariaLabel
 
   return <div className="w-full min-w-0 max-w-full">
     <label htmlFor={inputId} className="text-sm font-medium text-slate-700">{label}</label>
-    <div className="mt-1.5 flex w-full min-w-0 max-w-full flex-nowrap items-center gap-1 overflow-x-auto rounded-t-lg border border-b-0 border-slate-200 bg-slate-50 p-1.5" role="toolbar" aria-label="Message formatting">
-      <Popover trigger="click" placement="bottomLeft" open={emojiPickerOpen} onOpenChange={setEmojiPickerOpen} content={emojiPicker} title="Choose an emoji">
-        <Tooltip title="Insert emoji"><Button className="shrink-0" htmlType="button" size="small" aria-label="Choose emoji" icon={<Smile size={15} />} /></Tooltip>
+    <div className="mt-1.5 flex w-full min-w-0 max-w-full flex-nowrap items-center gap-1 overflow-x-auto rounded-t-lg border border-b-0 border-slate-200 bg-slate-50 p-1.5" role="toolbar" aria-label={t("Message formatting")}>
+      <Popover trigger="click" placement="bottomLeft" open={emojiPickerOpen} onOpenChange={setEmojiPickerOpen} content={emojiPicker} title={t("Choose an emoji")}>
+        <Tooltip title={t("Insert emoji")}><Button className="shrink-0" htmlType="button" size="small" aria-label={t("Choose emoji")} icon={<Smile size={15} />} /></Tooltip>
       </Popover>
-      {FORMATS.map(({ title, marker, icon: Icon }) => <Tooltip key={title} title={title}>
-        <Button className="shrink-0" htmlType="button" size="small" aria-label={title} onMouseDown={(event) => event.preventDefault()} onClick={() => insertFormat(marker)} icon={<Icon size={15} />} />
+      {FORMATS.map(({ title, marker, icon: Icon }) => <Tooltip key={title} title={t(title)}>
+        <Button className="shrink-0" htmlType="button" size="small" aria-label={t(title)} onMouseDown={(event) => event.preventDefault()} onClick={() => insertFormat(marker)} icon={<Icon size={15} />} />
       </Tooltip>)}
-      <Dropdown menu={{ items: MORE_MENU, onClick: ({ key }) => insertFormat(key) }} trigger={["click"]}>
-        <Button className="shrink-0" htmlType="button" size="small" aria-label="More formatting options" title="More formatting options" onMouseDown={(event) => event.preventDefault()} icon={<MoreHorizontal size={16} />} />
+      <Dropdown menu={{ items: MORE_MENU.map((item) => item.type === "divider" ? item : { ...item, label: t(item.label) }), onClick: ({ key }) => insertFormat(key) }} trigger={["click"]}>
+        <Button className="shrink-0" htmlType="button" size="small" aria-label={t("More formatting options")} title={t("More formatting options")} onMouseDown={(event) => event.preventDefault()} icon={<MoreHorizontal size={16} />} />
       </Dropdown>
     </div>
     <Input.TextArea id={inputId} ref={inputRef} aria-label={ariaLabel} value={value} maxLength={maxLength} rows={rows} placeholder={placeholder} onChange={(event) => onChange(event.target.value)} onBlur={onBlur} className="rounded-t-none!" />
     <div className="mt-2 rounded-lg border border-slate-200 bg-white px-3 py-2">
       <div className="mb-1 flex items-center justify-between gap-2">
-        <Typography.Text type="secondary" className="text-xs">Live Telegram preview · updates as you type</Typography.Text>
+        <Typography.Text type="secondary" className="text-xs">{t("Live Telegram preview · updates as you type")}</Typography.Text>
         <Typography.Text type="secondary" className="text-xs">{value.length}/{maxLength}</Typography.Text>
       </div>
-      <div className="min-h-6 whitespace-pre-wrap break-words rounded-lg bg-[#eff7ff] px-3 py-2 text-sm text-slate-800">{value ? renderPreview(value) : <span className="text-slate-400">Your formatted message will appear here</span>}</div>
+      <div className="min-h-6 whitespace-pre-wrap break-words rounded-lg bg-[#eff7ff] px-3 py-2 text-sm text-slate-800">{value ? renderPreview(value) : <span className="text-slate-400">{t("Your formatted message will appear here")}</span>}</div>
     </div>
   </div>;
 }
