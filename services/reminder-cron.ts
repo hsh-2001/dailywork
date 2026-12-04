@@ -291,7 +291,7 @@ async function sendTelegramMessage(
   }
 }
 
-export async function runDueWaterReminders(now = new Date()) {
+export async function runDueReminders(now = new Date()) {
   const isTelegramConfigured = Boolean(
     process.env.TELEGRAM_API_TOKEN && process.env.API_CENTER,
   );
@@ -538,6 +538,7 @@ export async function runDueWaterReminders(now = new Date()) {
       quietHoursEnd: waterReminderSettingsTable.quietHoursEnd,
       intervalMinutes:
         healthReminderSettingsTable.movementReminderIntervalMinutes,
+      movementQuickAddMinutes: healthReminderSettingsTable.movementQuickAddMinutes,
       reminderMessage: healthReminderSettingsTable.movementReminderMessage,
       actionMessages: healthReminderSettingsTable.movementReminderActions,
       nextReminderAt: healthReminderSettingsTable.nextMovementReminderAt,
@@ -590,7 +591,7 @@ export async function runDueWaterReminders(now = new Date()) {
       settings.actionMessages,
     );
     const text = formatTelegramMessage(movementMessage);
-    const replyMarkup = await buildWellnessTrackingButtons(settings.userId, "movement", 5, now);
+    const replyMarkup = await buildWellnessTrackingButtons(settings.userId, "movement", settings.movementQuickAddMinutes, now);
     const sent = await sendTelegramMessage(
       settings.telegramChatId,
       text,

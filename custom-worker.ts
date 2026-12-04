@@ -1,11 +1,11 @@
 // @ts-ignore .open-next/worker.js is generated during the OpenNext build.
 import { default as openNextWorker } from "./.open-next/worker.js";
-import { runDueWaterReminders } from "./services/water-reminders.cron";
+import { runDueReminders } from "./services/reminder-cron";
 
 export default {
   fetch: openNextWorker.fetch,
   async scheduled() {
-    await runDueWaterReminders();
+    await runDueReminders();
   },
 };
 
