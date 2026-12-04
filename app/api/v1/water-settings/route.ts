@@ -20,12 +20,15 @@ const defaults = {
   intervalMinutes: 60,
   goalMl: 2000,
   servingMl: 250,
+  dailyResetAt: "00:00",
   reminderMessage: "A quick reminder to pause and drink some water.",
   eyeBreakGoal: 8,
+  eyeDailyResetAt: "00:00",
   eyeRemindersEnabled: false,
   eyeReminderIntervalMinutes: 20,
   eyeReminderMessage: DEFAULT_EYE_REMINDER_MESSAGE,
   movementGoalMinutes: 30,
+  movementDailyResetAt: "00:00",
   movementRemindersEnabled: false,
   movementReminderIntervalMinutes: 60,
   movementReminderMessage: DEFAULT_MOVEMENT_REMINDER_ACTIONS[0].message,
@@ -48,6 +51,7 @@ export async function GET() {
           quietHoursEnd: waterReminderSettingsTable.quietHoursEnd,
           timeZone: waterReminderSettingsTable.timeZone,
           intervalMinutes: waterReminderSettingsTable.intervalMinutes,
+          dailyResetAt: waterReminderSettingsTable.dailyResetAt,
           goalMl: waterReminderSettingsTable.goalMl,
           servingMl: waterReminderSettingsTable.servingMl,
           reminderMessage: waterReminderSettingsTable.reminderMessage,
@@ -58,10 +62,12 @@ export async function GET() {
       db
         .select({
           eyeBreakGoal: healthReminderSettingsTable.eyeBreakGoal,
+          eyeDailyResetAt: healthReminderSettingsTable.eyeDailyResetAt,
           eyeRemindersEnabled: healthReminderSettingsTable.eyeRemindersEnabled,
           eyeReminderIntervalMinutes: healthReminderSettingsTable.eyeReminderIntervalMinutes,
           eyeReminderMessage: healthReminderSettingsTable.eyeReminderMessage,
           movementGoalMinutes: healthReminderSettingsTable.movementGoalMinutes,
+          movementDailyResetAt: healthReminderSettingsTable.movementDailyResetAt,
           movementRemindersEnabled: healthReminderSettingsTable.movementRemindersEnabled,
           movementReminderIntervalMinutes: healthReminderSettingsTable.movementReminderIntervalMinutes,
           movementReminderMessage: healthReminderSettingsTable.movementReminderMessage,
@@ -115,6 +121,7 @@ export async function PUT(request: NextRequest) {
           quietHoursEnd: waterReminderSettingsTable.quietHoursEnd,
           timeZone: waterReminderSettingsTable.timeZone,
           intervalMinutes: waterReminderSettingsTable.intervalMinutes,
+          dailyResetAt: waterReminderSettingsTable.dailyResetAt,
           nextReminderAt: waterReminderSettingsTable.nextReminderAt,
           reminderMessage: waterReminderSettingsTable.reminderMessage,
         })
@@ -124,11 +131,13 @@ export async function PUT(request: NextRequest) {
       db
         .select({
           eyeBreakGoal: healthReminderSettingsTable.eyeBreakGoal,
+          eyeDailyResetAt: healthReminderSettingsTable.eyeDailyResetAt,
           eyeRemindersEnabled: healthReminderSettingsTable.eyeRemindersEnabled,
           eyeReminderIntervalMinutes: healthReminderSettingsTable.eyeReminderIntervalMinutes,
           eyeReminderMessage: healthReminderSettingsTable.eyeReminderMessage,
           nextEyeReminderAt: healthReminderSettingsTable.nextEyeReminderAt,
           movementGoalMinutes: healthReminderSettingsTable.movementGoalMinutes,
+          movementDailyResetAt: healthReminderSettingsTable.movementDailyResetAt,
           movementRemindersEnabled: healthReminderSettingsTable.movementRemindersEnabled,
           movementReminderIntervalMinutes: healthReminderSettingsTable.movementReminderIntervalMinutes,
           movementReminderMessage: healthReminderSettingsTable.movementReminderMessage,
@@ -140,12 +149,14 @@ export async function PUT(request: NextRequest) {
         .limit(1),
     ]);
     const eyeBreakGoal = values.eyeBreakGoal ?? existingHealthSettings?.eyeBreakGoal ?? defaults.eyeBreakGoal;
+    const eyeDailyResetAt = values.eyeDailyResetAt ?? existingHealthSettings?.eyeDailyResetAt ?? defaults.eyeDailyResetAt;
     const eyeRemindersEnabled = values.eyeRemindersEnabled ?? existingHealthSettings?.eyeRemindersEnabled ?? defaults.eyeRemindersEnabled;
     const eyeReminderIntervalMinutes = values.eyeReminderIntervalMinutes ?? existingHealthSettings?.eyeReminderIntervalMinutes ?? defaults.eyeReminderIntervalMinutes;
     const eyeReminderMessage = typeof values.eyeReminderMessage === "string" && values.eyeReminderMessage.trim()
       ? values.eyeReminderMessage.trim()
       : existingHealthSettings?.eyeReminderMessage || defaults.eyeReminderMessage;
     const movementGoalMinutes = values.movementGoalMinutes ?? existingHealthSettings?.movementGoalMinutes ?? defaults.movementGoalMinutes;
+    const movementDailyResetAt = values.movementDailyResetAt ?? existingHealthSettings?.movementDailyResetAt ?? defaults.movementDailyResetAt;
     const movementRemindersEnabled = values.movementRemindersEnabled ?? existingHealthSettings?.movementRemindersEnabled ?? defaults.movementRemindersEnabled;
     const movementReminderIntervalMinutes = values.movementReminderIntervalMinutes ?? existingHealthSettings?.movementReminderIntervalMinutes ?? defaults.movementReminderIntervalMinutes;
     const movementReminderMessage = typeof values.movementReminderMessage === "string"
@@ -161,6 +172,7 @@ export async function PUT(request: NextRequest) {
     const quietHoursEnabled = typeof values.quietHoursEnabled === "boolean" ? values.quietHoursEnabled : existingSettings?.quietHoursEnabled ?? defaults.quietHoursEnabled;
     const quietHoursStart = typeof values.quietHoursStart === "string" ? values.quietHoursStart : existingSettings?.quietHoursStart ?? defaults.quietHoursStart;
     const quietHoursEnd = typeof values.quietHoursEnd === "string" ? values.quietHoursEnd : existingSettings?.quietHoursEnd ?? defaults.quietHoursEnd;
+    const dailyResetAt = values.dailyResetAt ?? existingSettings?.dailyResetAt ?? defaults.dailyResetAt;
     const timeZone = APP_TZ;
     const validClockTime = (value: unknown): value is string => typeof value === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(value);
     if (
@@ -168,6 +180,7 @@ export async function PUT(request: NextRequest) {
       typeof telegramEnabled !== "boolean" ||
       typeof quietHoursEnabled !== "boolean" ||
       !validClockTime(quietHoursStart) || !validClockTime(quietHoursEnd) || quietHoursStart === quietHoursEnd ||
+      !validClockTime(dailyResetAt) || !validClockTime(eyeDailyResetAt) || !validClockTime(movementDailyResetAt) ||
       telegramChatId.length > 255 ||
       (telegramChatId !== "" && !/^(?:-?\d+|@[A-Za-z0-9_]{5,32})$/.test(telegramChatId)) ||
       typeof intervalMinutes !== "number" || !Number.isInteger(intervalMinutes) || intervalMinutes < 1 || intervalMinutes > 240 ||
@@ -213,16 +226,19 @@ export async function PUT(request: NextRequest) {
       intervalMinutes,
       goalMl,
       servingMl,
+      dailyResetAt,
       reminderMessage,
       nextReminderAt,
     };
     const healthValues = {
       eyeBreakGoal,
+      eyeDailyResetAt,
       eyeRemindersEnabled,
       eyeReminderIntervalMinutes,
       eyeReminderMessage,
       nextEyeReminderAt,
       movementGoalMinutes,
+      movementDailyResetAt,
       movementRemindersEnabled,
       movementReminderIntervalMinutes,
       movementReminderMessage,
@@ -248,6 +264,7 @@ export async function PUT(request: NextRequest) {
           intervalMinutes: waterReminderSettingsTable.intervalMinutes,
           goalMl: waterReminderSettingsTable.goalMl,
           servingMl: waterReminderSettingsTable.servingMl,
+          dailyResetAt: waterReminderSettingsTable.dailyResetAt,
           reminderMessage: waterReminderSettingsTable.reminderMessage,
         }),
       db
@@ -259,10 +276,12 @@ export async function PUT(request: NextRequest) {
         })
         .returning({
           eyeBreakGoal: healthReminderSettingsTable.eyeBreakGoal,
+          eyeDailyResetAt: healthReminderSettingsTable.eyeDailyResetAt,
           eyeRemindersEnabled: healthReminderSettingsTable.eyeRemindersEnabled,
           eyeReminderIntervalMinutes: healthReminderSettingsTable.eyeReminderIntervalMinutes,
           eyeReminderMessage: healthReminderSettingsTable.eyeReminderMessage,
           movementGoalMinutes: healthReminderSettingsTable.movementGoalMinutes,
+          movementDailyResetAt: healthReminderSettingsTable.movementDailyResetAt,
           movementRemindersEnabled: healthReminderSettingsTable.movementRemindersEnabled,
           movementReminderIntervalMinutes: healthReminderSettingsTable.movementReminderIntervalMinutes,
           movementReminderMessage: healthReminderSettingsTable.movementReminderMessage,

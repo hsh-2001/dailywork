@@ -1,20 +1,12 @@
 import db from "@/db/db";
 import { waterIntakeLogsTable, waterReminderActionsTable } from "@/db/tables/water_intake";
 import { and, eq, gt, sum } from "drizzle-orm";
-import { APP_TZ } from "@/utils/datetime";
+import { waterReminderSettingsTable } from "@/db/tables/water_reminder_settings";
+import { trackingDayKey } from "@/utils/tracking-day";
 
 export type WaterReminderActionResult =
   | { status: "expired" }
   | { status: "logged" | "already_logged"; amountMl: number; totalMl: number };
-
-function todayInAppTimeZone() {
-  return new Intl.DateTimeFormat("en-CA", {
-    timeZone: APP_TZ,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(new Date());
-}
 
 export async function recordWaterReminderAction(actionId: string): Promise<WaterReminderActionResult> {
   const now = new Date();
@@ -24,7 +16,11 @@ export async function recordWaterReminderAction(actionId: string): Promise<Water
   )).limit(1);
   if (!action) return { status: "expired" };
 
-  const loggedOn = todayInAppTimeZone();
+  const [settings] = await db.select({ dailyResetAt: waterReminderSettingsTable.dailyResetAt })
+    .from(waterReminderSettingsTable)
+    .where(eq(waterReminderSettingsTable.userId, action.userId))
+    .limit(1);
+  const loggedOn = trackingDayKey(settings?.dailyResetAt ?? "00:00", now);
   const [inserted] = await db.insert(waterIntakeLogsTable).values({
     userId: action.userId,
     amountMl: action.amountMl,

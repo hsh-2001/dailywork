@@ -8,6 +8,7 @@ import { DEFAULT_EYE_REMINDER_MESSAGE } from "@/utils/eye-reminder-message";
 import CustomSchedulesPanel from "./CustomSchedulesPanel";
 import TelegramMessageInput from "@/components/TelegramMessageInput";
 import { useLanguage } from "@/i18n/LanguageProvider";
+import { trackingDayKey } from "@/utils/tracking-day";
 
 const WATER_SETTINGS_KEY = "daily-work-water-settings";
 const WATER_PROGRESS_KEY = "daily-work-water-progress";
@@ -15,13 +16,15 @@ const WELLNESS_PROGRESS_KEY = "daily-work-wellness-progress";
 const WELLNESS_SETTINGS_KEY = "daily-work-wellness-settings";
 const TRACKING_TAB_KEY = "daily-work-tracking-tab";
 
-type Settings = { enabled: boolean; intervalMinutes: number; goalMl: number; servingMl: number; telegramEnabled: boolean; telegramChatId: string; reminderMessage: string };
+type Settings = { enabled: boolean; intervalMinutes: number; goalMl: number; servingMl: number; telegramEnabled: boolean; telegramChatId: string; reminderMessage: string; dailyResetAt: string };
 type Progress = { date: string; amountMl: number };
-type WellnessProgress = { date: string; eyeBreaks: number; movementMinutes: number };
+type WellnessProgress = { eyeDate: string; eyeBreaks: number; movementDate: string; movementMinutes: number };
 type TrackingTab = "water" | "eyes" | "body" | "other";
 type WellnessSettings = {
   eyeBreakGoal: number;
+  eyeDailyResetAt: string;
   movementGoalMinutes: number;
+  movementDailyResetAt: string;
   eyeRemindersEnabled: boolean;
   eyeReminderIntervalMinutes: number;
   eyeReminderMessage: string;
@@ -30,11 +33,13 @@ type WellnessSettings = {
   movementReminderMessage: string;
   movementReminderActions: MovementReminderAction[];
 };
-const DEFAULT_SETTINGS: Settings = { enabled: false, intervalMinutes: 60, goalMl: 2000, servingMl: 250, telegramEnabled: false, telegramChatId: "", reminderMessage: "A quick reminder to pause and drink some water." };
-const DEFAULT_WELLNESS_PROGRESS: WellnessProgress = { date: "", eyeBreaks: 0, movementMinutes: 0 };
+const DEFAULT_SETTINGS: Settings = { enabled: false, intervalMinutes: 60, goalMl: 2000, servingMl: 250, telegramEnabled: false, telegramChatId: "", reminderMessage: "A quick reminder to pause and drink some water.", dailyResetAt: "00:00" };
+const DEFAULT_WELLNESS_PROGRESS: WellnessProgress = { eyeDate: "", eyeBreaks: 0, movementDate: "", movementMinutes: 0 };
 const DEFAULT_WELLNESS_SETTINGS: WellnessSettings = {
   eyeBreakGoal: 8,
+  eyeDailyResetAt: "00:00",
   movementGoalMinutes: 30,
+  movementDailyResetAt: "00:00",
   eyeRemindersEnabled: false,
   eyeReminderIntervalMinutes: 20,
   eyeReminderMessage: DEFAULT_EYE_REMINDER_MESSAGE,
@@ -43,8 +48,6 @@ const DEFAULT_WELLNESS_SETTINGS: WellnessSettings = {
   movementReminderMessage: DEFAULT_MOVEMENT_REMINDER_ACTIONS[0].message,
   movementReminderActions: DEFAULT_MOVEMENT_REMINDER_ACTIONS,
 };
-const todayKey = () => new Date().toLocaleDateString("en-CA");
-
 function getMovementActionsToEdit(message: string, actionCount: number) {
   return getSelectedMovementActionIndices(message, actionCount);
 }
@@ -85,15 +88,23 @@ export default function DailyTrackingClient() {
     const savedTab = localStorage.getItem(TRACKING_TAB_KEY);
     const localSaved = readJson<Partial<Settings> | null>(WATER_SETTINGS_KEY, null);
     const localSettings = { ...DEFAULT_SETTINGS, ...localSaved };
-    const progress = readJson<Progress>(WATER_PROGRESS_KEY, { date: todayKey(), amountMl: 0 });
-    const savedWellness = readJson<WellnessProgress>(WELLNESS_PROGRESS_KEY, DEFAULT_WELLNESS_PROGRESS);
+    const progress = readJson<Progress>(WATER_PROGRESS_KEY, { date: "", amountMl: 0 });
+    const savedWellness = readJson<Partial<WellnessProgress> & { date?: string }>(WELLNESS_PROGRESS_KEY, {});
     const localWellnessSettings = { ...DEFAULT_WELLNESS_SETTINGS, ...readJson<Partial<WellnessSettings>>(WELLNESS_SETTINGS_KEY, {}) };
     localWellnessSettings.movementReminderActions = normalizeMovementReminderActions(localWellnessSettings.movementReminderActions);
     void Promise.resolve().then(() => {
       if (savedTab === "water" || savedTab === "eyes" || savedTab === "body" || savedTab === "other") setActiveTab(savedTab);
       if (localSaved) setSettings(localSettings);
-      setAmount(progress.date === todayKey() ? progress.amountMl : 0);
-      setWellnessProgress(savedWellness.date === todayKey() ? savedWellness : { ...DEFAULT_WELLNESS_PROGRESS, date: todayKey() });
+      setAmount(progress.date === trackingDayKey(localSettings.dailyResetAt) ? progress.amountMl : 0);
+      const legacyWellnessDate = savedWellness.date ?? "";
+      const eyeDate = savedWellness.eyeDate ?? legacyWellnessDate;
+      const movementDate = savedWellness.movementDate ?? legacyWellnessDate;
+      setWellnessProgress({
+        eyeDate,
+        eyeBreaks: eyeDate === trackingDayKey(localWellnessSettings.eyeDailyResetAt) ? savedWellness.eyeBreaks ?? 0 : 0,
+        movementDate,
+        movementMinutes: movementDate === trackingDayKey(localWellnessSettings.movementDailyResetAt) ? savedWellness.movementMinutes ?? 0 : 0,
+      });
       setWellnessSettings(localWellnessSettings);
     });
     void fetch("/api/v1/water-settings")
@@ -107,7 +118,9 @@ export default function DailyTrackingClient() {
           setSettings(remote);
           setWellnessSettings({
             eyeBreakGoal: remote.eyeBreakGoal,
+            eyeDailyResetAt: remote.eyeDailyResetAt,
             movementGoalMinutes: remote.movementGoalMinutes,
+            movementDailyResetAt: remote.movementDailyResetAt,
             eyeRemindersEnabled: remote.eyeRemindersEnabled,
             eyeReminderIntervalMinutes: remote.eyeReminderIntervalMinutes,
             eyeReminderMessage: remote.eyeReminderMessage,
@@ -119,7 +132,9 @@ export default function DailyTrackingClient() {
           localStorage.setItem(WATER_SETTINGS_KEY, JSON.stringify(remote));
           localStorage.setItem(WELLNESS_SETTINGS_KEY, JSON.stringify({
             eyeBreakGoal: remote.eyeBreakGoal,
+            eyeDailyResetAt: remote.eyeDailyResetAt,
             movementGoalMinutes: remote.movementGoalMinutes,
+            movementDailyResetAt: remote.movementDailyResetAt,
             eyeRemindersEnabled: remote.eyeRemindersEnabled,
             eyeReminderIntervalMinutes: remote.eyeReminderIntervalMinutes,
             eyeReminderMessage: remote.eyeReminderMessage,
@@ -156,7 +171,7 @@ export default function DailyTrackingClient() {
   const addWater = useCallback((delta: number) => {
     const nextAmount = Math.max(0, amount + delta);
     setAmount(nextAmount);
-    localStorage.setItem(WATER_PROGRESS_KEY, JSON.stringify({ date: todayKey(), amountMl: nextAmount }));
+    localStorage.setItem(WATER_PROGRESS_KEY, JSON.stringify({ date: trackingDayKey(settings.dailyResetAt), amountMl: nextAmount }));
     if (delta !== 0) {
       void fetch("/api/v1/water-log", {
         method: "POST",
@@ -175,7 +190,7 @@ export default function DailyTrackingClient() {
         });
       });
     }
-  }, [amount, notification]);
+  }, [amount, notification, settings.dailyResetAt]);
 
   useEffect(() => {
     if (!settingsLoaded) return;
@@ -186,8 +201,9 @@ export default function DailyTrackingClient() {
       if (cancelled || syncing || document.visibilityState !== "visible") return;
       syncing = true;
       try {
-        const local = readJson<Progress>(WATER_PROGRESS_KEY, { date: todayKey(), amountMl: 0 });
-        const localAmount = local.date === todayKey() ? local.amountMl : 0;
+        const currentDay = trackingDayKey(settings.dailyResetAt);
+        const local = readJson<Progress>(WATER_PROGRESS_KEY, { date: "", amountMl: 0 });
+        const localAmount = local.date === currentDay ? local.amountMl : 0;
         const response = await fetch("/api/v1/water-log");
         if (!response.ok) throw new Error("Could not load today's water intake");
         const result = await response.json();
@@ -209,7 +225,7 @@ export default function DailyTrackingClient() {
         }
         if (!cancelled) {
           setAmount(remoteAmount);
-          localStorage.setItem(WATER_PROGRESS_KEY, JSON.stringify({ date: todayKey(), amountMl: remoteAmount }));
+          localStorage.setItem(WATER_PROGRESS_KEY, JSON.stringify({ date: currentDay, amountMl: remoteAmount }));
           hasSynced = true;
         }
       } catch (error) {
@@ -231,13 +247,51 @@ export default function DailyTrackingClient() {
       document.removeEventListener("visibilitychange", refreshWhenVisible);
       window.removeEventListener("focus", refreshWhenVisible);
     };
-  }, [settingsLoaded]);
+  }, [settings.dailyResetAt, settingsLoaded]);
 
-  const updateWellnessProgress = (updates: Partial<Omit<WellnessProgress, "date">>) => {
-    const next = { ...wellnessProgress, ...updates, date: todayKey() };
+  const updateWellnessProgress = (updates: Partial<Pick<WellnessProgress, "eyeBreaks" | "movementMinutes">>) => {
+    const next = { ...wellnessProgress };
+    if (updates.eyeBreaks !== undefined) {
+      const eyeDate = trackingDayKey(wellnessSettings.eyeDailyResetAt);
+      next.eyeBreaks = wellnessProgress.eyeDate === eyeDate
+        ? updates.eyeBreaks
+        : updates.eyeBreaks > wellnessProgress.eyeBreaks ? 1 : 0;
+      next.eyeDate = eyeDate;
+    }
+    if (updates.movementMinutes !== undefined) {
+      const movementDate = trackingDayKey(wellnessSettings.movementDailyResetAt);
+      next.movementMinutes = wellnessProgress.movementDate === movementDate
+        ? updates.movementMinutes
+        : Math.max(0, updates.movementMinutes - wellnessProgress.movementMinutes);
+      next.movementDate = movementDate;
+    }
     setWellnessProgress(next);
     localStorage.setItem(WELLNESS_PROGRESS_KEY, JSON.stringify(next));
   };
+
+  useEffect(() => {
+    const refreshDailyProgress = () => {
+      const waterDay = trackingDayKey(settings.dailyResetAt);
+      const water = readJson<Progress>(WATER_PROGRESS_KEY, { date: "", amountMl: 0 });
+      if (water.date !== waterDay) setAmount(0);
+      setWellnessProgress((current) => {
+        const eyeDay = trackingDayKey(wellnessSettings.eyeDailyResetAt);
+        const movementDay = trackingDayKey(wellnessSettings.movementDailyResetAt);
+        const next = {
+          eyeDate: eyeDay,
+          eyeBreaks: current.eyeDate === eyeDay ? current.eyeBreaks : 0,
+          movementDate: movementDay,
+          movementMinutes: current.movementDate === movementDay ? current.movementMinutes : 0,
+        };
+        if (next.eyeDate === current.eyeDate && next.movementDate === current.movementDate) return current;
+        localStorage.setItem(WELLNESS_PROGRESS_KEY, JSON.stringify(next));
+        return next;
+      });
+    };
+    const timer = window.setInterval(refreshDailyProgress, 30_000);
+    refreshDailyProgress();
+    return () => window.clearInterval(timer);
+  }, [settings.dailyResetAt, wellnessSettings.eyeDailyResetAt, wellnessSettings.movementDailyResetAt]);
 
   const updateWellnessSettings = (updates: Partial<WellnessSettings>) => {
     settingsEditedDuringLoad.current = true;
@@ -292,6 +346,7 @@ export default function DailyTrackingClient() {
         <Row gutter={[16, 16]}>
           <Col xs={24} sm={12}><label className="flex flex-col gap-1.5 text-sm font-medium text-slate-700"><span>{t("Daily goal")}</span><InputNumber min={250} max={6000} step={250} value={settings.goalMl} suffix="ml" aria-label={t("Daily water goal")} onChange={(goalMl) => typeof goalMl === "number" && saveSettings({ ...settings, goalMl })} style={{ width: "100%" }} /></label></Col>
           <Col xs={24} sm={12}><label className="flex flex-col gap-1.5 text-sm font-medium text-slate-700"><span>{t("Serving size")}</span><InputNumber min={100} max={1000} step={50} value={settings.servingMl} suffix="ml" aria-label={t("Water serving size")} onChange={(servingMl) => typeof servingMl === "number" && saveSettings({ ...settings, servingMl })} style={{ width: "100%" }} /></label></Col>
+          <Col xs={24}><label className="flex flex-col gap-1.5 text-sm font-medium text-slate-700"><span>{t("Daily reset time")}</span><Input type="time" value={settings.dailyResetAt} aria-label={t("Water daily reset time")} onChange={(event) => saveSettings({ ...settings, dailyResetAt: event.target.value })} style={{ maxWidth: 280 }} /><Text type="secondary">{t("The new tracking day starts at this time.")}</Text></label></Col>
         </Row>
       </Card>
       <Card variant="borderless" className="w-full min-w-0 shadow-sm" style={{ borderRadius: 20 }} title={t("Water reminders")} extra={<Tag variant="filled" color={settings.enabled && settings.telegramEnabled ? "success" : "default"}>{settings.enabled && settings.telegramEnabled ? t("On") : t("Off")}</Tag>}>
@@ -323,6 +378,7 @@ export default function DailyTrackingClient() {
     <Card variant="borderless" className="w-full min-w-0 shadow-sm" style={{ borderRadius: 20 }} title={t("Eye care settings")}>
       <Space orientation="vertical" size={14} style={{ display: "flex" }}>
         <label className="flex flex-col gap-1.5 text-sm font-medium text-slate-700"><span>{t("Daily eye break goal")}</span><InputNumber min={1} max={24} value={wellnessSettings.eyeBreakGoal} suffix={t("breaks")} aria-label={t("Daily eye break goal")} onChange={(eyeBreakGoal) => typeof eyeBreakGoal === "number" && updateWellnessSettings({ eyeBreakGoal })} style={{ width: "100%" }} /></label>
+        <label className="flex flex-col gap-1.5 text-sm font-medium text-slate-700"><span>{t("Daily reset time")}</span><Input type="time" value={wellnessSettings.eyeDailyResetAt} aria-label={t("Eye care daily reset time")} onChange={(event) => updateWellnessSettings({ eyeDailyResetAt: event.target.value })} style={{ maxWidth: 280 }} /><Text type="secondary">{t("The new tracking day starts at this time.")}</Text></label>
         <div className="flex items-center justify-between gap-4"><div><Text strong>{t("Scheduled eye reminders")}</Text><div><Text type="secondary">{t("20-20-20 eye rest routine")}</Text></div></div><Switch aria-label={t("Enable eye break reminders")} checked={wellnessSettings.eyeRemindersEnabled} onChange={(eyeRemindersEnabled) => updateWellnessSettings({ eyeRemindersEnabled })} /></div>
         {wellnessSettings.eyeRemindersEnabled && <>
           <label className="flex flex-col gap-1.5 text-sm font-medium text-slate-700"><span>{t("Remind me every")}</span><Select<number> aria-label={t("Eye break reminder interval")} value={wellnessSettings.eyeReminderIntervalMinutes} onChange={(eyeReminderIntervalMinutes) => updateWellnessSettings({ eyeReminderIntervalMinutes })} options={[1, 20, 30, 45, 60, 90, 120].map((minutes) => ({ value: minutes, label: minutes === 1 ? t("1 minute (testing)") : `${minutes} ${t("minutes")}` }))} /></label>
@@ -336,6 +392,7 @@ export default function DailyTrackingClient() {
     <Card variant="borderless" className="w-full min-w-0 shadow-sm" style={{ borderRadius: 20 }} title={t("Movement settings")}>
       <Space orientation="vertical" size={14} style={{ display: "flex" }}>
         <label className="flex flex-col gap-1.5 text-sm font-medium text-slate-700"><span>{t("Daily movement goal")}</span><InputNumber min={5} max={300} step={5} value={wellnessSettings.movementGoalMinutes} suffix={t("min")} aria-label={t("Daily movement goal")} onChange={(movementGoalMinutes) => typeof movementGoalMinutes === "number" && updateWellnessSettings({ movementGoalMinutes })} style={{ width: "100%" }} /></label>
+        <label className="flex flex-col gap-1.5 text-sm font-medium text-slate-700"><span>{t("Daily reset time")}</span><Input type="time" value={wellnessSettings.movementDailyResetAt} aria-label={t("Movement daily reset time")} onChange={(event) => updateWellnessSettings({ movementDailyResetAt: event.target.value })} style={{ maxWidth: 280 }} /><Text type="secondary">{t("The new tracking day starts at this time.")}</Text></label>
         <div className="flex items-center justify-between gap-4"><div><Text strong>{t("Scheduled movement reminders")}</Text><div><Text type="secondary">{t("A prompt to stand, stretch, or walk")}</Text></div></div><Switch aria-label={t("Enable movement reminders")} checked={wellnessSettings.movementRemindersEnabled} onChange={(movementRemindersEnabled) => updateWellnessSettings({ movementRemindersEnabled })} /></div>
         {wellnessSettings.movementRemindersEnabled && <>
           <label className="flex flex-col gap-1.5 text-sm font-medium text-slate-700"><span>{t("Remind me every")}</span><Select<number> aria-label={t("Movement reminder interval")} value={wellnessSettings.movementReminderIntervalMinutes} onChange={(movementReminderIntervalMinutes) => updateWellnessSettings({ movementReminderIntervalMinutes })} options={[1, 30, 45, 60, 90, 120, 180].map((minutes) => ({ value: minutes, label: minutes === 1 ? t("1 minute (testing)") : `${minutes} ${t("minutes")}` }))} /></label>
