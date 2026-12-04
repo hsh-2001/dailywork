@@ -452,7 +452,8 @@ export default function CustomSchedulesPanel() {
                 ) : (
                   <TimePicker
                     size="middle"
-                    format="HH:mm"
+                    format="hh:mm A"
+                    use12Hours
                     allowClear={false}
                     suffixIcon={<span style={{ display: "inline-flex", alignItems: "center", gap: 8, color: "#64748b", fontSize: 13 }}><span>{draft.scheduledTime ? t(getTimeOfDay(draft.scheduledTime)) : ""}</span><Clock3 size={16} /></span>}
                     value={draft.scheduledTime ? dayjs(`2000-01-01T${draft.scheduledTime}`) : null}
@@ -523,7 +524,8 @@ export default function CustomSchedulesPanel() {
                   ) : (
                     <TimePicker
                       size="middle"
-                      format="HH:mm"
+                      format="hh:mm A"
+                      use12Hours
                       allowClear={false}
                       value={draft.repeatUntilTime ? dayjs(`2000-01-01T${draft.repeatUntilTime}`) : null}
                       onChange={(time) => setDraft((current) => ({ ...current, repeatUntilTime: time?.format("HH:mm") ?? null }))}

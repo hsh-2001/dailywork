@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Alert, App, Button, Card, Col, Input, InputNumber, Progress, Row, Select, Space, Statistic, Switch, Tabs, Tag, Typography } from "antd";
+import { Alert, App, Button, Card, Col, Input, InputNumber, Progress, Row, Select, Space, Statistic, Switch, Tabs, Tag, TimePicker, Typography } from "antd";
 import { CalendarDays, Check, Droplets, Eye, Minus, PersonStanding, Pencil, Plus, Shuffle, Trash2 } from "lucide-react";
 import { DEFAULT_MOVEMENT_REMINDER_ACTIONS, RANDOM_MOVEMENT_REMINDER, SELECTED_MOVEMENT_REMINDERS_PREFIX, buildMovementReminderMessage, getSelectedMovementActionIndices, normalizeMovementReminderActions, type MovementReminderAction } from "@/utils/movement-reminder-messages";
 import { DEFAULT_EYE_REMINDER_MESSAGE } from "@/utils/eye-reminder-message";
@@ -9,12 +9,14 @@ import CustomSchedulesPanel from "./CustomSchedulesPanel";
 import TelegramMessageInput from "@/components/TelegramMessageInput";
 import { useLanguage } from "@/i18n/LanguageProvider";
 import { trackingDayKey } from "@/utils/tracking-day";
+import dayjs from "dayjs";
 
 const WATER_SETTINGS_KEY = "daily-work-water-settings";
 const WATER_PROGRESS_KEY = "daily-work-water-progress";
 const WELLNESS_PROGRESS_KEY = "daily-work-wellness-progress";
 const WELLNESS_SETTINGS_KEY = "daily-work-wellness-settings";
 const TRACKING_TAB_KEY = "daily-work-tracking-tab";
+const toClockValue = (value: string) => dayjs(`2000-01-01T${value}:00`);
 
 type Settings = { enabled: boolean; intervalMinutes: number; goalMl: number; servingMl: number; telegramEnabled: boolean; telegramChatId: string; reminderMessage: string; dailyResetAt: string };
 type Progress = { date: string; amountMl: number };
@@ -346,7 +348,7 @@ export default function DailyTrackingClient() {
         <Row gutter={[16, 16]}>
           <Col xs={24} sm={12}><label className="flex flex-col gap-1.5 text-sm font-medium text-slate-700"><span>{t("Daily goal")}</span><InputNumber min={250} max={6000} step={250} value={settings.goalMl} suffix="ml" aria-label={t("Daily water goal")} onChange={(goalMl) => typeof goalMl === "number" && saveSettings({ ...settings, goalMl })} style={{ width: "100%" }} /></label></Col>
           <Col xs={24} sm={12}><label className="flex flex-col gap-1.5 text-sm font-medium text-slate-700"><span>{t("Serving size")}</span><InputNumber min={100} max={1000} step={50} value={settings.servingMl} suffix="ml" aria-label={t("Water serving size")} onChange={(servingMl) => typeof servingMl === "number" && saveSettings({ ...settings, servingMl })} style={{ width: "100%" }} /></label></Col>
-          <Col xs={24}><label className="flex flex-col gap-1.5 text-sm font-medium text-slate-700"><span>{t("Daily reset time")}</span><Input type="time" value={settings.dailyResetAt} aria-label={t("Water daily reset time")} onChange={(event) => saveSettings({ ...settings, dailyResetAt: event.target.value })} style={{ maxWidth: 280 }} /><Text type="secondary">{t("The new tracking day starts at this time.")}</Text></label></Col>
+          <Col xs={24}><label className="flex flex-col gap-1.5 text-sm font-medium text-slate-700"><span>{t("Daily reset time")}</span><TimePicker value={toClockValue(settings.dailyResetAt)} format="hh:mm A" use12Hours aria-label={t("Water daily reset time")} onChange={(time) => time && saveSettings({ ...settings, dailyResetAt: time.format("HH:mm") })} style={{ maxWidth: 280, width: "100%" }} /><Text type="secondary">{t("The new tracking day starts at this time.")}</Text></label></Col>
         </Row>
       </Card>
       <Card variant="borderless" className="w-full min-w-0 shadow-sm" style={{ borderRadius: 20 }} title={t("Water reminders")} extra={<Tag variant="filled" color={settings.enabled && settings.telegramEnabled ? "success" : "default"}>{settings.enabled && settings.telegramEnabled ? t("On") : t("Off")}</Tag>}>
@@ -378,7 +380,7 @@ export default function DailyTrackingClient() {
     <Card variant="borderless" className="w-full min-w-0 shadow-sm" style={{ borderRadius: 20 }} title={t("Eye care settings")}>
       <Space orientation="vertical" size={14} style={{ display: "flex" }}>
         <label className="flex flex-col gap-1.5 text-sm font-medium text-slate-700"><span>{t("Daily eye break goal")}</span><InputNumber min={1} max={24} value={wellnessSettings.eyeBreakGoal} suffix={t("breaks")} aria-label={t("Daily eye break goal")} onChange={(eyeBreakGoal) => typeof eyeBreakGoal === "number" && updateWellnessSettings({ eyeBreakGoal })} style={{ width: "100%" }} /></label>
-        <label className="flex flex-col gap-1.5 text-sm font-medium text-slate-700"><span>{t("Daily reset time")}</span><Input type="time" value={wellnessSettings.eyeDailyResetAt} aria-label={t("Eye care daily reset time")} onChange={(event) => updateWellnessSettings({ eyeDailyResetAt: event.target.value })} style={{ maxWidth: 280 }} /><Text type="secondary">{t("The new tracking day starts at this time.")}</Text></label>
+        <label className="flex flex-col gap-1.5 text-sm font-medium text-slate-700"><span>{t("Daily reset time")}</span><TimePicker value={toClockValue(wellnessSettings.eyeDailyResetAt)} format="hh:mm A" use12Hours aria-label={t("Eye care daily reset time")} onChange={(time) => time && updateWellnessSettings({ eyeDailyResetAt: time.format("HH:mm") })} style={{ maxWidth: 280, width: "100%" }} /><Text type="secondary">{t("The new tracking day starts at this time.")}</Text></label>
         <div className="flex items-center justify-between gap-4"><div><Text strong>{t("Scheduled eye reminders")}</Text><div><Text type="secondary">{t("20-20-20 eye rest routine")}</Text></div></div><Switch aria-label={t("Enable eye break reminders")} checked={wellnessSettings.eyeRemindersEnabled} onChange={(eyeRemindersEnabled) => updateWellnessSettings({ eyeRemindersEnabled })} /></div>
         {wellnessSettings.eyeRemindersEnabled && <>
           <label className="flex flex-col gap-1.5 text-sm font-medium text-slate-700"><span>{t("Remind me every")}</span><Select<number> aria-label={t("Eye break reminder interval")} value={wellnessSettings.eyeReminderIntervalMinutes} onChange={(eyeReminderIntervalMinutes) => updateWellnessSettings({ eyeReminderIntervalMinutes })} options={[1, 20, 30, 45, 60, 90, 120].map((minutes) => ({ value: minutes, label: minutes === 1 ? t("1 minute (testing)") : `${minutes} ${t("minutes")}` }))} /></label>
@@ -392,7 +394,7 @@ export default function DailyTrackingClient() {
     <Card variant="borderless" className="w-full min-w-0 shadow-sm" style={{ borderRadius: 20 }} title={t("Movement settings")}>
       <Space orientation="vertical" size={14} style={{ display: "flex" }}>
         <label className="flex flex-col gap-1.5 text-sm font-medium text-slate-700"><span>{t("Daily movement goal")}</span><InputNumber min={5} max={300} step={5} value={wellnessSettings.movementGoalMinutes} suffix={t("min")} aria-label={t("Daily movement goal")} onChange={(movementGoalMinutes) => typeof movementGoalMinutes === "number" && updateWellnessSettings({ movementGoalMinutes })} style={{ width: "100%" }} /></label>
-        <label className="flex flex-col gap-1.5 text-sm font-medium text-slate-700"><span>{t("Daily reset time")}</span><Input type="time" value={wellnessSettings.movementDailyResetAt} aria-label={t("Movement daily reset time")} onChange={(event) => updateWellnessSettings({ movementDailyResetAt: event.target.value })} style={{ maxWidth: 280 }} /><Text type="secondary">{t("The new tracking day starts at this time.")}</Text></label>
+        <label className="flex flex-col gap-1.5 text-sm font-medium text-slate-700"><span>{t("Daily reset time")}</span><TimePicker value={toClockValue(wellnessSettings.movementDailyResetAt)} format="hh:mm A" use12Hours aria-label={t("Movement daily reset time")} onChange={(time) => time && updateWellnessSettings({ movementDailyResetAt: time.format("HH:mm") })} style={{ maxWidth: 280, width: "100%" }} /><Text type="secondary">{t("The new tracking day starts at this time.")}</Text></label>
         <div className="flex items-center justify-between gap-4"><div><Text strong>{t("Scheduled movement reminders")}</Text><div><Text type="secondary">{t("A prompt to stand, stretch, or walk")}</Text></div></div><Switch aria-label={t("Enable movement reminders")} checked={wellnessSettings.movementRemindersEnabled} onChange={(movementRemindersEnabled) => updateWellnessSettings({ movementRemindersEnabled })} /></div>
         {wellnessSettings.movementRemindersEnabled && <>
           <label className="flex flex-col gap-1.5 text-sm font-medium text-slate-700"><span>{t("Remind me every")}</span><Select<number> aria-label={t("Movement reminder interval")} value={wellnessSettings.movementReminderIntervalMinutes} onChange={(movementReminderIntervalMinutes) => updateWellnessSettings({ movementReminderIntervalMinutes })} options={[1, 30, 45, 60, 90, 120, 180].map((minutes) => ({ value: minutes, label: minutes === 1 ? t("1 minute (testing)") : `${minutes} ${t("minutes")}` }))} /></label>

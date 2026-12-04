@@ -177,8 +177,8 @@ export default function TelegramSettingsClient() {
           <Switch id="quiet-hours-switch" checked={settings.quietHoursEnabled} disabled={loading || saving} onChange={(quietHoursEnabled) => { setSettings((current) => ({ ...current, quietHoursEnabled })); setSaved(false); }} />
         </div>
         {settings.quietHoursEnabled && <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <label className="space-y-1 text-sm font-medium text-slate-700">{t("From")}<TimePicker format="HH:mm" allowClear={false} value={dayjs(`2000-01-01T${settings.quietHoursStart}`)} disabled={loading || saving} onChange={(time) => { if (time) { setSettings((current) => ({ ...current, quietHoursStart: time.format("HH:mm") })); setSaved(false); } }} className="w-full" /></label>
-          <label className="space-y-1 text-sm font-medium text-slate-700">{t("Until")}<TimePicker format="HH:mm" allowClear={false} value={dayjs(`2000-01-01T${settings.quietHoursEnd}`)} disabled={loading || saving} onChange={(time) => { if (time) { setSettings((current) => ({ ...current, quietHoursEnd: time.format("HH:mm") })); setSaved(false); } }} className="w-full" /></label>
+          <label className="space-y-1 text-sm font-medium text-slate-700">{t("From")}<TimePicker format="hh:mm A" use12Hours allowClear={false} value={dayjs(`2000-01-01T${settings.quietHoursStart}`)} disabled={loading || saving} onChange={(time) => { if (time) { setSettings((current) => ({ ...current, quietHoursStart: time.format("HH:mm") })); setSaved(false); } }} className="w-full" /></label>
+          <label className="space-y-1 text-sm font-medium text-slate-700">{t("Until")}<TimePicker format="hh:mm A" use12Hours allowClear={false} value={dayjs(`2000-01-01T${settings.quietHoursEnd}`)} disabled={loading || saving} onChange={(time) => { if (time) { setSettings((current) => ({ ...current, quietHoursEnd: time.format("HH:mm") })); setSaved(false); } }} className="w-full" /></label>
         </div>}
       </section>
 

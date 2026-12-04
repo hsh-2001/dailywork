@@ -31,9 +31,13 @@ export default function MobileTimePicker({
   const [visible, setVisible] = useState(false);
 
   const hours = useMemo(
-    () => Array.from({ length: 24 }, (_, i) => ({ label: pad(i), value: pad(i) })),
-    []
+    () => Array.from({ length: 12 }, (_, i) => ({ label: pad(i + 1), value: pad(i + 1) })),
+    [],
   );
+  const periods = useMemo(() => [
+    { label: "AM", value: "AM" },
+    { label: "PM", value: "PM" },
+  ], []);
 
   const minutes = useMemo(() => {
     const set = new Set<number>();
@@ -46,8 +50,12 @@ export default function MobileTimePicker({
   }, [minuteStep, value]);
 
   const pickerValue = value
-    ? [pad(dayjs(value).hour()), pad(dayjs(value).minute())]
-    : ["09", "00"];
+    ? [
+        pad((dayjs(value).hour() % 12) || 12),
+        pad(dayjs(value).minute()),
+        dayjs(value).hour() >= 12 ? "PM" : "AM",
+      ]
+    : ["09", "00", "AM"];
 
   return (
     <>
@@ -55,7 +63,7 @@ export default function MobileTimePicker({
         readOnly
         size="large"
         placeholder={t(placeholder)}
-        value={value ? dayjs(value).format("HH:mm") : ""}
+        value={value ? dayjs(value).format("hh:mm A") : ""}
         suffix={
           <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
             {timeSuffix && <span className="text-sm text-slate-500">{timeSuffix}</span>}
@@ -67,13 +75,15 @@ export default function MobileTimePicker({
       />
       <Picker
         title={title ? t(title) : undefined}
-        columns={[hours, minutes]}
+        columns={[hours, minutes, periods]}
         visible={visible}
         value={pickerValue}
         onClose={() => setVisible(false)}
         onConfirm={(v) => {
-          const [h, m] = v.map(Number);
-          onChange?.(dayjs().hour(h).minute(m).second(0).millisecond(0));
+          const [hourValue, minuteValue, period] = v;
+          let hour = Number(hourValue) % 12;
+          if (period === "PM") hour += 12;
+          onChange?.(dayjs().hour(hour).minute(Number(minuteValue)).second(0).millisecond(0));
         }}
       />
     </>

@@ -87,7 +87,7 @@ export default function OTRecordForm({
           {isMobile ? (
             <MobileTimePicker title={t("Start time")} placeholder={t("Start")} />
           ) : (
-            <TimePicker className="w-full" format="HH:mm" />
+            <TimePicker className="w-full" format="hh:mm A" use12Hours />
           )}
         </Form.Item>
 
@@ -116,7 +116,7 @@ export default function OTRecordForm({
           {isMobile ? (
             <MobileTimePicker title={t("End time")} placeholder={t("End")} />
           ) : (
-            <TimePicker className="w-full" format="HH:mm" />
+            <TimePicker className="w-full" format="hh:mm A" use12Hours />
           )}
         </Form.Item>
       </div>
@@ -126,7 +126,7 @@ export default function OTRecordForm({
           {isMobile ? (
             <MobileTimePicker title={t("Break start")} placeholder={t("Optional")} />
           ) : (
-            <TimePicker className="w-full" format="HH:mm" placeholder={t("Optional")} />
+            <TimePicker className="w-full" format="hh:mm A" use12Hours placeholder={t("Optional")} />
           )}
         </Form.Item>
         <Form.Item
@@ -168,7 +168,7 @@ export default function OTRecordForm({
           {isMobile ? (
             <MobileTimePicker title={t("Break end")} placeholder={t("Optional")} />
           ) : (
-            <TimePicker className="w-full" format="HH:mm" placeholder={t("Optional")} />
+            <TimePicker className="w-full" format="hh:mm A" use12Hours placeholder={t("Optional")} />
           )}
         </Form.Item>
       </div>
