@@ -182,6 +182,33 @@ async function buildWaterLogButton(
   };
 }
 
+async function buildWellnessTrackingButtons(
+  userId: string,
+  activity: "eye" | "movement",
+  amount: number,
+  now: Date,
+): Promise<TelegramReplyMarkup | undefined> {
+  const actionId = crypto.randomUUID();
+  try {
+    await db.insert(wellnessTrackingActionsTable).values({
+      id: actionId,
+      userId,
+      activity,
+      amount,
+      expiresAt: new Date(now.getTime() + 24 * 60 * 60_000),
+    });
+  } catch (error) {
+    console.error(`Unable to create ${activity} reminder action; sending reminder without tracking buttons`, error);
+    return undefined;
+  }
+  return {
+    inline_keyboard: [[
+      { text: activity === "movement" ? `✅ Done · ${amount} min` : "✅ Done", callback_data: `track:done:${actionId}` },
+      { text: "✖ Reject", callback_data: `track:reject:${actionId}` },
+    ]],
+  };
+}
+
 async function sendTelegramMessage(
   chatId: string | null,
   text: string,
@@ -479,19 +506,12 @@ export async function runDueWaterReminders(now = new Date()) {
       settings.reminderMessage ||
         DEFAULT_EYE_REMINDER_MESSAGE,
     );
-    const actionId = crypto.randomUUID();
-    await db.insert(wellnessTrackingActionsTable).values({
-      id: actionId, userId: settings.userId, activity: "eye", amount: 1,
-      expiresAt: new Date(now.getTime() + 24 * 60 * 60_000),
-    });
+    const replyMarkup = await buildWellnessTrackingButtons(settings.userId, "eye", 1, now);
     const sent = await sendTelegramMessage(
       settings.telegramChatId,
       text,
       "Eye break reminder",
-      { inline_keyboard: [[
-        { text: "✅ Done", callback_data: `track:done:${actionId}` },
-        { text: "✖ Reject", callback_data: `track:reject:${actionId}` },
-      ]] },
+      replyMarkup,
     );
     if (!sent) {
       await db
@@ -570,19 +590,12 @@ export async function runDueWaterReminders(now = new Date()) {
       settings.actionMessages,
     );
     const text = formatTelegramMessage(movementMessage);
-    const actionId = crypto.randomUUID();
-    await db.insert(wellnessTrackingActionsTable).values({
-      id: actionId, userId: settings.userId, activity: "movement", amount: 5,
-      expiresAt: new Date(now.getTime() + 24 * 60 * 60_000),
-    });
+    const replyMarkup = await buildWellnessTrackingButtons(settings.userId, "movement", 5, now);
     const sent = await sendTelegramMessage(
       settings.telegramChatId,
       text,
       "Movement reminder",
-      { inline_keyboard: [[
-        { text: "✅ Done · 5 min", callback_data: `track:done:${actionId}` },
-        { text: "✖ Reject", callback_data: `track:reject:${actionId}` },
-      ]] },
+      replyMarkup,
     );
     if (!sent) {
       await db
