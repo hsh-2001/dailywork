@@ -30,7 +30,7 @@ const statusLabel = (status: string) =>
 
 export default function OTRecordClient() {
   const { t } = useLanguage();
-  const { notification } = App.useApp();
+  const { modal, notification } = App.useApp();
   const router = useRouter();
   const [pagination, setPagination] = useState({ page: 1, pageSize: 10 });
   const [filters, setFilters] = useState<RecordFilters>({});
@@ -67,7 +67,7 @@ export default function OTRecordClient() {
   ].filter((label): label is string => Boolean(label));
   const projectsQuery = useProjects();
 
-  const { mutate: deleteRecord } = useDeleteRecord();
+  const { mutateAsync: deleteRecord } = useDeleteRecord();
   const { mutate: updateStatuses, isPending: isUpdatingStatuses } = useUpdateRecordStatuses();
 
   const clearSelection = () => {
@@ -180,11 +180,13 @@ export default function OTRecordClient() {
             <Button
               type="primary"
               icon={<Plus size={16} />}
-              size="small"
+              size="middle"
               aria-label={t("Add work log")}
               title={t("Add work log")}
-              className="h-8! w-8! px-0!"
-            />
+              className="h-10! rounded-xl! px-4!"
+            >
+              {t("Add work log")}
+            </Button>
           </Link>
         </header>
 
@@ -525,9 +527,23 @@ export default function OTRecordClient() {
                     if (record) handleEdit(record);
                   }}
                   onDelete={(id: number) => {
-                    if (!window.confirm("Delete this record? This can't be undone.")) return;
-                    deleteRecord(id, {
-                      onError: (error) => console.error("Error deleting record:", error),
+                    modal.confirm({
+                      title: t("Delete work log?"),
+                      content: t("This can't be undone."),
+                      okText: t("Delete"),
+                      cancelText: t("Cancel"),
+                      okButtonProps: { danger: true },
+                      onOk: async () => {
+                        try {
+                          await deleteRecord(id);
+                        } catch (error) {
+                          console.error("Error deleting record:", error);
+                          notification.error({
+                            title: t("Couldn't delete work log. Please try again."),
+                          });
+                          throw error;
+                        }
+                      },
                     });
                   }}
                 />

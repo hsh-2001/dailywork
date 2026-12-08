@@ -105,15 +105,15 @@ export default function DashboardClient() {
 
   return (
     <main className="min-h-screen bg-slate-50">
-      <div className="mx-auto max-w-6xl px-4 py-5 sm:px-6 sm:py-7 lg:px-8">
-        <header className="mb-5">
+      <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-9 lg:px-8">
+        <header className="mb-7">
           <div className="flex items-center justify-between gap-3">
             <div>
-            <p className="text-xs font-medium text-slate-500">{t("Your workspace")}</p>
-            <h1 className="mt-1 text-2xl font-medium tracking-tight text-slate-950 sm:text-3xl">{t("Dashboard")}</h1>
+              <p className="text-xs font-bold uppercase tracking-[0.14em] text-indigo-600">{t("Your workspace")}</p>
+              <h1 className="mt-1 text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl">{t("Dashboard")}</h1>
             </div>
             <Link href="/ot-record/add" className="shrink-0">
-              <Button type="primary" icon={<Plus size={16} />} className="h-9! rounded-lg! px-3! text-sm!">{t("Add work log")}</Button>
+              <Button type="primary" icon={<Plus size={16} />} className="h-10! rounded-xl! px-4! text-sm!">{t("Add work log")}</Button>
             </Link>
           </div>
           <p className="mt-2 text-sm text-slate-500">{t("Recent work and monthly bonus estimate.")}</p>
@@ -130,8 +130,8 @@ export default function DashboardClient() {
           </div>
         )}
 
-        <section aria-label={t("Work overview")} className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-3">
-          <article className="col-span-2 rounded-xl border border-slate-200 bg-white p-4 lg:col-span-1">
+        <section aria-label={t("Work overview")} className="mb-6 grid grid-cols-2 gap-3.5 lg:grid-cols-3">
+          <article className="col-span-2 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm shadow-slate-900/[0.025] lg:col-span-1">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2.5">
                 <span className="flex size-9 items-center justify-center rounded-lg bg-slate-100 text-slate-600"><ChartNoAxesCombined size={17} aria-hidden="true" /></span>
@@ -143,18 +143,18 @@ export default function DashboardClient() {
             </div>
             {bonusLoading ? <Skeleton.Input active size="small" className="mt-3!" /> : <p className="mt-3 truncate text-lg font-semibold tabular-nums text-slate-950">{bonusQuery.isError || salaryQuery.isError || calculationQuery.isError ? t("Unavailable") : !salary || salary.monthlySalary <= 0 ? <Link href="/settings/salary" className="text-sm text-slate-600 underline underline-offset-2">{t("Set salary")}</Link> : amountVisible ? formatBonusMoney(netBonus, "USD") : "••••••"}</p>}
           </article>
-          <article className="rounded-xl border border-slate-200 bg-white p-3.5 sm:p-4">
+          <article className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm shadow-slate-900/[0.025] sm:p-5">
             <p className="text-xs font-medium text-slate-500">{t("Work logs")}</p>
             {isLoading ? <Skeleton.Input active size="small" className="mt-2!" /> : <p className="mt-2 text-xl font-semibold tabular-nums text-slate-950">{recordCount}<span className="ml-1 text-xs font-normal text-slate-500">{t("total")}</span></p>}
           </article>
-          <article className="rounded-xl border border-slate-200 bg-white p-3.5 sm:p-4">
+          <article className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm shadow-slate-900/[0.025] sm:p-5">
             <p className="text-xs font-medium text-slate-500">{t("Latest log")}</p>
             {isLoading ? <Skeleton.Input active size="small" className="mt-2!" /> : latestRecord ? <><p className="mt-2 truncate text-sm font-semibold text-slate-950">{latestRecord.workDate}</p><p className="mt-0.5 text-xs text-slate-500">{formatTotal(latestRecord.totalMinutes)}</p></> : <p className="mt-2 text-xs text-slate-500">{t("No entries yet")}</p>}
           </article>
         </section>
 
-        <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(16rem,0.8fr)]">
-          <section className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+        <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.5fr)_minmax(16rem,0.8fr)]">
+          <section className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm shadow-slate-900/[0.025]">
             <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-4 py-4 sm:px-5">
               <div>
                 <h2 className="text-sm font-semibold text-slate-900">
@@ -227,7 +227,7 @@ export default function DashboardClient() {
             )}
           </section>
 
-          <section className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+          <section className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm shadow-slate-900/[0.025]">
             <div className="border-b border-slate-100 px-4 py-4 sm:px-5">
               <h2 className="text-sm font-semibold text-slate-900">{t("Workspace")}</h2>
               <p className="mt-0.5 text-xs text-slate-500">{t("Daily wellbeing, projects, and reports")}</p>

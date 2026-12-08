@@ -113,13 +113,15 @@ export default function ProjectsPage() {
           </div>
           <Button
             type="primary"
-            size="small"
+            size="middle"
             icon={<Plus size={16} />}
             onClick={openCreate}
             aria-label={t("Add project")}
             title={t("Add project")}
-            className="shrink-0 !h-8 !w-8 !px-0"
-          />
+            className="shrink-0 !h-10 !rounded-xl !px-4"
+          >
+            {t("Add project")}
+          </Button>
         </header>
 
         {!projectsQuery.isError &&

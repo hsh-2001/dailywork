@@ -106,7 +106,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <div className={`min-h-screen ${keyboardOpen || isAuthRoute ? "pb-0" : "pb-24"} lg:pb-0`}>
       {!isAuthRoute && (
-        <header className="site-navbar sticky top-0 z-30 border-b border-blue-100/80 pt-[env(safe-area-inset-top)] shadow-[0_4px_24px_rgba(59,130,246,0.07)] backdrop-blur-2xl">
+        <header className="site-navbar sticky top-0 z-30 border-b pt-[env(safe-area-inset-top)] backdrop-blur-2xl">
         <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-3 px-4 sm:h-16 sm:px-6 lg:h-[4.5rem] lg:px-8">
           <Link
             href="/dashboard"
@@ -133,11 +133,11 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 
           {!isLandingPage && <nav
             aria-label={t("Main navigation")}
-            className="relative hidden grid-cols-5 items-center gap-0 rounded-full border border-blue-100/80 bg-linear-to-r from-blue-50/90 via-white/95 to-sky-50/90 p-1 shadow-[0_6px_20px_rgba(59,130,246,0.08)] lg:grid"
+            className="relative hidden grid-cols-5 items-center gap-0 rounded-full border border-slate-200/90 bg-slate-100/80 p-1 lg:grid"
           >
             <span
               aria-hidden="true"
-              className="pointer-events-none absolute bottom-1 left-1 top-1 z-0 rounded-full border border-slate-200/80 bg-white/90 shadow-sm transition-transform duration-500 [transition-timing-function:cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
+              className="pointer-events-none absolute bottom-1 left-1 top-1 z-0 rounded-full border border-white bg-white shadow-sm transition-transform duration-500 [transition-timing-function:cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
               style={{
                 width: "calc((100% - 0.5rem) / 5)",
                 transform: `translateX(${activeQuickIndex * 100}%)`,
@@ -152,8 +152,8 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                   aria-current={active ? "page" : undefined}
                   className={`group relative z-10 flex h-9 items-center justify-center gap-1.5 rounded-full px-1.5 text-xs font-semibold transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 xl:px-2 ${
                     active
-                      ? "text-slate-700"
-                      : "text-slate-600 hover:bg-white/85 hover:text-slate-900"
+                      ? "text-indigo-700"
+                      : "text-slate-500 hover:bg-white/70 hover:text-slate-900"
                   }`}
                 >
                   <Icon
@@ -183,7 +183,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                 aria-label={t("Language")}
                 aria-checked={language === "km"}
                 onClick={() => setLanguage(language === "en" ? "km" : "en")}
-                className="relative h-9 w-[4.25rem] shrink-0 rounded-full border border-slate-300/80 bg-slate-200/80 p-1 shadow-inner transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-500"
+                className="relative h-9 w-[4.25rem] shrink-0 rounded-full border border-slate-200 bg-slate-100 p-1 shadow-inner transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500"
               >
                 <span
                   aria-hidden="true"
@@ -222,10 +222,10 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         aria-hidden={keyboardOpen || isPublicRoute}
         className={`${keyboardOpen || isPublicRoute ? "hidden" : "fixed inset-x-0 bottom-0 z-20 px-3 pt-2 pb-[calc(env(safe-area-inset-bottom)+0.2rem)]"} mobile-navbar lg:hidden`}
       >
-        <ul className="relative mx-auto grid max-w-xl grid-cols-5 rounded-full border border-indigo-100/80 bg-linear-to-r from-indigo-50/90 via-white/95 to-sky-50/90 p-1 shadow-[0_8px_26px_rgba(79,70,229,0.14)] backdrop-blur-2xl">
+        <ul className="relative mx-auto grid max-w-xl grid-cols-5 rounded-2xl border border-slate-200/90 bg-white/95 p-1 shadow-[0_8px_26px_rgba(31,41,55,0.08)] backdrop-blur-2xl">
           <span
             aria-hidden="true"
-            className="pointer-events-none absolute bottom-1 left-1 top-1 z-0 rounded-full border border-slate-200/80 bg-white/90 shadow-sm backdrop-blur-xl transition-transform duration-300 ease-out motion-reduce:transition-none"
+            className="pointer-events-none absolute bottom-1 left-1 top-1 z-0 rounded-xl border border-indigo-100 bg-indigo-50 shadow-sm transition-transform duration-300 ease-out motion-reduce:transition-none"
             style={{
               width: "calc((100% - 0.5rem) / 5)",
               transform: `translateX(${activeQuickIndex * 100}%)`,
@@ -245,7 +245,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                     if (active) event.preventDefault();
                   }}
                   className={`relative z-10 flex min-h-11 flex-col items-center justify-center gap-0 rounded-full border border-transparent px-1 text-center transition-transform duration-200 motion-reduce:transition-none ${active ? "cursor-default" : "hover:bg-slate-100/70 active:scale-95 motion-reduce:active:scale-100"}`}
-                  style={{ color: active ? "#334155" : "#64748b" }}
+                  style={{ color: active ? "#5266d8" : "#64748b" }}
                 >
                   <span className="flex size-6 items-center justify-center">
                     <Icon size={18} strokeWidth={active ? 2 : 1.8} aria-hidden="true" />
