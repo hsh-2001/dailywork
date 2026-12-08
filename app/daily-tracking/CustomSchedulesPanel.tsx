@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Alert, App, Button, Card, Checkbox, Col, DatePicker, Divider, Empty, Flex, Form, Grid, Input, Modal, Popconfirm, Radio, Row, Select, Skeleton, Space, Switch, Table, Tag, TimePicker, Typography } from "antd";
+import { Alert, App, Button, Card, Checkbox, Col, DatePicker, Divider, Empty, Flex, Form, Grid, Input, Modal, Popconfirm, Radio, Row, Select, Skeleton, Space, Switch, Table, Tabs, Tag, TimePicker, Typography } from "antd";
 import { Bell, Clock3, Eye, Pencil, Plus, Trash2 } from "lucide-react";
 import dayjs from "dayjs";
 import { APP_TZ } from "@/utils/datetime";
@@ -32,6 +32,7 @@ type CustomSchedule = {
 
 type ScheduleDraft = Omit<CustomSchedule, "id" | "lastTriggeredOn" | "completedOn">;
 type RepeatPreset = "once" | "daily" | "weekdays" | "weekends" | "custom" | "interval";
+type ScheduleStatusTab = "active" | "inactive";
 type LinkPreview = { title: string; description: string; image: string | null; url: string; siteName: string };
 
 const DAYS = [
@@ -150,6 +151,7 @@ export default function CustomSchedulesPanel() {
   const [linkPreview, setLinkPreview] = useState<LinkPreview | null>(null);
   const [linkPreviewLoading, setLinkPreviewLoading] = useState(false);
   const [linkPreviewError, setLinkPreviewError] = useState(false);
+  const [scheduleStatusTab, setScheduleStatusTab] = useState<ScheduleStatusTab>("active");
 
   useEffect(() => {
     const url = viewingSchedule ? firstHttpUrl(viewingSchedule.description) : "";
@@ -225,6 +227,9 @@ export default function CustomSchedulesPanel() {
   const sortedSchedules = useMemo(() => [...schedules].sort((a, b) =>
     a.scheduledTime.localeCompare(b.scheduledTime) || a.title.localeCompare(b.title),
   ), [schedules]);
+  const activeSchedules = sortedSchedules.filter((schedule) => schedule.enabled);
+  const inactiveSchedules = sortedSchedules.filter((schedule) => !schedule.enabled);
+  const visibleSchedules = scheduleStatusTab === "active" ? activeSchedules : inactiveSchedules;
 
   const openCreate = () => {
     setEditingId(null);
@@ -408,7 +413,22 @@ export default function CustomSchedulesPanel() {
         </Card>
       ) : (
         <Card variant="borderless" className="!shadow-none" styles={{ body: { padding: 0 } }} style={{ borderRadius: 20, overflow: "hidden" }}>
-          <Table<CustomSchedule> rowKey="id" dataSource={sortedSchedules} scroll={{ x: 920 }} pagination={{ pageSize: 10, showSizeChanger: false }}
+          <Tabs
+            activeKey={scheduleStatusTab}
+            onChange={(key) => setScheduleStatusTab(key as ScheduleStatusTab)}
+            style={{ paddingInline: 24, marginBottom: -1 }}
+            items={[
+              { key: "active", label: <Space size={8}>{t("Active")}<Tag bordered={false}>{activeSchedules.length}</Tag></Space> },
+              { key: "inactive", label: <Space size={8}>{t("Inactive")}<Tag bordered={false}>{inactiveSchedules.length}</Tag></Space> },
+            ]}
+          />
+          {visibleSchedules.length === 0 ? (
+            <Empty
+              image={Empty.PRESENTED_IMAGE_SIMPLE}
+              description={t(scheduleStatusTab === "active" ? "No active schedules." : "No inactive schedules.")}
+              style={{ padding: "24px 0" }}
+            />
+          ) : <Table<CustomSchedule> rowKey="id" dataSource={visibleSchedules} scroll={{ x: 920 }} pagination={{ pageSize: 10, showSizeChanger: false }}
             columns={[
               { title: t("Routine"), dataIndex: "title", key: "title", render: (_: unknown, schedule) => <Space><span style={{ fontSize: 22 }}>{schedule.icon || DEFAULT_CUSTOM_SCHEDULE_ICON}</span><Text strong>{schedule.title}</Text></Space> },
               { title: t("Time"), dataIndex: "scheduledTime", key: "time", render: (_: unknown, schedule) => <Space orientation="vertical" size={0}><Text>{schedule.scheduledTime}</Text><Text type="secondary">{schedule.scheduleDate ? `${t("Once")} · ${dayjs(schedule.scheduleDate).format("D MMM YYYY")}` : schedule.repeatIntervalMinutes && schedule.repeatUntilTime ? `${schedule.scheduledTime}–${schedule.repeatUntilTime} · ${formatDays(schedule.daysOfWeek, t)}` : formatDays(schedule.daysOfWeek, t)}</Text></Space> },
@@ -416,7 +436,7 @@ export default function CustomSchedulesPanel() {
               { title: t("Telegram"), key: "telegram", render: (_: unknown, schedule) => <Space><Tag icon={<Bell size={13} />}>{t(schedule.notificationEnabled ? "On" : "Off")}</Tag>{schedule.doneButtonEnabled && <Tag>{t("Done / Reject")}</Tag>}</Space> },
               { title: t("Actions"), key: "actions", fixed: "right", render: (_: unknown, schedule) => <Space size={0}><Button type="text" icon={<Eye size={16} />} aria-label={`${t("View")} ${schedule.title}`} title={t("View details")} onClick={() => setViewingSchedule(schedule)} /><Button type="text" icon={<Pencil size={16} />} aria-label={`${t("Edit")} ${schedule.title}`} title={t("Edit")} onClick={() => openEdit(schedule)} /><Popconfirm title={t("Delete this schedule?")} description={t("This action cannot be undone.")} okText={t("Delete")} okButtonProps={{ danger: true }} onConfirm={() => deleteSchedule(schedule)}><Button type="text" danger icon={<Trash2 size={16} />} aria-label={`${t("Delete")} ${schedule.title}`} title={t("Delete")} loading={busyScheduleId === schedule.id} /></Popconfirm></Space> },
             ]}
-          />
+          />}
         </Card>
       )}
 

@@ -103,6 +103,8 @@ const translations: Record<Language, Dictionary> = {
     "No notification": "គ្មានការជូនដំណឹង",
     Active: "សកម្ម",
     Inactive: "អសកម្ម",
+    "No active schedules.": "មិនមានកាលវិភាគសកម្មទេ។",
+    "No inactive schedules.": "មិនមានកាលវិភាគអសកម្មទេ។",
     Done: "រួចរាល់",
     Disable: "បិទ",
     Enable: "បើក",
