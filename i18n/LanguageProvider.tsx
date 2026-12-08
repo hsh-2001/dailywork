@@ -511,6 +511,8 @@ const translations: Record<Language, Dictionary> = {
     "Last completed": "បានបញ្ចប់ចុងក្រោយ",
     "Add Done and Reject buttons": "បន្ថែមប៊ូតុងរួចរាល់ និងបដិសេធ",
     "Choose Done or Reject directly from the Telegram reminder.": "ជ្រើសរើសរួចរាល់ ឬបដិសេធដោយផ្ទាល់ពីការរំលឹក Telegram។",
+    "Auto disable after done": "បិទដោយស្វ័យប្រវត្តិបន្ទាប់ពីរួចរាល់",
+    "Turn this schedule off when you mark it Done in Telegram.": "បិទកាលវិភាគនេះនៅពេលអ្នកសម្គាល់ថារួចរាល់ក្នុង Telegram។",
     "Loading work logs": "កំពុងផ្ទុកកំណត់ត្រាការងារ",
     "Work Date": "កាលបរិច្ឆេទការងារ",
     "Please select work date": "សូមជ្រើសរើសកាលបរិច្ឆេទការងារ",

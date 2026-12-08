@@ -189,7 +189,14 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                   aria-hidden="true"
                   className={`absolute left-1 top-1 flex size-[27px] items-center justify-center rounded-full border border-white/90 bg-white text-[19px] leading-none shadow-[0_2px_6px_rgba(15,23,42,0.2)] transition-transform duration-300 ease-out motion-reduce:transition-none ${language === "km" ? "translate-x-8" : "translate-x-0"}`}
                 >
-                  {language === "en" ? "🇬🇧" : "🇰🇭"}
+                  <Image
+                    src={language === "en" ? "/flag/en.png" : "/flag/kh.png"}
+                    alt=""
+                    width={22}
+                    height={22}
+                    unoptimized
+                    className="size-[22px] rounded-full object-cover"
+                  />
                 </span>
               </button>
               <button

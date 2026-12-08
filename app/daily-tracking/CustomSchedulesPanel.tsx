@@ -23,6 +23,7 @@ type CustomSchedule = {
   daysOfWeek: number[];
   notificationEnabled: boolean;
   doneButtonEnabled: boolean;
+  autoDisableAfterDone: boolean;
   enabled: boolean;
   lastTriggeredOn: string | null;
   completedOn: string | null;
@@ -31,6 +32,7 @@ type CustomSchedule = {
 
 type ScheduleDraft = Omit<CustomSchedule, "id" | "lastTriggeredOn" | "completedOn">;
 type RepeatPreset = "once" | "daily" | "weekdays" | "weekends" | "custom" | "interval";
+type LinkPreview = { title: string; description: string; image: string | null; url: string; siteName: string };
 
 const DAYS = [
   { value: 1, label: "Mon", fullLabel: "Monday" },
@@ -55,6 +57,7 @@ const EMPTY_DRAFT: ScheduleDraft = {
   daysOfWeek: DAILY_DAYS,
   notificationEnabled: true,
   doneButtonEnabled: false,
+  autoDisableAfterDone: false,
   enabled: true,
 };
 const { Text, Title } = Typography;
@@ -85,6 +88,21 @@ function getTimeOfDay(time: string) {
   if (hour >= 12 && hour < 17) return "Afternoon";
   if (hour >= 17 && hour < 21) return "Evening";
   return "Night";
+}
+
+function renderDescription(value: string) {
+  return value.split(/(https?:\/\/[^\s<>()]+)/g).map((part, index) => {
+    if (!/^https?:\/\//i.test(part)) return part;
+    const trailing = part.match(/[.,!?;:]+$/)?.[0] ?? "";
+    const href = trailing ? part.slice(0, -trailing.length) : part;
+    return <span key={`${index}-${href}`}><a href={href} target="_blank" rel="noreferrer" className="text-sky-700 underline break-all">{href}</a>{trailing}</span>;
+  });
+}
+
+function firstHttpUrl(value: string) {
+  const match = value.match(/https?:\/\/[^\s<>()]+/i)?.[0];
+  if (!match) return "";
+  return match.replace(/[.,!?;:]+$/, "");
 }
 
 async function readResponse(response: Response) {
@@ -129,6 +147,31 @@ export default function CustomSchedulesPanel() {
   const [saving, setSaving] = useState(false);
   const [busyScheduleId, setBusyScheduleId] = useState<number | null>(null);
   const [viewingSchedule, setViewingSchedule] = useState<CustomSchedule | null>(null);
+  const [linkPreview, setLinkPreview] = useState<LinkPreview | null>(null);
+  const [linkPreviewLoading, setLinkPreviewLoading] = useState(false);
+  const [linkPreviewError, setLinkPreviewError] = useState(false);
+
+  useEffect(() => {
+    const url = viewingSchedule ? firstHttpUrl(viewingSchedule.description) : "";
+    setLinkPreview(null);
+    setLinkPreviewError(false);
+    if (!url) {
+      setLinkPreviewLoading(false);
+      return;
+    }
+    const controller = new AbortController();
+    setLinkPreviewLoading(true);
+    fetch(`/api/v1/link-preview?url=${encodeURIComponent(url)}`, { signal: controller.signal })
+      .then(async (response) => {
+        const result = await response.json() as { data?: LinkPreview };
+        if (!response.ok) throw new Error("Preview unavailable");
+        return result.data ?? null;
+      })
+      .then((preview) => { if (!controller.signal.aborted) setLinkPreview(preview); })
+      .catch(() => { if (!controller.signal.aborted) setLinkPreviewError(true); })
+      .finally(() => { if (!controller.signal.aborted) setLinkPreviewLoading(false); });
+    return () => controller.abort();
+  }, [viewingSchedule?.description]);
 
   const loadSchedules = useCallback(async () => {
     setLoading(true);
@@ -204,6 +247,7 @@ export default function CustomSchedulesPanel() {
       daysOfWeek: [...schedule.daysOfWeek],
       notificationEnabled: schedule.notificationEnabled,
       doneButtonEnabled: schedule.doneButtonEnabled,
+      autoDisableAfterDone: schedule.autoDisableAfterDone,
       enabled: schedule.enabled,
     });
     setRepeatPreset(schedule.scheduleDate ? "once" : schedule.repeatIntervalMinutes ? "interval" : getRepeatPreset(schedule.daysOfWeek));
@@ -366,7 +410,7 @@ export default function CustomSchedulesPanel() {
         <Card variant="borderless" className="!shadow-none" styles={{ body: { padding: 0 } }} style={{ borderRadius: 20, overflow: "hidden" }}>
           <Table<CustomSchedule> rowKey="id" dataSource={sortedSchedules} scroll={{ x: 920 }} pagination={{ pageSize: 10, showSizeChanger: false }}
             columns={[
-              { title: t("Routine"), dataIndex: "title", key: "title", render: (_: unknown, schedule) => <Space><span style={{ fontSize: 22 }}>{schedule.icon || DEFAULT_CUSTOM_SCHEDULE_ICON}</span><span><Text strong>{schedule.title}</Text><br /><Text type="secondary">{schedule.description || t("No description")}</Text></span></Space> },
+              { title: t("Routine"), dataIndex: "title", key: "title", render: (_: unknown, schedule) => <Space><span style={{ fontSize: 22 }}>{schedule.icon || DEFAULT_CUSTOM_SCHEDULE_ICON}</span><Text strong>{schedule.title}</Text></Space> },
               { title: t("Time"), dataIndex: "scheduledTime", key: "time", render: (_: unknown, schedule) => <Space orientation="vertical" size={0}><Text>{schedule.scheduledTime}</Text><Text type="secondary">{schedule.scheduleDate ? `${t("Once")} · ${dayjs(schedule.scheduleDate).format("D MMM YYYY")}` : schedule.repeatIntervalMinutes && schedule.repeatUntilTime ? `${schedule.scheduledTime}–${schedule.repeatUntilTime} · ${formatDays(schedule.daysOfWeek, t)}` : formatDays(schedule.daysOfWeek, t)}</Text></Space> },
               { title: t("Status"), key: "status", render: (_: unknown, schedule) => <Space wrap><Switch size="small" checked={schedule.enabled} loading={busyScheduleId === schedule.id} aria-label={`${t(schedule.enabled ? "Disable" : "Enable")} ${schedule.title}`} onChange={(enabled) => void toggleSchedule(schedule, enabled)} /><Tag color={schedule.actionStatus === "done" ? "success" : schedule.actionStatus === "rejected" ? "error" : "default"}>{schedule.actionStatus === "done" ? t("Done") : schedule.actionStatus === "rejected" ? t("Rejected") : t("No response")}</Tag></Space> },
               { title: t("Telegram"), key: "telegram", render: (_: unknown, schedule) => <Space><Tag icon={<Bell size={13} />}>{t(schedule.notificationEnabled ? "On" : "Off")}</Tag>{schedule.doneButtonEnabled && <Tag>{t("Done / Reject")}</Tag>}</Space> },
@@ -379,7 +423,17 @@ export default function CustomSchedulesPanel() {
       <Modal title={viewingSchedule?.title ?? t("Schedule details")} open={Boolean(viewingSchedule)} onCancel={() => setViewingSchedule(null)} footer={<Button onClick={() => setViewingSchedule(null)}>{t("Close")}</Button>}>
         {viewingSchedule && <Space orientation="vertical" size={10} style={{ display: "flex" }}>
           <Text>{viewingSchedule.icon} {viewingSchedule.title}</Text>
-          <Text type="secondary">{viewingSchedule.description || t("No description")}</Text>
+          <div className="whitespace-pre-wrap break-words text-slate-600">{viewingSchedule.description ? renderDescription(viewingSchedule.description) : t("No description")}</div>
+          {linkPreviewLoading && <Text type="secondary">{t("Loading link preview…")}</Text>}
+          {linkPreviewError && <Text type="secondary">{t("SEO preview is unavailable for this link.")}</Text>}
+          {linkPreview && <a href={linkPreview.url} target="_blank" rel="noreferrer" className="block overflow-hidden rounded-xl border border-slate-200 text-inherit no-underline hover:border-slate-300">
+            {linkPreview.image && <img src={linkPreview.image} alt="" className="max-h-56 w-full object-cover" loading="lazy" />}
+            <div className="space-y-1 p-3">
+              <Text strong className="block">{linkPreview.title || linkPreview.siteName}</Text>
+              {linkPreview.description && <Text type="secondary" className="block">{linkPreview.description}</Text>}
+              <Text type="secondary" className="block text-xs">{linkPreview.siteName}</Text>
+            </div>
+          </a>}
           <Text>{t("Time")}: {viewingSchedule.scheduledTime}</Text>
           <Text>{t("Repeat")}: {viewingSchedule.scheduleDate ? `${t("Once")} · ${dayjs(viewingSchedule.scheduleDate).format("D MMM YYYY")}` : formatDays(viewingSchedule.daysOfWeek, t)}</Text>
           <Text>{t("Telegram")}: {t(viewingSchedule.notificationEnabled ? "On" : "Off")}</Text>
@@ -583,6 +637,18 @@ export default function CustomSchedulesPanel() {
                   <Text type="secondary">{t("Choose Done or Reject directly from the Telegram reminder.")}</Text>
                 </Flex>
                 <Switch checked={draft.doneButtonEnabled} disabled={!draft.notificationEnabled} onChange={(doneButtonEnabled) => setDraft((current) => ({ ...current, doneButtonEnabled }))} />
+              </Flex>
+              <Divider style={{ margin: 0 }} />
+              <Flex align="center" justify="space-between" gap={16}>
+                <Flex vertical>
+                  <Text strong>{t("Auto disable after done")}</Text>
+                  <Text type="secondary">{t("Turn this schedule off when you mark it Done in Telegram.")}</Text>
+                </Flex>
+                <Switch
+                  checked={draft.autoDisableAfterDone}
+                  disabled={!draft.notificationEnabled || !draft.doneButtonEnabled}
+                  onChange={(autoDisableAfterDone) => setDraft((current) => ({ ...current, autoDisableAfterDone }))}
+                />
               </Flex>
               <Divider style={{ margin: 0 }} />
               <Flex align="center" justify="space-between" gap={16}>

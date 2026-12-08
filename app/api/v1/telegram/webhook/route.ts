@@ -152,9 +152,18 @@ export async function POST(request: NextRequest) {
       }
 
       if (status === "done") {
+        const [schedule] = await db
+          .select({ autoDisableAfterDone: customSchedulesTable.autoDisableAfterDone })
+          .from(customSchedulesTable)
+          .where(eq(customSchedulesTable.id, action.scheduleId))
+          .limit(1);
         await db
           .update(customSchedulesTable)
-          .set({ completedOn: action.scheduledOn, updatedAt: now })
+          .set({
+            completedOn: action.scheduledOn,
+            ...(schedule?.autoDisableAfterDone ? { enabled: false } : {}),
+            updatedAt: now,
+          })
           .where(eq(customSchedulesTable.id, action.scheduleId));
       }
       return answerCallbackQuery(callbackQuery.id, status === "done" ? "Marked done ✅" : "Reminder rejected.", callbackQuery.forwarded);

@@ -18,6 +18,7 @@ export const customSchedulesTable = pgTable(
     daysOfWeek: jsonb("days_of_week").$type<number[]>().notNull().default([1, 2, 3, 4, 5, 6, 7]),
     notificationEnabled: boolean("notification_enabled").notNull().default(true),
     doneButtonEnabled: boolean("done_button_enabled").notNull().default(false),
+    autoDisableAfterDone: boolean("auto_disable_after_done").notNull().default(false),
     enabled: boolean("enabled").notNull().default(true),
     lastTriggeredOn: varchar("last_triggered_on", { length: 10 }),
     lastTriggeredAt: varchar("last_triggered_at", { length: 16 }),
