@@ -12,6 +12,7 @@ import {
   FolderKanban,
   Settings2,
   Send,
+  Radio,
   Type,
   UserRound,
 } from "lucide-react";
@@ -55,6 +56,9 @@ export default function SettingsPage() {
         </section>
 
         <section className="mt-4 overflow-hidden rounded-xl border border-slate-200 bg-white">
+          <Link href="/settings/tech-feed" className="group flex min-h-14 items-center justify-between gap-4 border-b border-slate-100 px-4 py-3 transition-colors hover:bg-slate-50 sm:px-5">
+            <span className="flex items-center gap-3"><span className="flex size-9 items-center justify-center rounded-lg bg-violet-50 text-violet-600"><Radio size={17} aria-hidden="true" /></span><span><span className="block text-sm font-medium text-slate-800">Tech updates to Telegram</span><span className="block text-xs text-slate-500">Follow new technology posts on YouTube and X.</span></span></span><ArrowRight size={16} className="text-slate-400 transition-transform group-hover:translate-x-0.5" />
+          </Link>
           <Link
             href="/settings/profile"
             className="group flex min-h-14 items-center justify-between gap-4 px-4 py-3 transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-slate-500 sm:px-5"
