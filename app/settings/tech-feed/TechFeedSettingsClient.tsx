@@ -1,9 +1,38 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Button, Checkbox, Select, Switch } from "antd";
 
 type Settings = { enabled: boolean; youtubeEnabled: boolean; xEnabled: boolean; topics: string; intervalMinutes: number };
 const defaults: Settings = { enabled: false, youtubeEnabled: true, xEnabled: false, topics: "Java Programming, Spring Boot, DevOps", intervalMinutes: 60 };
+const suggestedTopics = [
+  "JavaScript",
+  "TypeScript",
+  "React",
+  "Next.js",
+  "Node.js",
+  "Python",
+  "AI & Machine Learning",
+  "Cloud Computing",
+  "AWS",
+  "Docker",
+  "Kubernetes",
+  "Cybersecurity",
+  "Data Engineering",
+  "Go",
+  "Rust",
+];
+const intervalOptions = [
+  { value: 15, label: "Every 15 minutes" },
+  { value: 30, label: "Every 30 minutes" },
+  { value: 60, label: "Every hour" },
+  { value: 180, label: "Every 3 hours" },
+  { value: 360, label: "Every 6 hours" },
+];
+
+function parseTopics(topics: string) {
+  return [...new Set(topics.split(/[,\n]+/).map((topic) => topic.trim()).filter(Boolean))];
+}
 
 export default function TechFeedSettingsClient() {
   const [settings, setSettings] = useState(defaults);
@@ -11,6 +40,8 @@ export default function TechFeedSettingsClient() {
   const [saving, setSaving] = useState(false);
   const [xConfigured, setXConfigured] = useState(false);
   const [message, setMessage] = useState("");
+  const selectedTopics = parseTopics(settings.topics);
+  const topicOptions = parseTopics(`${defaults.topics}, ${suggestedTopics.join(", ")}, ${settings.topics}`).map((topic) => ({ value: topic, label: topic }));
   useEffect(() => { void (async () => {
     try { const response = await fetch("/api/v1/tech-feed"); const result = await response.json(); if (!response.ok) throw new Error(result.message); setSettings({ ...defaults, ...result.data.settings }); setXConfigured(result.data.xConfigured); }
     catch (error) { setMessage(error instanceof Error ? error.message : "Unable to load settings."); }
@@ -24,11 +55,28 @@ export default function TechFeedSettingsClient() {
     finally { setSaving(false); }
   }
   return <div className="max-w-2xl space-y-5 p-4 sm:p-5">
-    <label className="flex items-center justify-between gap-4 rounded-xl bg-slate-50 p-4"><span><span className="block text-sm font-medium text-slate-800">Automatically send updates</span><span className="mt-1 block text-xs text-slate-500">Uses the Telegram destination and delivery setting from Telegram settings.</span></span><input aria-label="Automatically send updates" type="checkbox" checked={settings.enabled} onChange={(e) => update("enabled", e.target.checked)} /></label>
-    <div><label htmlFor="tech-topics" className="block text-sm font-medium text-slate-800">Topics to follow</label><textarea id="tech-topics" rows={4} value={settings.topics} onChange={(e) => update("topics", e.target.value)} className="mt-2 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-slate-500" placeholder="Java Programming, Spring Boot, DevOps"/><p className="mt-1 text-xs text-slate-500">Separate up to 10 topics with commas or new lines.</p></div>
-    <fieldset><legend className="text-sm font-medium text-slate-800">Platforms</legend><div className="mt-2 flex flex-wrap gap-5"><label className="flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" checked={settings.youtubeEnabled} onChange={(e) => update("youtubeEnabled", e.target.checked)}/> YouTube</label><label className="flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" checked={settings.xEnabled} onChange={(e) => update("xEnabled", e.target.checked)}/> X</label></div>{settings.xEnabled && !xConfigured && <p className="mt-2 text-xs text-amber-700">X search requires the server secret <code>X_BEARER_TOKEN</code>.</p>}</fieldset>
-    <div><label htmlFor="feed-interval" className="block text-sm font-medium text-slate-800">Check for new posts</label><select id="feed-interval" value={settings.intervalMinutes} onChange={(e) => update("intervalMinutes", Number(e.target.value))} className="mt-2 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">{[[15,"Every 15 minutes"],[30,"Every 30 minutes"],[60,"Every hour"],[180,"Every 3 hours"],[360,"Every 6 hours"]].map(([value,label]) => <option key={value} value={value}>{label}</option>)}</select></div>
+    <div className="flex items-center justify-between gap-4 rounded-xl bg-slate-50 p-4">
+      <span><span className="block text-sm font-medium text-slate-800">Automatically send updates</span><span className="mt-1 block text-xs text-slate-500">Uses the Telegram destination and delivery setting from Telegram settings.</span></span>
+      <Switch aria-label="Automatically send updates" checked={settings.enabled} onChange={(enabled) => update("enabled", enabled)} />
+    </div>
+    <div>
+      <label htmlFor="tech-topics" className="block text-sm font-medium text-slate-800">Topics to follow</label>
+      <Select id="tech-topics" mode="tags" maxCount={10} tokenSeparators={[",", "\n"]} value={selectedTopics} onChange={(topics) => update("topics", topics.join(", "))} options={topicOptions} className="mt-2 w-full" placeholder="Select or type a topic and press Enter"/>
+      <p className="mt-1 text-xs text-slate-500">Select or add up to 10 topics. Type a topic and press Enter.</p>
+    </div>
+    <fieldset>
+      <legend className="text-sm font-medium text-slate-800">Platforms</legend>
+      <div className="mt-2 flex flex-wrap gap-5">
+        <Checkbox checked={settings.youtubeEnabled} onChange={(event) => update("youtubeEnabled", event.target.checked)}>YouTube</Checkbox>
+        <Checkbox checked={settings.xEnabled} onChange={(event) => update("xEnabled", event.target.checked)}>X</Checkbox>
+      </div>
+      {settings.xEnabled && !xConfigured && <p className="mt-2 text-xs text-amber-700">X search requires the server secret <code>X_BEARER_TOKEN</code>.</p>}
+    </fieldset>
+    <div>
+      <label htmlFor="feed-interval" className="block text-sm font-medium text-slate-800">Check for new posts</label>
+      <Select<number> id="feed-interval" value={settings.intervalMinutes} onChange={(intervalMinutes) => update("intervalMinutes", intervalMinutes)} options={intervalOptions} className="mt-2 w-full max-w-xs" />
+    </div>
     {message && <p role="status" className="text-sm text-slate-600">{message}</p>}
-    <button type="button" disabled={loading || saving} onClick={() => void save()} className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-50">{saving ? "Saving…" : "Save settings"}</button>
+    <Button type="primary" htmlType="button" disabled={loading} loading={saving} onClick={() => void save()}>{saving ? "Saving…" : "Save settings"}</Button>
   </div>;
 }
