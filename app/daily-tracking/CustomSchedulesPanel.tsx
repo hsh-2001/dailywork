@@ -660,8 +660,6 @@ export default function CustomSchedulesPanel() {
               </Flex>
             </Space>
           </Card>
-          <Text type="secondary" style={{ display: "block", marginTop: 12 }}>{t("Times use {timezone}. Turn on Telegram delivery in Settings → Telegram to receive messages.").replace("{timezone}", APP_TZ)}</Text>
-          {selectedDaysLabel && <span className="sr-only">Repeats on {selectedDaysLabel}</span>}
         </Form>
       </Modal>
     </Space>
