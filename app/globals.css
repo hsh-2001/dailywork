@@ -66,23 +66,6 @@ h1, h2, h3, h4, h5, h6,
   outline-color: var(--app-accent);
 }
 
-.page-transition main.min-h-screen input:not([type="checkbox"]):not([type="radio"]),
-.page-transition main.min-h-screen textarea,
-.page-transition main.min-h-screen select {
-  border-color: #d9e0e9;
-  border-radius: 10px;
-  background-color: #fff;
-  transition: border-color 150ms ease, box-shadow 150ms ease;
-}
-
-.page-transition main.min-h-screen input:focus,
-.page-transition main.min-h-screen textarea:focus,
-.page-transition main.min-h-screen select:focus {
-  border-color: #8995e6;
-  box-shadow: 0 0 0 3px rgb(82 102 216 / 12%);
-  outline: none;
-}
-
 .page-transition main.min-h-svh > section {
   border-color: rgb(226 232 240 / 88%);
   border-radius: 22px;
