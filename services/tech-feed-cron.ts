@@ -37,6 +37,35 @@ function textFrom(value: unknown): string {
   return Array.isArray(text.runs) ? text.runs.map((run) => typeof run.text === "string" ? run.text : "").join("") : "";
 }
 
+function publicationDateFromRelativeAge(value: string, now = new Date()): Date | null {
+  const normalized = value.trim().replace(/^(?:streamed|premiered|published)\s+/i, "");
+  if (/^yesterday$/i.test(normalized)) {
+    const date = new Date(now);
+    date.setUTCDate(date.getUTCDate() - 1);
+    return date;
+  }
+  const match = /^(\d+|a|an)\s+(second|minute|hour|day|week|month|year)s?\s+ago$/i.exec(normalized);
+  if (!match) return null;
+  const amount = match[1] === "a" || match[1] === "an" ? 1 : Number(match[1]);
+  const unit = match[2].toLowerCase();
+  const date = new Date(now);
+  if (unit === "second") date.setUTCSeconds(date.getUTCSeconds() - amount);
+  else if (unit === "minute") date.setUTCMinutes(date.getUTCMinutes() - amount);
+  else if (unit === "hour") date.setUTCHours(date.getUTCHours() - amount);
+  else if (unit === "day") date.setUTCDate(date.getUTCDate() - amount);
+  else if (unit === "week") date.setUTCDate(date.getUTCDate() - amount * 7);
+  else if (unit === "month") {
+    const day = date.getUTCDate();
+    date.setUTCDate(1);
+    date.setUTCMonth(date.getUTCMonth() - amount);
+    const lastDay = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 0)).getUTCDate();
+    date.setUTCDate(Math.min(day, lastDay));
+  } else {
+    date.setUTCFullYear(date.getUTCFullYear() - amount);
+  }
+  return date;
+}
+
 function findVideoRenderers(value: unknown, found: Array<Record<string, unknown>> = []): Array<Record<string, unknown>> {
   if (Array.isArray(value)) {
     for (const item of value) findVideoRenderers(item, found);
@@ -48,7 +77,7 @@ function findVideoRenderers(value: unknown, found: Array<Record<string, unknown>
   return found;
 }
 
-async function findYouTube(topic: string): Promise<FeedItem[]> {
+async function findYouTube(topic: string, targetYear: number): Promise<FeedItem[]> {
   const url = new URL("https://www.youtube.com/results");
   url.searchParams.set("search_query", topic);
   url.searchParams.set("hl", "en");
@@ -59,17 +88,21 @@ async function findYouTube(topic: string): Promise<FeedItem[]> {
   if (!response.ok) throw new Error(`YouTube public search returned ${response.status}`);
 
   const data = extractInitialData(await response.text());
+  const now = new Date();
   return findVideoRenderers(data).flatMap((video) => {
     const videoId = typeof video.videoId === "string" ? video.videoId : "";
     const title = textFrom(video.title);
-    if (!videoId || !title) return [];
+    const publishedAt = publicationDateFromRelativeAge(textFrom(video.publishedTimeText), now);
+    // YouTube's page can mix evergreen results with current uploads. Only accept
+    // results whose visible upload age resolves to the selected year.
+    if (!videoId || !title || !publishedAt || publishedAt.getUTCFullYear() !== targetYear) return [];
     return [{
       id: `youtube:${videoId}`,
       source: "YouTube" as const,
       title,
       url: `https://www.youtube.com/watch?v=${videoId}`,
       author: textFrom(video.ownerText),
-      publishedAt: "",
+      publishedAt: publishedAt.toISOString(),
     }];
   }).slice(0, 5);
 }
@@ -118,11 +151,14 @@ export async function runTechFeed() {
   for (const settings of due) {
     try {
       const destination = destinationByUser.get(settings.userId);
-      const chatId = destination?.chatId?.trim() || process.env.TELEGRAM_CHAT_ID?.trim();
-      if (!chatId || !destination?.telegramEnabled) throw new Error("Enable Telegram delivery and save a Telegram destination in Settings → Telegram.");
+      const feedChatId = settings.telegramChatId?.trim();
+      const sharedChatId = destination?.chatId?.trim() || process.env.TELEGRAM_CHAT_ID?.trim();
+      const chatId = feedChatId || sharedChatId;
+      if (!chatId || (!feedChatId && !destination?.telegramEnabled)) throw new Error("Set a Tech Feed Telegram group or enable Telegram delivery and save a destination in Settings → Telegram.");
       const topics = settings.topics.split(",").map((topic) => topic.trim()).filter(Boolean).slice(0, 10);
+      const youtubeYear = settings.youtubeYear ?? new Date().getUTCFullYear();
       const searches = topics.flatMap((topic) => [
-        ...(settings.youtubeEnabled ? [{ source: "YouTube", topic, promise: findYouTube(topic) }] : []),
+        ...(settings.youtubeEnabled ? [{ source: "YouTube", topic, promise: findYouTube(topic, youtubeYear) }] : []),
         ...(settings.xEnabled ? [{ source: "X", topic, promise: findX(topic) }] : []),
       ]);
       const results = await Promise.allSettled(searches.map(({ promise }) => promise));
@@ -136,7 +172,8 @@ export async function runTechFeed() {
       nextCheckByUser.set(settings.userId, new Date(now + settings.intervalMinutes * 60_000));
       for (const item of items) {
         const date = item.publishedAt ? new Date(item.publishedAt) : null;
-        if (date && Number.isFinite(date.getTime()) && date.getTime() < now - 48 * 60 * 60 * 1000) continue;
+        if (item.source === "YouTube" && (!date || !Number.isFinite(date.getTime()) || date.getUTCFullYear() !== youtubeYear)) continue;
+        if (item.source === "X" && date && Number.isFinite(date.getTime()) && date.getTime() < now - 48 * 60 * 60 * 1000) continue;
         // A video may match multiple users' topics, so track delivery per user.
         candidates.push({ userId: settings.userId, chatId, item, deliveryId: `${settings.userId}:${item.id}` });
       }

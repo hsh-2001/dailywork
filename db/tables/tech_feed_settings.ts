@@ -7,6 +7,8 @@ export const techFeedSettingsTable = pgTable("tech_feed_settings", {
   youtubeEnabled: boolean("youtube_enabled").notNull().default(true),
   xEnabled: boolean("x_enabled").notNull().default(false),
   topics: text("topics").notNull().default("Java Programming, Spring Boot, DevOps"),
+  telegramChatId: varchar("telegram_chat_id", { length: 255 }),
+  youtubeYear: integer("youtube_year"),
   intervalMinutes: integer("interval_minutes").notNull().default(60),
   nextCheckAt: timestamp("next_check_at"),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
