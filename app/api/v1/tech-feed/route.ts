@@ -5,13 +5,16 @@ import { ApiResponse } from "@/shares/types/apiResponse";
 import { eq } from "drizzle-orm";
 
 const defaults = { enabled: false, youtubeEnabled: true, xEnabled: false, topics: "Java Programming, Spring Boot, DevOps", intervalMinutes: 60 };
+const configuredSources = () => ({
+  xConfigured: Boolean(process.env.X_BEARER_TOKEN),
+});
 
 export async function GET() {
   try {
     const user = await getCurrentAuthUser();
     if (!user) return ApiResponse.failed("Authentication required", "UNAUTHORIZED", 401);
     const [settings] = await db.select().from(techFeedSettingsTable).where(eq(techFeedSettingsTable.userId, user.id)).limit(1);
-    return ApiResponse.success({ settings: { ...defaults, ...settings }, xConfigured: Boolean(process.env.X_BEARER_TOKEN) });
+    return ApiResponse.success({ settings: { ...defaults, ...settings }, ...configuredSources() });
   } catch (error) {
     console.error("Unable to load tech feed settings", error);
     return ApiResponse.failed("Unable to load tech feed settings", "DB_ERROR", 500);
@@ -35,7 +38,7 @@ export async function PUT(request: Request) {
       enabled: input.enabled, youtubeEnabled: input.youtubeEnabled, xEnabled: input.xEnabled,
       topics: topics.join(", "), intervalMinutes: Number(input.intervalMinutes), nextCheckAt: new Date(), updatedAt: new Date(),
     } }).returning();
-    return ApiResponse.success({ settings, xConfigured: Boolean(process.env.X_BEARER_TOKEN) }, "Tech feed settings saved.");
+    return ApiResponse.success({ settings, ...configuredSources() }, "Tech feed settings saved.");
   } catch (error) {
     console.error("Unable to save tech feed settings", error);
     return ApiResponse.failed("Unable to save tech feed settings", "DB_ERROR", 500);

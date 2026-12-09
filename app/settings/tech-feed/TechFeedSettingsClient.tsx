@@ -62,7 +62,7 @@ export default function TechFeedSettingsClient() {
     <div>
       <label htmlFor="tech-topics" className="block text-sm font-medium text-slate-800">Topics to follow</label>
       <Select id="tech-topics" mode="tags" maxCount={10} tokenSeparators={[",", "\n"]} value={selectedTopics} onChange={(topics) => update("topics", topics.join(", "))} options={topicOptions} className="mt-2 w-full" placeholder="Select or type a topic and press Enter"/>
-      <p className="mt-1 text-xs text-slate-500">Select or add up to 10 topics. Type a topic and press Enter.</p>
+      <p className="mt-1 text-xs text-slate-500">Select or add up to 10 topics. Public YouTube videos matching these topics are found automatically. Type a topic and press Enter.</p>
     </div>
     <fieldset>
       <legend className="text-sm font-medium text-slate-800">Platforms</legend>
