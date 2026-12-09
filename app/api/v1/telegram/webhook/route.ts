@@ -7,6 +7,7 @@ import { healthReminderSettingsTable } from "@/db/tables/health_reminder_setting
 import { and, eq, gt, isNull } from "drizzle-orm";
 import type { NextRequest } from "next/server";
 import { trackingDayKey } from "@/utils/tracking-day";
+import { deleteTemporaryCache, wellnessProgressCacheKey } from "@/lib/temp-cache";
 
 type TelegramCallbackQuery = {
   id: string;
@@ -200,6 +201,7 @@ export async function POST(request: NextRequest) {
           loggedOn: trackingDayKey(resetAt ?? "00:00", now),
           source: "telegram",
         });
+        await deleteTemporaryCache(wellnessProgressCacheKey(action.userId));
       }
       const activityLabel = action.activity === "eye" ? "Eye break" : "Movement break";
       return answerCallbackQuery(callbackQuery.id, status === "done" ? `${activityLabel} completed ✅` : `${activityLabel} cancelled.`, callbackQuery.forwarded);

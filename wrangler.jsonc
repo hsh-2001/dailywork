@@ -9,6 +9,12 @@
     "directory": ".open-next/assets",
     "binding": "ASSETS"
   },
+  "kv_namespaces": [
+    {
+      "binding": "DAILY_WORK_CACHE",
+      "id": "910bf3402c91401ca51f135c1bad2835"
+    }
+  ],
   "triggers": {
     "crons": ["* * * * *"]
   },

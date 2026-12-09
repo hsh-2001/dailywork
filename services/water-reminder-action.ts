@@ -3,6 +3,7 @@ import { waterIntakeLogsTable, waterReminderActionsTable } from "@/db/tables/wat
 import { and, eq, gt, sum } from "drizzle-orm";
 import { waterReminderSettingsTable } from "@/db/tables/water_reminder_settings";
 import { trackingDayKey } from "@/utils/tracking-day";
+import { waterTotalCacheKey, writeTemporaryCache } from "@/lib/temp-cache";
 
 export type WaterReminderActionResult =
   | { status: "expired" }
@@ -37,6 +38,7 @@ export async function recordWaterReminderAction(actionId: string): Promise<Water
   const [total] = await db.select({ amountMl: sum(waterIntakeLogsTable.amountMl) })
     .from(waterIntakeLogsTable)
     .where(and(eq(waterIntakeLogsTable.userId, action.userId), eq(waterIntakeLogsTable.loggedOn, loggedOn)));
+  await writeTemporaryCache(waterTotalCacheKey(action.userId, loggedOn), Number(total?.amountMl ?? 0));
   return {
     status: inserted ? "logged" : "already_logged",
     amountMl: action.amountMl,

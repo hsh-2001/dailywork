@@ -6,6 +6,7 @@ import { waterIntakeLogsTable } from "@/db/tables/water_intake";
 import { and, eq, sum } from "drizzle-orm";
 import type { NextRequest } from "next/server";
 import { trackingDayKey } from "@/utils/tracking-day";
+import { readTemporaryCache, waterTotalCacheKey, writeTemporaryCache } from "@/lib/temp-cache";
 
 async function getTotal(userId: string, loggedOn: string) {
   const [result] = await db.select({ total: sum(waterIntakeLogsTable.amountMl) })
@@ -27,7 +28,11 @@ export async function GET() {
       .from(waterReminderSettingsTable)
       .where(eq(waterReminderSettingsTable.userId, user.id))
       .limit(1);
-    const totalMl = await getTotal(user.id, trackingDayKey(settings?.resetAt ?? "00:00"));
+    const loggedOn = trackingDayKey(settings?.resetAt ?? "00:00");
+    const cacheKey = waterTotalCacheKey(user.id, loggedOn);
+    const cachedTotal = await readTemporaryCache<number>(cacheKey);
+    const totalMl = cachedTotal ?? await getTotal(user.id, loggedOn);
+    if (cachedTotal === null) await writeTemporaryCache(cacheKey, totalMl);
     return ApiResponse.success({ totalMl });
   } catch (error) {
     console.error("Unable to load water intake", error);
@@ -61,7 +66,7 @@ export async function POST(request: NextRequest) {
       .where(eq(waterReminderSettingsTable.userId, user.id))
       .limit(1);
     const loggedOn = trackingDayKey(settings?.resetAt ?? "00:00");
-    const currentTotal = await getTotal(user.id, loggedOn);
+    const currentTotal = amountMl < 0 ? await getTotal(user.id, loggedOn) : 0;
     const adjustedAmount = amountMl < 0 ? Math.max(amountMl, -currentTotal) : amountMl;
     if (adjustedAmount === 0) return ApiResponse.success({ sent: false, totalMl: currentTotal });
 
@@ -72,6 +77,7 @@ export async function POST(request: NextRequest) {
       source: "manual",
     });
     const totalMl = await getTotal(user.id, loggedOn);
+    await writeTemporaryCache(waterTotalCacheKey(user.id, loggedOn), totalMl);
     if (adjustedAmount < 1) return ApiResponse.success({ sent: false, totalMl });
 
     if (!settings?.telegramEnabled || silent) {

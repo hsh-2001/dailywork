@@ -5,7 +5,7 @@ import { customSchedulesTable } from "../db/tables/custom_schedules";
 import { customScheduleActionsTable } from "../db/tables/custom_schedule_actions";
 import { wellnessTrackingActionsTable } from "../db/tables/wellness_tracking";
 import { waterReminderActionsTable } from "../db/tables/water_intake";
-import { and, eq, isNull, lt, lte, or } from "drizzle-orm";
+import { and, eq, inArray, isNull, lt, lte, or, sql } from "drizzle-orm";
 import { APP_TZ } from "@/utils/datetime";
 import { getRandomMovementReminder } from "@/utils/movement-reminder-messages";
 import { DEFAULT_EYE_REMINDER_MESSAGE } from "@/utils/eye-reminder-message";
@@ -152,55 +152,11 @@ function formatWaterReminder(settings: WaterReminderMessageSettings) {
   ].join("\n");
 }
 
-async function buildWaterLogButton(
-  userId: string,
-  settings: WaterReminderMessageSettings,
-) {
-  const actionId = crypto.randomUUID();
-  await db.insert(waterReminderActionsTable).values({
-    id: actionId,
-    userId,
-    amountMl: settings.servingMl,
-    expiresAt: new Date(Date.now() + 24 * 60 * 60_000),
-  });
-  return {
-    actionId,
-    markup: {
-      inline_keyboard: [
-        [
-          {
-            text: "✅ Yes, log it",
-            callback_data: `water:yes:${actionId}`,
-          },
-          {
-            text: "Cancel",
-            callback_data: `water:no:${actionId}`,
-          },
-        ],
-      ],
-    } satisfies TelegramReplyMarkup,
-  };
-}
-
-async function buildWellnessTrackingButtons(
-  userId: string,
+function wellnessTrackingMarkup(
+  actionId: string,
   activity: "eye" | "movement",
   amount: number,
-  now: Date,
-): Promise<TelegramReplyMarkup | undefined> {
-  const actionId = crypto.randomUUID();
-  try {
-    await db.insert(wellnessTrackingActionsTable).values({
-      id: actionId,
-      userId,
-      activity,
-      amount,
-      expiresAt: new Date(now.getTime() + 24 * 60 * 60_000),
-    });
-  } catch (error) {
-    console.error(`Unable to create ${activity} reminder action; sending reminder without tracking buttons`, error);
-    return undefined;
-  }
+): TelegramReplyMarkup {
   return {
     inline_keyboard: [[
       { text: activity === "movement" ? `✅ Done · ${amount} min` : "✅ Done", callback_data: `track:done:${actionId}` },
@@ -302,16 +258,19 @@ export async function runDueReminders(now = new Date()) {
     return;
   }
 
-  try {
-    await db
-      .delete(waterReminderActionsTable)
-      .where(lt(waterReminderActionsTable.expiresAt, now));
-    await db
-      .delete(customScheduleActionsTable)
-      .where(lt(customScheduleActionsTable.expiresAt, now));
-  } catch (error) {
-    // Reminder delivery should continue if callback-action cleanup is temporarily unavailable.
-    console.error("Unable to clean up expired Telegram reminder actions", error);
+  // Expired actions are rejected by their handlers, so cleanup only needs to run hourly.
+  if (now.getUTCMinutes() === 0) {
+    try {
+      await db
+        .delete(waterReminderActionsTable)
+        .where(lt(waterReminderActionsTable.expiresAt, now));
+      await db
+        .delete(customScheduleActionsTable)
+        .where(lt(customScheduleActionsTable.expiresAt, now));
+    } catch (error) {
+      // Reminder delivery should continue if callback-action cleanup is temporarily unavailable.
+      console.error("Unable to clean up expired Telegram reminder actions", error);
+    }
   }
 
   const dueSettings = await db
@@ -340,111 +299,86 @@ export async function runDueReminders(now = new Date()) {
     )
     .limit(100);
 
-  for (const settings of dueSettings) {
-    if (!settings.nextReminderAt) {
-      // Recover enabled schedules created before their due time was initialized.
-      const nextReminderAt = new Date(
-        now.getTime() + settings.intervalMinutes * 60_000,
-      );
-      const [initialized] = await db
-        .update(waterReminderSettingsTable)
-        .set({ nextReminderAt, updatedAt: now })
-        .where(
-          and(
-            eq(waterReminderSettingsTable.userId, settings.userId),
-            eq(waterReminderSettingsTable.enabled, true),
-            eq(waterReminderSettingsTable.telegramEnabled, true),
-            isNull(waterReminderSettingsTable.nextReminderAt),
-          ),
-        )
-        .returning({ userId: waterReminderSettingsTable.userId });
-      if (initialized) {
-        console.info("Initialized a missing water reminder schedule", {
-          nextReminderAt,
-        });
-      }
-      continue;
-    }
-    if (
-      isQuietTime(now, {
-        enabled: settings.quietHoursEnabled,
-        start: settings.quietHoursStart,
-        end: settings.quietHoursEnd,
-      })
-    )
-      continue;
+  const uninitializedWater = dueSettings.filter((settings) => !settings.nextReminderAt);
+  if (uninitializedWater.length) {
+    const cases = uninitializedWater.map((settings) => sql`WHEN ${settings.userId} THEN ${new Date(now.getTime() + settings.intervalMinutes * 60_000)}`);
+    await db.update(waterReminderSettingsTable).set({
+      nextReminderAt: sql`CASE ${waterReminderSettingsTable.userId} ${sql.join(cases, sql` `)} END`,
+      updatedAt: now,
+    }).where(and(
+      inArray(waterReminderSettingsTable.userId, uninitializedWater.map(({ userId }) => userId)),
+      eq(waterReminderSettingsTable.enabled, true),
+      eq(waterReminderSettingsTable.telegramEnabled, true),
+      isNull(waterReminderSettingsTable.nextReminderAt),
+    ));
+  }
 
-    // Claim this occurrence before sending so overlapping invocations do not duplicate it.
-    const claimedNextReminderAt = new Date(
-      now.getTime() + settings.intervalMinutes * 60_000,
-    );
-    const [claimed] = await db
-      .update(waterReminderSettingsTable)
-      .set({
-        nextReminderAt: claimedNextReminderAt,
-        updatedAt: now,
-      })
-      .where(
-        and(
-          eq(waterReminderSettingsTable.userId, settings.userId),
-          eq(
-            waterReminderSettingsTable.nextReminderAt,
-            settings.nextReminderAt,
-          ),
-          lte(waterReminderSettingsTable.nextReminderAt, now),
-        ),
-      )
-      .returning({ userId: waterReminderSettingsTable.userId });
-
-    if (!claimed) continue;
-    let waterAction: Awaited<ReturnType<typeof buildWaterLogButton>>;
+  const waterToClaim = dueSettings.filter((settings) => settings.nextReminderAt && !isQuietTime(now, {
+    enabled: settings.quietHoursEnabled,
+    start: settings.quietHoursStart,
+    end: settings.quietHoursEnd,
+  }));
+  if (waterToClaim.length) {
+    const claimCases = waterToClaim.map((settings) => sql`WHEN ${settings.userId} THEN ${new Date(now.getTime() + settings.intervalMinutes * 60_000)}`);
+    const claimConditions = waterToClaim.map((settings) => and(
+      eq(waterReminderSettingsTable.userId, settings.userId),
+      eq(waterReminderSettingsTable.nextReminderAt, settings.nextReminderAt!),
+      lte(waterReminderSettingsTable.nextReminderAt, now),
+    ));
+    const claimedRows = await db.update(waterReminderSettingsTable).set({
+      nextReminderAt: sql`CASE ${waterReminderSettingsTable.userId} ${sql.join(claimCases, sql` `)} ELSE ${waterReminderSettingsTable.nextReminderAt} END`,
+      updatedAt: now,
+    }).where(or(...claimConditions)).returning({ userId: waterReminderSettingsTable.userId });
+    const claimedUsers = new Set(claimedRows.map(({ userId }) => userId));
+    const claimedSettings = waterToClaim.filter(({ userId }) => claimedUsers.has(userId));
+    const expiresAt = new Date(now.getTime() + 24 * 60 * 60_000);
+    const actions = claimedSettings.map((settings) => ({
+      id: crypto.randomUUID(), userId: settings.userId, amountMl: settings.servingMl, expiresAt,
+    }));
+    let actionsInserted = true;
     try {
-      waterAction = await buildWaterLogButton(settings.userId, settings);
+      if (actions.length) await db.insert(waterReminderActionsTable).values(actions);
     } catch (error) {
-      console.error(
-        "Unable to create water reminder action; keeping the reminder due for retry",
-        error,
-      );
-      await db
-        .update(waterReminderSettingsTable)
-        .set({ nextReminderAt: settings.nextReminderAt, updatedAt: now })
-        .where(
-          and(
-            eq(waterReminderSettingsTable.userId, settings.userId),
-            eq(
-              waterReminderSettingsTable.nextReminderAt,
-              claimedNextReminderAt,
-            ),
-          ),
-        );
-      continue;
+      console.error("Unable to create water reminder actions; keeping reminders due for retry", error);
+      const resetCases = claimedSettings.map((settings) => sql`WHEN ${settings.userId} THEN ${settings.nextReminderAt}`);
+      if (claimedSettings.length) await db.update(waterReminderSettingsTable).set({
+        nextReminderAt: sql`CASE ${waterReminderSettingsTable.userId} ${sql.join(resetCases, sql` `)} ELSE ${waterReminderSettingsTable.nextReminderAt} END`,
+        updatedAt: now,
+      }).where(or(...claimedSettings.map((settings) => and(
+        eq(waterReminderSettingsTable.userId, settings.userId),
+        eq(waterReminderSettingsTable.nextReminderAt, new Date(now.getTime() + settings.intervalMinutes * 60_000)),
+      ))));
+      actionsInserted = false;
     }
-    const sent = await sendTelegramMessage(
-      settings.telegramChatId,
-      formatWaterReminder(settings),
-      "Water reminder",
-      waterAction.markup,
-    );
-    if (!sent) {
-      await db
-        .delete(waterReminderActionsTable)
-        .where(eq(waterReminderActionsTable.id, waterAction.actionId))
-        .catch((error) => {
-          console.error("Unable to delete unsent water reminder action", error);
+
+    if (actionsInserted) {
+      const failedActions: string[] = [];
+      const failedSettings: typeof claimedSettings = [];
+      for (const [index, settings] of claimedSettings.entries()) {
+        const actionId = actions[index].id;
+        const markup: TelegramReplyMarkup = { inline_keyboard: [[
+          { text: "✅ Yes, log it", callback_data: `water:yes:${actionId}` },
+          { text: "Cancel", callback_data: `water:no:${actionId}` },
+        ]] };
+        const sent = await sendTelegramMessage(settings.telegramChatId, formatWaterReminder(settings), "Water reminder", markup);
+        if (!sent) {
+          failedActions.push(actionId);
+          failedSettings.push(settings);
+        }
+      }
+      if (failedActions.length) {
+        await db.delete(waterReminderActionsTable).where(inArray(waterReminderActionsTable.id, failedActions)).catch((error) => {
+          console.error("Unable to delete unsent water reminder actions", error);
         });
-      // Keep failed deliveries due so the next cron invocation can retry them.
-      await db
-        .update(waterReminderSettingsTable)
-        .set({ nextReminderAt: settings.nextReminderAt, updatedAt: now })
-        .where(
-          and(
-            eq(waterReminderSettingsTable.userId, settings.userId),
-            eq(
-              waterReminderSettingsTable.nextReminderAt,
-              claimedNextReminderAt,
-            ),
-          ),
-        );
+        const resetCases = failedSettings.map((settings) => sql`WHEN ${settings.userId} THEN ${settings.nextReminderAt}`);
+        await db.update(waterReminderSettingsTable).set({
+          nextReminderAt: sql`CASE ${waterReminderSettingsTable.userId} ${sql.join(resetCases, sql` `)} ELSE ${waterReminderSettingsTable.nextReminderAt} END`,
+          updatedAt: now,
+        }).where(or(...failedSettings.map((settings) => and(
+          eq(waterReminderSettingsTable.userId, settings.userId),
+          eq(waterReminderSettingsTable.nextReminderAt, new Date(now.getTime() + settings.intervalMinutes * 60_000)),
+        ))));
+      }
     }
   }
 
@@ -473,40 +407,36 @@ export async function runDueReminders(now = new Date()) {
     )
     .limit(100);
 
-  for (const settings of dueEyeReminders) {
-    if (!settings.nextReminderAt) continue;
-    if (
-      isQuietTime(now, {
-        enabled: settings.quietHoursEnabled,
-        start: settings.quietHoursStart,
-        end: settings.quietHoursEnd,
-      })
-    )
-      continue;
-    const claimedNextReminderAt = new Date(
-      now.getTime() + settings.intervalMinutes * 60_000,
-    );
-    const [claimed] = await db
-      .update(healthReminderSettingsTable)
-      .set({ nextEyeReminderAt: claimedNextReminderAt, updatedAt: now })
-      .where(
-        and(
-          eq(healthReminderSettingsTable.userId, settings.userId),
-          eq(
-            healthReminderSettingsTable.nextEyeReminderAt,
-            settings.nextReminderAt,
-          ),
-          lte(healthReminderSettingsTable.nextEyeReminderAt, now),
-        ),
-      )
-      .returning({ userId: healthReminderSettingsTable.userId });
-    if (!claimed) continue;
-
+  const eyeToClaim = dueEyeReminders.filter((settings) => settings.nextReminderAt && !isQuietTime(now, {
+    enabled: settings.quietHoursEnabled,
+    start: settings.quietHoursStart,
+    end: settings.quietHoursEnd,
+  }));
+  const eyeClaimedRows = eyeToClaim.length ? await db.update(healthReminderSettingsTable).set({
+    nextEyeReminderAt: sql`CASE ${healthReminderSettingsTable.userId} ${sql.join(eyeToClaim.map((settings) => sql`WHEN ${settings.userId} THEN ${new Date(now.getTime() + settings.intervalMinutes * 60_000)}`), sql` `)} ELSE ${healthReminderSettingsTable.nextEyeReminderAt} END`,
+    updatedAt: now,
+  }).where(or(...eyeToClaim.map((settings) => and(
+    eq(healthReminderSettingsTable.userId, settings.userId),
+    eq(healthReminderSettingsTable.nextEyeReminderAt, settings.nextReminderAt!),
+    lte(healthReminderSettingsTable.nextEyeReminderAt, now),
+  )))).returning({ userId: healthReminderSettingsTable.userId }) : [];
+  const eyeClaimedUsers = new Set(eyeClaimedRows.map(({ userId }) => userId));
+  const claimedEyes = eyeToClaim.filter(({ userId }) => eyeClaimedUsers.has(userId));
+  const eyeActions = claimedEyes.map((settings) => ({ id: crypto.randomUUID(), userId: settings.userId, activity: "eye", amount: 1, expiresAt: new Date(now.getTime() + 24 * 60 * 60_000) }));
+  let eyeActionsInserted = true;
+  try {
+    if (eyeActions.length) await db.insert(wellnessTrackingActionsTable).values(eyeActions);
+  } catch (error) {
+    eyeActionsInserted = false;
+    console.error("Unable to create eye reminder actions; sending reminders without tracking buttons", error);
+  }
+  const eyeFailed: typeof eyeToClaim = [];
+  for (const [index, settings] of claimedEyes.entries()) {
     const text = formatTelegramMessage(
       settings.reminderMessage ||
         DEFAULT_EYE_REMINDER_MESSAGE,
     );
-    const replyMarkup = await buildWellnessTrackingButtons(settings.userId, "eye", 1, now);
+    const replyMarkup = eyeActionsInserted ? wellnessTrackingMarkup(eyeActions[index].id, "eye", 1) : undefined;
     const sent = await sendTelegramMessage(
       settings.telegramChatId,
       text,
@@ -514,20 +444,16 @@ export async function runDueReminders(now = new Date()) {
       replyMarkup,
     );
     if (!sent) {
-      await db
-        .update(healthReminderSettingsTable)
-        .set({ nextEyeReminderAt: settings.nextReminderAt, updatedAt: now })
-        .where(
-          and(
-            eq(healthReminderSettingsTable.userId, settings.userId),
-            eq(
-              healthReminderSettingsTable.nextEyeReminderAt,
-              claimedNextReminderAt,
-            ),
-          ),
-        );
+      eyeFailed.push(settings);
     }
   }
+  if (eyeFailed.length) await db.update(healthReminderSettingsTable).set({
+    nextEyeReminderAt: sql`CASE ${healthReminderSettingsTable.userId} ${sql.join(eyeFailed.map((settings) => sql`WHEN ${settings.userId} THEN ${settings.nextReminderAt}`), sql` `)} ELSE ${healthReminderSettingsTable.nextEyeReminderAt} END`,
+    updatedAt: now,
+  }).where(or(...eyeFailed.map((settings) => and(
+    eq(healthReminderSettingsTable.userId, settings.userId),
+    eq(healthReminderSettingsTable.nextEyeReminderAt, new Date(now.getTime() + settings.intervalMinutes * 60_000)),
+  ))));
 
   const dueMovementReminders = await db
     .select({
@@ -557,41 +483,37 @@ export async function runDueReminders(now = new Date()) {
     )
     .limit(100);
 
-  for (const settings of dueMovementReminders) {
-    if (!settings.nextReminderAt) continue;
-    if (
-      isQuietTime(now, {
-        enabled: settings.quietHoursEnabled,
-        start: settings.quietHoursStart,
-        end: settings.quietHoursEnd,
-      })
-    )
-      continue;
-    const claimedNextReminderAt = new Date(
-      now.getTime() + settings.intervalMinutes * 60_000,
-    );
-    const [claimed] = await db
-      .update(healthReminderSettingsTable)
-      .set({ nextMovementReminderAt: claimedNextReminderAt, updatedAt: now })
-      .where(
-        and(
-          eq(healthReminderSettingsTable.userId, settings.userId),
-          eq(
-            healthReminderSettingsTable.nextMovementReminderAt,
-            settings.nextReminderAt,
-          ),
-          lte(healthReminderSettingsTable.nextMovementReminderAt, now),
-        ),
-      )
-      .returning({ userId: healthReminderSettingsTable.userId });
-    if (!claimed) continue;
-
+  const movementToClaim = dueMovementReminders.filter((settings) => settings.nextReminderAt && !isQuietTime(now, {
+    enabled: settings.quietHoursEnabled,
+    start: settings.quietHoursStart,
+    end: settings.quietHoursEnd,
+  }));
+  const movementClaimedRows = movementToClaim.length ? await db.update(healthReminderSettingsTable).set({
+    nextMovementReminderAt: sql`CASE ${healthReminderSettingsTable.userId} ${sql.join(movementToClaim.map((settings) => sql`WHEN ${settings.userId} THEN ${new Date(now.getTime() + settings.intervalMinutes * 60_000)}`), sql` `)} ELSE ${healthReminderSettingsTable.nextMovementReminderAt} END`,
+    updatedAt: now,
+  }).where(or(...movementToClaim.map((settings) => and(
+    eq(healthReminderSettingsTable.userId, settings.userId),
+    eq(healthReminderSettingsTable.nextMovementReminderAt, settings.nextReminderAt!),
+    lte(healthReminderSettingsTable.nextMovementReminderAt, now),
+  )))).returning({ userId: healthReminderSettingsTable.userId }) : [];
+  const movementClaimedUsers = new Set(movementClaimedRows.map(({ userId }) => userId));
+  const claimedMovements = movementToClaim.filter(({ userId }) => movementClaimedUsers.has(userId));
+  const movementActions = claimedMovements.map((settings) => ({ id: crypto.randomUUID(), userId: settings.userId, activity: "movement", amount: settings.movementQuickAddMinutes, expiresAt: new Date(now.getTime() + 24 * 60 * 60_000) }));
+  let movementActionsInserted = true;
+  try {
+    if (movementActions.length) await db.insert(wellnessTrackingActionsTable).values(movementActions);
+  } catch (error) {
+    movementActionsInserted = false;
+    console.error("Unable to create movement reminder actions; sending reminders without tracking buttons", error);
+  }
+  const movementFailed: typeof movementToClaim = [];
+  for (const [index, settings] of claimedMovements.entries()) {
     const movementMessage = getRandomMovementReminder(
       settings.reminderMessage,
       settings.actionMessages,
     );
     const text = formatTelegramMessage(movementMessage);
-    const replyMarkup = await buildWellnessTrackingButtons(settings.userId, "movement", settings.movementQuickAddMinutes, now);
+    const replyMarkup = movementActionsInserted ? wellnessTrackingMarkup(movementActions[index].id, "movement", settings.movementQuickAddMinutes) : undefined;
     const sent = await sendTelegramMessage(
       settings.telegramChatId,
       text,
@@ -599,23 +521,16 @@ export async function runDueReminders(now = new Date()) {
       replyMarkup,
     );
     if (!sent) {
-      await db
-        .update(healthReminderSettingsTable)
-        .set({
-          nextMovementReminderAt: settings.nextReminderAt,
-          updatedAt: now,
-        })
-        .where(
-          and(
-            eq(healthReminderSettingsTable.userId, settings.userId),
-            eq(
-              healthReminderSettingsTable.nextMovementReminderAt,
-              claimedNextReminderAt,
-            ),
-          ),
-        );
+      movementFailed.push(settings);
     }
   }
+  if (movementFailed.length) await db.update(healthReminderSettingsTable).set({
+    nextMovementReminderAt: sql`CASE ${healthReminderSettingsTable.userId} ${sql.join(movementFailed.map((settings) => sql`WHEN ${settings.userId} THEN ${settings.nextReminderAt}`), sql` `)} ELSE ${healthReminderSettingsTable.nextMovementReminderAt} END`,
+    updatedAt: now,
+  }).where(or(...movementFailed.map((settings) => and(
+    eq(healthReminderSettingsTable.userId, settings.userId),
+    eq(healthReminderSettingsTable.nextMovementReminderAt, new Date(now.getTime() + settings.intervalMinutes * 60_000)),
+  ))));
 
   const customSchedules = await db
     .select({

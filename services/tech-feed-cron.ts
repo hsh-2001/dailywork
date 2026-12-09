@@ -2,7 +2,7 @@ import db from "@/db/db";
 import { techFeedSettingsTable } from "@/db/tables/tech_feed_settings";
 import { techFeedItemsTable } from "@/db/tables/tech_feed_items";
 import { waterReminderSettingsTable } from "@/db/tables/water_reminder_settings";
-import { and, eq, lte } from "drizzle-orm";
+import { and, eq, inArray, lte, sql } from "drizzle-orm";
 
 type FeedItem = { id: string; source: "YouTube" | "X"; title: string; url: string; author: string; publishedAt: string };
 const esc = (value: string) => value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
@@ -103,9 +103,21 @@ async function send(chatId: string, text: string) {
 
 export async function runTechFeed() {
   const due = await db.select().from(techFeedSettingsTable).where(and(eq(techFeedSettingsTable.enabled, true), lte(techFeedSettingsTable.nextCheckAt, new Date()))).limit(20);
+  if (!due.length) return;
+
+  const userIds = due.map(({ userId }) => userId);
+  const destinations = await db.select({
+    userId: waterReminderSettingsTable.userId,
+    chatId: waterReminderSettingsTable.telegramChatId,
+    telegramEnabled: waterReminderSettingsTable.telegramEnabled,
+  }).from(waterReminderSettingsTable).where(inArray(waterReminderSettingsTable.userId, userIds));
+  const destinationByUser = new Map(destinations.map((destination) => [destination.userId, destination]));
+  const nextCheckByUser = new Map<string, Date>();
+  const candidates: Array<{ userId: string; chatId: string; item: FeedItem; deliveryId: string }> = [];
+
   for (const settings of due) {
     try {
-      const [destination] = await db.select({ chatId: waterReminderSettingsTable.telegramChatId, telegramEnabled: waterReminderSettingsTable.telegramEnabled }).from(waterReminderSettingsTable).where(eq(waterReminderSettingsTable.userId, settings.userId)).limit(1);
+      const destination = destinationByUser.get(settings.userId);
       const chatId = destination?.chatId?.trim() || process.env.TELEGRAM_CHAT_ID?.trim();
       if (!chatId || !destination?.telegramEnabled) throw new Error("Enable Telegram delivery and save a Telegram destination in Settings → Telegram.");
       const topics = settings.topics.split(",").map((topic) => topic.trim()).filter(Boolean).slice(0, 10);
@@ -120,21 +132,46 @@ export async function runTechFeed() {
         : []);
       if (failures.length) console.error("Tech feed source searches failed", { userId: settings.userId, failures });
       if (items.length === 0 && failures.length) throw new Error("All enabled tech feed searches failed.");
+      const now = Date.now();
+      nextCheckByUser.set(settings.userId, new Date(now + settings.intervalMinutes * 60_000));
       for (const item of items) {
-        // A video may match multiple users' topics, so track delivery per user.
-        const deliveryId = `${settings.userId}:${item.id}`;
-        const [existing] = await db.select({ id: techFeedItemsTable.id }).from(techFeedItemsTable).where(eq(techFeedItemsTable.id, deliveryId)).limit(1);
-        if (existing) continue;
         const date = item.publishedAt ? new Date(item.publishedAt) : null;
-        if (date && Number.isFinite(date.getTime()) && date.getTime() < Date.now() - 48 * 60 * 60 * 1000) continue;
-        const message = `🆕 <b>${esc(item.source)} · ${esc(item.title.slice(0, 900))}</b>${item.author ? `\nBy ${esc(item.author)}` : ""}\n<a href="${esc(item.url)}">Open post</a>`;
-        await send(chatId, message);
-        await db.insert(techFeedItemsTable).values({ id: deliveryId, userId: settings.userId }).onConflictDoNothing();
+        if (date && Number.isFinite(date.getTime()) && date.getTime() < now - 48 * 60 * 60 * 1000) continue;
+        // A video may match multiple users' topics, so track delivery per user.
+        candidates.push({ userId: settings.userId, chatId, item, deliveryId: `${settings.userId}:${item.id}` });
       }
-      await db.update(techFeedSettingsTable).set({ nextCheckAt: new Date(Date.now() + settings.intervalMinutes * 60_000) }).where(eq(techFeedSettingsTable.userId, settings.userId));
     } catch (error) {
       console.error("Tech feed scan failed", { userId: settings.userId, error });
-      await db.update(techFeedSettingsTable).set({ nextCheckAt: new Date(Date.now() + 15 * 60_000) }).where(eq(techFeedSettingsTable.userId, settings.userId));
+      nextCheckByUser.set(settings.userId, new Date(Date.now() + 15 * 60_000));
     }
+  }
+
+  if (candidates.length) {
+    const uniqueCandidates = [...new Map(candidates.map((candidate) => [candidate.deliveryId, candidate])).values()];
+    const deliveryIds = uniqueCandidates.map(({ deliveryId }) => deliveryId);
+    const existing = await db.select({ id: techFeedItemsTable.id }).from(techFeedItemsTable).where(inArray(techFeedItemsTable.id, deliveryIds));
+    const existingIds = new Set(existing.map(({ id }) => id));
+    const delivered: Array<{ id: string; userId: string }> = [];
+    for (const candidate of uniqueCandidates) {
+      if (existingIds.has(candidate.deliveryId)) continue;
+      try {
+        const { item } = candidate;
+        const message = `🆕 <b>${esc(item.source)} · ${esc(item.title.slice(0, 900))}</b>${item.author ? `\nBy ${esc(item.author)}` : ""}\n<a href="${esc(item.url)}">Open post</a>`;
+        await send(candidate.chatId, message);
+        delivered.push({ id: candidate.deliveryId, userId: candidate.userId });
+      } catch (error) {
+        console.error("Tech feed delivery failed", { userId: candidate.userId, error });
+        nextCheckByUser.set(candidate.userId, new Date(Date.now() + 15 * 60_000));
+      }
+    }
+    if (delivered.length) await db.insert(techFeedItemsTable).values(delivered).onConflictDoNothing();
+  }
+
+  if (nextCheckByUser.size) {
+    const schedules = [...nextCheckByUser.entries()];
+    const cases = schedules.map(([userId, nextCheckAt]) => sql`WHEN ${userId} THEN ${nextCheckAt}`);
+    await db.update(techFeedSettingsTable).set({
+      nextCheckAt: sql`CASE ${techFeedSettingsTable.userId} ${sql.join(cases, sql` `)} END`,
+    }).where(inArray(techFeedSettingsTable.userId, schedules.map(([userId]) => userId)));
   }
 }

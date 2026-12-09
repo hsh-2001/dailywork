@@ -6,6 +6,9 @@ import { ApiResponse } from "@/shares/types/apiResponse";
 import { and, eq, or } from "drizzle-orm";
 import type { NextRequest } from "next/server";
 import { trackingDayKey } from "@/utils/tracking-day";
+import { deleteTemporaryCache, readTemporaryCache, wellnessProgressCacheKey, writeTemporaryCache } from "@/lib/temp-cache";
+
+type WellnessProgress = { eyeDate: string; eyeBreaks: number; movementDate: string; movementMinutes: number };
 
 export async function GET() {
   try {
@@ -15,6 +18,11 @@ export async function GET() {
       .from(healthReminderSettingsTable).where(eq(healthReminderSettingsTable.userId, user.id)).limit(1);
     const eyeDate = trackingDayKey(settings?.eyeReset ?? "00:00");
     const movementDate = trackingDayKey(settings?.movementReset ?? "00:00");
+    const cacheKey = wellnessProgressCacheKey(user.id);
+    const cachedProgress = await readTemporaryCache<WellnessProgress>(cacheKey);
+    if (cachedProgress?.eyeDate === eyeDate && cachedProgress.movementDate === movementDate) {
+      return ApiResponse.success(cachedProgress);
+    }
     const rows = await db.select({ activity: wellnessTrackingLogsTable.activity, amount: wellnessTrackingLogsTable.amount, loggedOn: wellnessTrackingLogsTable.loggedOn })
       .from(wellnessTrackingLogsTable)
       .where(and(
@@ -30,7 +38,9 @@ export async function GET() {
       if (row.activity === "eye" && row.loggedOn === eyeDate) eyeBreaks += row.amount;
       if (row.activity === "movement" && row.loggedOn === movementDate) movementMinutes += row.amount;
     }
-    return ApiResponse.success({ eyeDate, eyeBreaks, movementDate, movementMinutes });
+    const progress = { eyeDate, eyeBreaks, movementDate, movementMinutes };
+    await writeTemporaryCache(cacheKey, progress);
+    return ApiResponse.success(progress);
   } catch (error) {
     console.error("Unable to load wellness progress", error);
     return ApiResponse.failed("Unable to load wellness progress", "DB_ERROR", 500);
@@ -56,6 +66,7 @@ export async function POST(request: NextRequest) {
       loggedOn: trackingDayKey(activity === "eye" ? settings?.eyeReset ?? "00:00" : settings?.movementReset ?? "00:00"),
       source: "manual",
     });
+    await deleteTemporaryCache(wellnessProgressCacheKey(user.id));
     return ApiResponse.success({ saved: true });
   } catch (error) {
     console.error("Unable to save wellness progress", error);
