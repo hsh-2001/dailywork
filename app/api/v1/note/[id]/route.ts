@@ -5,6 +5,7 @@ import { ApiResponse } from "@/shares/types/apiResponse";
 import { and, eq } from "drizzle-orm";
 import type { NextRequest } from "next/server";
 import { parseNoteRequest } from "../validation";
+import { cacheUserData, invalidateUserDataCache } from "@/lib/temp-cache";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
@@ -24,11 +25,14 @@ export async function GET(_request: NextRequest, context: RouteContext) {
       return ApiResponse.failed("Invalid note ID", "INVALID_INPUT", 400);
     }
 
-    const [note] = await db
-      .select()
-      .from(notesTable)
-      .where(and(eq(notesTable.id, id), eq(notesTable.userId, user.id)))
-      .limit(1);
+    const note = await cacheUserData(user.id, "notes", `id:${id}`, async () => {
+      const [saved] = await db
+        .select()
+        .from(notesTable)
+        .where(and(eq(notesTable.id, id), eq(notesTable.userId, user.id)))
+        .limit(1);
+      return saved ?? null;
+    });
 
     if (!note) return ApiResponse.failed("Note not found", "NOT_FOUND", 404);
     return ApiResponse.success(note, "Note retrieved successfully");
@@ -64,6 +68,7 @@ export async function PUT(request: NextRequest, context: RouteContext) {
       .returning();
 
     if (!updated) return ApiResponse.failed("Note not found", "NOT_FOUND", 404);
+    await invalidateUserDataCache(user.id, "notes");
     return ApiResponse.success(updated, "Note updated successfully");
   } catch (error) {
     console.error("Error updating note:", error);
@@ -87,6 +92,7 @@ export async function DELETE(_request: NextRequest, context: RouteContext) {
       .returning();
 
     if (!deleted) return ApiResponse.failed("Note not found", "NOT_FOUND", 404);
+    await invalidateUserDataCache(user.id, "notes");
     return ApiResponse.success(deleted, "Note deleted successfully");
   } catch (error) {
     console.error("Error deleting note:", error);

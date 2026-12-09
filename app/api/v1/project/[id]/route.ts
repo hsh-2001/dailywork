@@ -4,6 +4,7 @@ import { getCurrentAuthUser } from "@/lib/auth/current-user";
 import { ApiResponse } from "@/shares/types/apiResponse";
 import { and, eq } from "drizzle-orm";
 import { NextRequest } from "next/server";
+import { invalidateUserDataCache } from "@/lib/temp-cache";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
@@ -71,6 +72,7 @@ export async function PUT(req: NextRequest, { params }: RouteContext) {
     if (!project) {
       return ApiResponse.failed("Project not found", "NOT_FOUND", 404);
     }
+    await invalidateUserDataCache(user.id, "projects");
     return ApiResponse.success(project, "Project updated successfully");
   } catch (error) {
     console.error("Error updating project:", error);

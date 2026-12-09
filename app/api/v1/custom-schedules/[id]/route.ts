@@ -6,6 +6,7 @@ import { CUSTOM_SCHEDULE_ICON_SET, DEFAULT_CUSTOM_SCHEDULE_ICON } from "@/utils/
 import { APP_TZ } from "@/utils/datetime";
 import { and, eq } from "drizzle-orm";
 import type { NextRequest } from "next/server";
+import { invalidateUserDataCache } from "@/lib/temp-cache";
 
 type ScheduleInput = {
   title: string;
@@ -128,7 +129,7 @@ export async function PUT(
       .where(and(eq(customSchedulesTable.id, id), eq(customSchedulesTable.userId, user.id)))
       .returning();
     if (!schedule) return ApiResponse.failed("Schedule not found", "NOT_FOUND", 404);
-
+    await invalidateUserDataCache(user.id, "custom-schedules");
     return ApiResponse.success(schedule, "Schedule updated");
   } catch (error) {
     console.error("Unable to update custom schedule", error);
@@ -151,7 +152,7 @@ export async function DELETE(
       .where(and(eq(customSchedulesTable.id, id), eq(customSchedulesTable.userId, user.id)))
       .returning({ id: customSchedulesTable.id });
     if (!schedule) return ApiResponse.failed("Schedule not found", "NOT_FOUND", 404);
-
+    await invalidateUserDataCache(user.id, "custom-schedules");
     return ApiResponse.success(schedule, "Schedule deleted");
   } catch (error) {
     console.error("Unable to delete custom schedule", error);

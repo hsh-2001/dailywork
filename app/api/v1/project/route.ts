@@ -4,17 +4,18 @@ import { getCurrentAuthUser } from "@/lib/auth/current-user";
 import { ApiResponse } from "@/shares/types/apiResponse";
 import { asc, eq } from "drizzle-orm";
 import { NextRequest } from "next/server";
+import { cacheUserData, invalidateUserDataCache } from "@/lib/temp-cache";
 
 export async function GET() {
   try {
     const user = await getCurrentAuthUser();
     if (!user) return ApiResponse.failed("Authentication required", "UNAUTHORIZED", 401);
 
-    const projects = await db
+    const projects = await cacheUserData(user.id, "projects", "list", () => db
       .select()
       .from(projectTable)
       .where(eq(projectTable.userId, user.id))
-      .orderBy(asc(projectTable.name));
+      .orderBy(asc(projectTable.name)));
 
     return ApiResponse.success(projects, "Projects retrieved successfully");
   } catch (error) {
@@ -68,6 +69,7 @@ export async function POST(req: NextRequest) {
       })
       .returning();
 
+    await invalidateUserDataCache(user.id, "projects");
     return ApiResponse.success(project, "Project created successfully");
   } catch (error) {
     console.error("Error creating project:", error);

@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 import db from "@/db/db";
 import { usersTable } from "@/db/tables/users";
 import { setSession } from "@/lib/auth/server";
+import { invalidateUserDataCache } from "@/lib/temp-cache";
 
 type FirebaseLookup = {
   users?: Array<{
@@ -72,6 +73,7 @@ export async function POST(request: Request) {
       });
     }
 
+    await invalidateUserDataCache(userId, "auth");
     await setSession(userId);
     return NextResponse.json({ data: { id: userId, email, name: profile.displayName || existing?.name || null } });
   } catch (error) {

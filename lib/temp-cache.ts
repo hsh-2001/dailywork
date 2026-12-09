@@ -15,7 +15,7 @@ export async function readTemporaryCache<T>(key: string): Promise<T | null> {
   const cache = getCache();
   if (!cache) return null;
   try {
-    return await cache.get<T>(key, "json");
+    return await cache.get<T>(key, { type: "json", cacheTtl: 30 });
   } catch (error) {
     console.warn("Temporary Cloudflare cache read failed; using Neon", error);
     return null;
@@ -44,3 +44,30 @@ export async function deleteTemporaryCache(key: string): Promise<void> {
 
 export const waterTotalCacheKey = (userId: string, loggedOn: string) => `water-total:${userId}:${loggedOn}`;
 export const wellnessProgressCacheKey = (userId: string) => `wellness-progress:${userId}`;
+
+function userDomainCacheKey(userId: string, domain: string) {
+  return `daily-work:user:${userId}:${domain}`;
+}
+
+export async function cacheUserData<T>(
+  userId: string,
+  domain: string,
+  variant: string,
+  load: () => Promise<T>,
+): Promise<T> {
+  const cacheKey = userDomainCacheKey(userId, domain);
+  const snapshot = await readTemporaryCache<Record<string, unknown>>(cacheKey);
+  if (snapshot && Object.prototype.hasOwnProperty.call(snapshot, variant)) {
+    return snapshot[variant] as T;
+  }
+
+  const loaded = await load();
+  // Match the JSON types clients receive over HTTP (for example, Date -> string).
+  const value = JSON.parse(JSON.stringify(loaded)) as T;
+  await writeTemporaryCache(cacheKey, { ...(snapshot ?? {}), [variant]: value });
+  return value;
+}
+
+export async function invalidateUserDataCache(userId: string, domain: string): Promise<void> {
+  await deleteTemporaryCache(userDomainCacheKey(userId, domain));
+}

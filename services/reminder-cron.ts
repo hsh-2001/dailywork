@@ -9,6 +9,7 @@ import { and, eq, inArray, isNull, lt, lte, or, sql } from "drizzle-orm";
 import { APP_TZ } from "@/utils/datetime";
 import { getRandomMovementReminder } from "@/utils/movement-reminder-messages";
 import { DEFAULT_EYE_REMINDER_MESSAGE } from "@/utils/eye-reminder-message";
+import { invalidateUserDataCache } from "@/lib/temp-cache";
 
 type WaterReminderMessageSettings = {
   telegramChatId: string | null;
@@ -577,6 +578,7 @@ export async function runDueReminders(now = new Date()) {
     Sun: 7,
   };
 
+  const changedScheduleUsers = new Set<string>();
   for (const schedule of customSchedules) {
     if (!schedule.telegramChatId && !process.env.TELEGRAM_CHAT_ID) continue;
     const localParts = new Intl.DateTimeFormat("en-GB", {
@@ -655,6 +657,7 @@ export async function runDueReminders(now = new Date()) {
       .where(and(...claimConditions))
       .returning({ id: customSchedulesTable.id });
     if (!claimed) continue;
+    changedScheduleUsers.add(schedule.userId);
 
     const actionId = schedule.doneButtonEnabled ? crypto.randomUUID() : null;
     if (actionId) {
@@ -723,4 +726,5 @@ export async function runDueReminders(now = new Date()) {
         );
     }
   }
+  await Promise.all([...changedScheduleUsers].map((userId) => invalidateUserDataCache(userId, "custom-schedules")));
 }

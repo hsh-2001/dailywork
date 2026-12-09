@@ -5,6 +5,7 @@ import { ApiResponse } from "@/shares/types/apiResponse";
 import { notifyRecordChange } from "@/services/record-notification.server";
 import { and, eq, ne } from "drizzle-orm";
 import { NextRequest } from "next/server";
+import { invalidateUserDataCache } from "@/lib/temp-cache";
 import {
   duplicateWorkDateResponse,
   isDuplicateWorkDateError,
@@ -110,6 +111,7 @@ export async function PUT(req: NextRequest) {
     }
 
     notifyRecordChange(result[0], "updated", user.id);
+    await invalidateUserDataCache(user.id, "records");
 
     return ApiResponse.success(result[0], "Record updated successfully");
   } catch (error) {
@@ -144,6 +146,7 @@ export async function DELETE(req: NextRequest) {
       return ApiResponse.failed("Record not found", "NOT_FOUND", 404);
     }
 
+    await invalidateUserDataCache(user.id, "records");
     return ApiResponse.success(result[0], "Record deleted successfully");
   } catch (error) {
     console.error("Error deleting record:", error);

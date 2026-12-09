@@ -3,6 +3,7 @@ import { techFeedSettingsTable } from "@/db/tables/tech_feed_settings";
 import { getCurrentAuthUser } from "@/lib/auth/current-user";
 import { ApiResponse } from "@/shares/types/apiResponse";
 import { eq } from "drizzle-orm";
+import { cacheUserData, invalidateUserDataCache } from "@/lib/temp-cache";
 
 const currentYear = new Date().getUTCFullYear();
 const defaults = { enabled: false, youtubeEnabled: true, xEnabled: false, topics: "Java Programming, Spring Boot, DevOps", telegramChatId: "", youtubeYear: currentYear, intervalMinutes: 60 };
@@ -14,8 +15,11 @@ export async function GET() {
   try {
     const user = await getCurrentAuthUser();
     if (!user) return ApiResponse.failed("Authentication required", "UNAUTHORIZED", 401);
-    const [settings] = await db.select().from(techFeedSettingsTable).where(eq(techFeedSettingsTable.userId, user.id)).limit(1);
-    return ApiResponse.success({ settings: { ...defaults, ...settings, telegramChatId: settings?.telegramChatId ?? "", youtubeYear: settings?.youtubeYear ?? currentYear }, ...configuredSources() });
+    const settings = await cacheUserData(user.id, "tech-feed-settings", "current", async () => {
+      const [saved] = await db.select().from(techFeedSettingsTable).where(eq(techFeedSettingsTable.userId, user.id)).limit(1);
+      return { ...defaults, ...saved, telegramChatId: saved?.telegramChatId ?? "", youtubeYear: saved?.youtubeYear ?? currentYear };
+    });
+    return ApiResponse.success({ settings, ...configuredSources() });
   } catch (error) {
     console.error("Unable to load tech feed settings", error);
     return ApiResponse.failed("Unable to load tech feed settings", "DB_ERROR", 500);
@@ -43,6 +47,7 @@ export async function PUT(request: Request) {
       enabled: input.enabled, youtubeEnabled: input.youtubeEnabled, xEnabled: input.xEnabled,
       topics: topics.join(", "), telegramChatId: telegramChatId || null, youtubeYear, intervalMinutes: Number(input.intervalMinutes), nextCheckAt: new Date(), updatedAt: new Date(),
     } }).returning();
+    await invalidateUserDataCache(user.id, "tech-feed-settings");
     return ApiResponse.success({ settings, ...configuredSources() }, "Tech feed settings saved.");
   } catch (error) {
     console.error("Unable to save tech feed settings", error);

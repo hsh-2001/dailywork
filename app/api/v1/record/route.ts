@@ -10,6 +10,7 @@ import {
 import { and, eq, inArray } from "drizzle-orm";
 import { getPagination } from "../../utils/pagination";
 import { NextRequest } from "next/server";
+import { cacheUserData, invalidateUserDataCache } from "@/lib/temp-cache";
 import {
   duplicateWorkDateResponse,
   isDuplicateWorkDateError,
@@ -42,7 +43,7 @@ export async function GET(req: NextRequest) {
       return ApiResponse.failed("Invalid work log status filter", "INVALID_INPUT", 400);
     }
 
-    const recordPage = await getUserRecordPage(user.id, {
+    const recordFilters = {
       page,
       pageSize,
       dateFrom: dateFrom || undefined,
@@ -50,7 +51,9 @@ export async function GET(req: NextRequest) {
       project,
       bookingStatus,
       submitStatus,
-    });
+    };
+    const cacheVariant = JSON.stringify(recordFilters);
+    const recordPage = await cacheUserData(user.id, "records", cacheVariant, () => getUserRecordPage(user.id, recordFilters));
 
     return ApiPageResponse.success(
       recordPage.data,
@@ -151,6 +154,7 @@ export async function POST(req: NextRequest) {
       .returning();
 
     notifyRecordChange(result[0], "created", user.id);
+    await invalidateUserDataCache(user.id, "records");
 
     return ApiResponse.success(result[0], "Record created successfully");
   } catch (error) {
@@ -203,6 +207,7 @@ export async function PATCH(req: NextRequest) {
       .where(and(eq(otRecordTable.userId, user.id), inArray(otRecordTable.id, ids)))
       .returning({ id: otRecordTable.id });
 
+    if (records.length) await invalidateUserDataCache(user.id, "records");
     return ApiResponse.success(
       { updatedCount: records.length },
       "Record statuses updated successfully",

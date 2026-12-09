@@ -1,4 +1,5 @@
 import { eq } from "drizzle-orm";
+import { invalidateUserDataCache } from "@/lib/temp-cache";
 import { NextResponse } from "next/server";
 import db from "@/db/db";
 import { usersTable } from "@/db/tables/users";
@@ -12,6 +13,7 @@ export async function PATCH(request: Request) {
     const name = typeof body.name === "string" ? body.name.trim() : "";
     if (!name || name.length > 255) return NextResponse.json({ message: "Name must be between 1 and 255 characters." }, { status: 400 });
     await db.update(usersTable).set({ name, modifiedAt: new Date() }).where(eq(usersTable.userId, user.id));
+    await invalidateUserDataCache(user.id, "auth");
     return NextResponse.json({ data: { name } });
   } catch (error) {
     console.error("Unable to update profile", error);

@@ -3,6 +3,7 @@ import { notesTable } from "@/db/tables/notes";
 import { getCurrentAuthUser } from "@/lib/auth/current-user";
 import { ApiResponse } from "@/shares/types/apiResponse";
 import { and, eq } from "drizzle-orm";
+import { invalidateUserDataCache } from "@/lib/temp-cache";
 import type { NextRequest } from "next/server";
 
 type RouteContext = { params: Promise<{ id: string }> };
@@ -30,6 +31,7 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
       .returning();
 
     if (!updated) return ApiResponse.failed("Note not found", "NOT_FOUND", 404);
+    await invalidateUserDataCache(user.id, "notes");
     return ApiResponse.success(updated, "Note pin updated successfully");
   } catch (error) {
     console.error("Error updating note pin:", error);

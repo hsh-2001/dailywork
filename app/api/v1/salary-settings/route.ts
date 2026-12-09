@@ -5,6 +5,7 @@ import { SalaryCurrency } from "@/shares/dtos/salary-settings/salarySettings";
 import { ApiResponse } from "@/shares/types/apiResponse";
 import { eq } from "drizzle-orm";
 import { NextRequest } from "next/server";
+import { cacheUserData, invalidateUserDataCache } from "@/lib/temp-cache";
 
 const currencies: SalaryCurrency[] = ["USD", "KHR"];
 export async function GET() {
@@ -14,7 +15,8 @@ export async function GET() {
       return ApiResponse.failed("Authentication required", "UNAUTHORIZED", 401);
     }
 
-    const savedSettings = await db
+    const settings = await cacheUserData(user.id, "salary-settings", "list", async () => {
+      const savedSettings = await db
       .select({
         monthlySalary: salarySettingsTable.monthlySalary,
         currency: salarySettingsTable.currency,
@@ -23,17 +25,18 @@ export async function GET() {
       .from(salarySettingsTable)
       .where(eq(salarySettingsTable.userId, user.id));
 
-    const settingsByCurrency = new Map(
-      savedSettings.map((settings) => [settings.currency, settings]),
-    );
-    const settings = currencies.map(
-      (currency) =>
-        settingsByCurrency.get(currency) ?? {
-          monthlySalary: 0,
-          currency,
-          taxRate: 0,
-        },
-    );
+      const settingsByCurrency = new Map(
+        savedSettings.map((settings) => [settings.currency, settings]),
+      );
+      return currencies.map(
+        (currency) =>
+          settingsByCurrency.get(currency) ?? {
+            monthlySalary: 0,
+            currency,
+            taxRate: 0,
+          },
+      );
+    });
 
     return ApiResponse.success(settings, "Salary settings retrieved successfully");
   } catch (error) {
@@ -116,6 +119,7 @@ export async function PUT(req: NextRequest) {
         taxRate: salarySettingsTable.taxRate,
       });
 
+    await invalidateUserDataCache(user.id, "salary-settings");
     return ApiResponse.success(settings, "Salary settings saved successfully");
   } catch (error) {
     console.error("Error saving salary settings:", error);

@@ -8,6 +8,7 @@ import { and, eq, gt, isNull } from "drizzle-orm";
 import type { NextRequest } from "next/server";
 import { trackingDayKey } from "@/utils/tracking-day";
 import { deleteTemporaryCache, wellnessProgressCacheKey } from "@/lib/temp-cache";
+import { invalidateUserDataCache } from "@/lib/temp-cache";
 
 type TelegramCallbackQuery = {
   id: string;
@@ -128,6 +129,7 @@ export async function POST(request: NextRequest) {
           usedAt: customScheduleActionsTable.usedAt,
           status: customScheduleActionsTable.status,
           scheduleId: customScheduleActionsTable.customScheduleId,
+          userId: customScheduleActionsTable.userId,
         })
         .from(customScheduleActionsTable)
         .where(eq(customScheduleActionsTable.id, actionId))
@@ -167,6 +169,7 @@ export async function POST(request: NextRequest) {
           })
           .where(eq(customSchedulesTable.id, action.scheduleId));
       }
+      await invalidateUserDataCache(action.userId, "custom-schedules");
       return answerCallbackQuery(callbackQuery.id, status === "done" ? "Marked done ✅" : "Reminder rejected.", callbackQuery.forwarded);
     }
 

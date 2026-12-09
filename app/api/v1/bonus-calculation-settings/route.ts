@@ -3,6 +3,7 @@ import { bonusCalculationSettingsTable } from "@/db/tables/bonus_calculation_set
 import { getCurrentAuthUser } from "@/lib/auth/current-user";
 import { ApiResponse } from "@/shares/types/apiResponse";
 import { eq } from "drizzle-orm";
+import { cacheUserData, invalidateUserDataCache } from "@/lib/temp-cache";
 import { NextRequest } from "next/server";
 
 const defaults = {
@@ -29,7 +30,8 @@ export async function GET() {
       return ApiResponse.failed("Authentication required", "UNAUTHORIZED", 401);
     }
 
-    const [settings] = await db
+    const settings = await cacheUserData(user.id, "bonus-settings", "current", async () => {
+      const [saved] = await db
       .select({
         workingDaysPerMonth: bonusCalculationSettingsTable.workingDaysPerMonth,
         hoursPerWorkday: bonusCalculationSettingsTable.hoursPerWorkday,
@@ -42,11 +44,10 @@ export async function GET() {
       .from(bonusCalculationSettingsTable)
       .where(eq(bonusCalculationSettingsTable.userId, user.id))
       .limit(1);
+      return saved ?? defaults;
+    });
 
-    return ApiResponse.success(
-      settings ?? defaults,
-      "Bonus calculation settings retrieved successfully",
-    );
+    return ApiResponse.success(settings, "Bonus calculation settings retrieved successfully");
   } catch (error) {
     console.error("Error fetching bonus calculation settings:", error);
     return ApiResponse.failed(
@@ -177,6 +178,7 @@ export async function PUT(req: NextRequest) {
         khrPerUsd: bonusCalculationSettingsTable.khrPerUsd,
       });
 
+    await invalidateUserDataCache(user.id, "bonus-settings");
     return ApiResponse.success(settings, "Bonus calculation settings saved successfully");
   } catch (error) {
     console.error("Error saving bonus calculation settings:", error);

@@ -8,6 +8,7 @@ import type { NextRequest } from "next/server";
 import { APP_TZ } from "@/utils/datetime";
 import { DEFAULT_MOVEMENT_REMINDER_ACTIONS, normalizeMovementReminderActions } from "@/utils/movement-reminder-messages";
 import { DEFAULT_EYE_REMINDER_MESSAGE } from "@/utils/eye-reminder-message";
+import { cacheUserData, invalidateUserDataCache } from "@/lib/temp-cache";
 
 const defaults = {
   enabled: false,
@@ -43,7 +44,8 @@ export async function GET() {
     const user = await getCurrentAuthUser();
     if (!user) return ApiResponse.failed("Authentication required", "UNAUTHORIZED", 401);
 
-    const [[waterSettings], [healthSettings]] = await Promise.all([
+    const cached = await cacheUserData(user.id, "water-settings", "current", async () => {
+      const [[waterSettings], [healthSettings]] = await Promise.all([
       db
         .select({
           enabled: waterReminderSettingsTable.enabled,
@@ -82,19 +84,21 @@ export async function GET() {
         .from(healthReminderSettingsTable)
         .where(eq(healthReminderSettingsTable.userId, user.id))
         .limit(1),
-    ]);
+      ]);
 
-    return ApiResponse.success({
-      settings: {
-        ...defaults,
-        ...waterSettings,
-        ...healthSettings,
-        movementReminderActions: normalizeMovementReminderActions(healthSettings?.movementReminderActions),
-        eyeReminderMessage: healthSettings?.eyeReminderMessage || defaults.eyeReminderMessage,
-        telegramChatId: waterSettings?.telegramChatId ?? "",
-      },
-      configured: Boolean(waterSettings || healthSettings),
+      return {
+        settings: {
+          ...defaults,
+          ...waterSettings,
+          ...healthSettings,
+          movementReminderActions: normalizeMovementReminderActions(healthSettings?.movementReminderActions),
+          eyeReminderMessage: healthSettings?.eyeReminderMessage || defaults.eyeReminderMessage,
+          telegramChatId: waterSettings?.telegramChatId ?? "",
+        },
+        configured: Boolean(waterSettings || healthSettings),
+      };
     });
+    return ApiResponse.success(cached);
   } catch (error) {
     console.error("Unable to load water reminder settings", error);
     return ApiResponse.failed("Unable to load water reminder settings", "DB_ERROR", 500);
@@ -310,6 +314,7 @@ export async function PUT(request: NextRequest) {
         }),
     ]);
 
+    await invalidateUserDataCache(user.id, "water-settings");
     return ApiResponse.success(
       { ...waterRows[0], ...healthRows[0], telegramChatId: waterRows[0]?.telegramChatId ?? "" },
       "Water reminder settings saved",

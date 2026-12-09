@@ -7,6 +7,7 @@ import { CUSTOM_SCHEDULE_ICON_SET, DEFAULT_CUSTOM_SCHEDULE_ICON } from "@/utils/
 import { APP_TZ } from "@/utils/datetime";
 import { asc, desc, eq } from "drizzle-orm";
 import type { NextRequest } from "next/server";
+import { cacheUserData, invalidateUserDataCache } from "@/lib/temp-cache";
 
 type ScheduleInput = {
   title: string;
@@ -108,25 +109,27 @@ export async function GET() {
     const user = await getCurrentAuthUser();
     if (!user) return ApiResponse.failed("Authentication required", "UNAUTHORIZED", 401);
 
-    const schedules = await db
-      .select()
-      .from(customSchedulesTable)
-      .where(eq(customSchedulesTable.userId, user.id))
-      .orderBy(asc(customSchedulesTable.scheduledTime), asc(customSchedulesTable.title));
+    const schedules = await cacheUserData(user.id, "custom-schedules", "list", async () => {
+      const rows = await db
+        .select()
+        .from(customSchedulesTable)
+        .where(eq(customSchedulesTable.userId, user.id))
+        .orderBy(asc(customSchedulesTable.scheduledTime), asc(customSchedulesTable.title));
 
-    const actions = await db
-      .select({ scheduleId: customScheduleActionsTable.customScheduleId, status: customScheduleActionsTable.status, usedAt: customScheduleActionsTable.usedAt, createdAt: customScheduleActionsTable.createdAt })
-      .from(customScheduleActionsTable)
-      .where(eq(customScheduleActionsTable.userId, user.id))
-      .orderBy(desc(customScheduleActionsTable.createdAt));
-    const latestActionBySchedule = new Map<number, string>();
-    for (const action of actions) {
-      if (!latestActionBySchedule.has(action.scheduleId)) {
-        latestActionBySchedule.set(action.scheduleId, action.status === "pending" && action.usedAt ? "done" : action.status);
+      const actions = await db
+        .select({ scheduleId: customScheduleActionsTable.customScheduleId, status: customScheduleActionsTable.status, usedAt: customScheduleActionsTable.usedAt, createdAt: customScheduleActionsTable.createdAt })
+        .from(customScheduleActionsTable)
+        .where(eq(customScheduleActionsTable.userId, user.id))
+        .orderBy(desc(customScheduleActionsTable.createdAt));
+      const latestActionBySchedule = new Map<number, string>();
+      for (const action of actions) {
+        if (!latestActionBySchedule.has(action.scheduleId)) {
+          latestActionBySchedule.set(action.scheduleId, action.status === "pending" && action.usedAt ? "done" : action.status);
+        }
       }
-    }
-
-    return ApiResponse.success(schedules.map((schedule) => ({ ...schedule, actionStatus: latestActionBySchedule.get(schedule.id) ?? "pending" })), "Custom schedules retrieved");
+      return rows.map((schedule) => ({ ...schedule, actionStatus: latestActionBySchedule.get(schedule.id) ?? "pending" }));
+    });
+    return ApiResponse.success(schedules, "Custom schedules retrieved");
   } catch (error) {
     console.error("Unable to load custom schedules", error);
     return ApiResponse.failed("Unable to load custom schedules", "DB_ERROR", 500);
@@ -169,6 +172,7 @@ export async function POST(request: NextRequest) {
       .values({ userId: user.id, ...input })
       .returning();
 
+    await invalidateUserDataCache(user.id, "custom-schedules");
     return ApiResponse.success(schedule, "Schedule created");
   } catch (error) {
     console.error("Unable to create custom schedule", error);

@@ -5,17 +5,18 @@ import { ApiResponse } from "@/shares/types/apiResponse";
 import { asc, desc, eq } from "drizzle-orm";
 import type { NextRequest } from "next/server";
 import { parseNoteRequest } from "./validation";
+import { cacheUserData, invalidateUserDataCache } from "@/lib/temp-cache";
 
 export async function GET() {
   try {
     const user = await getCurrentAuthUser();
     if (!user) return ApiResponse.failed("Authentication required", "UNAUTHORIZED", 401);
 
-    const notes = await db
+    const notes = await cacheUserData(user.id, "notes", "list", () => db
       .select()
       .from(notesTable)
       .where(eq(notesTable.userId, user.id))
-      .orderBy(desc(notesTable.pinned), desc(notesTable.updatedAt), asc(notesTable.title));
+      .orderBy(desc(notesTable.pinned), desc(notesTable.updatedAt), asc(notesTable.title)));
 
     return ApiResponse.success(notes, "Notes retrieved successfully");
   } catch (error) {
@@ -43,6 +44,7 @@ export async function POST(request: NextRequest) {
       .values({ ...note, userId: user.id })
       .returning();
 
+    await invalidateUserDataCache(user.id, "notes");
     return ApiResponse.success(created, "Note created successfully");
   } catch (error) {
     console.error("Error creating note:", error);
