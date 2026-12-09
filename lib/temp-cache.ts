@@ -1,6 +1,6 @@
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 
-const TTL_SECONDS = 60;
+const TTL_SECONDS = 24 * 60 * 60;
 
 function getCache() {
   try {
