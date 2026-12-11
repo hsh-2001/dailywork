@@ -7,6 +7,7 @@ import { APP_TZ } from "@/utils/datetime";
 import { and, eq } from "drizzle-orm";
 import type { NextRequest } from "next/server";
 import { invalidateUserDataCache } from "@/lib/temp-cache";
+import { getCachedCustomSchedules } from "@/services/custom-schedules.server";
 
 type ScheduleInput = {
   title: string;
@@ -99,18 +100,7 @@ export async function PUT(
     const input = parseScheduleInput(body);
     if (!input) return ApiResponse.failed("Check the schedule name, time, date, and repeat days", "INVALID_INPUT", 400);
 
-    const existingSchedules = await db
-      .select({
-        id: customSchedulesTable.id,
-        title: customSchedulesTable.title,
-        scheduledTime: customSchedulesTable.scheduledTime,
-        scheduleDate: customSchedulesTable.scheduleDate,
-        repeatIntervalMinutes: customSchedulesTable.repeatIntervalMinutes,
-        repeatUntilTime: customSchedulesTable.repeatUntilTime,
-        daysOfWeek: customSchedulesTable.daysOfWeek,
-      })
-      .from(customSchedulesTable)
-      .where(eq(customSchedulesTable.userId, user.id));
+    const existingSchedules = await getCachedCustomSchedules(user.id);
     const duplicate = existingSchedules.some((schedule) =>
       schedule.id !== id &&
       schedule.title.toLocaleLowerCase() === input.title.toLocaleLowerCase() &&

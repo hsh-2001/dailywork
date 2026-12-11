@@ -1,13 +1,12 @@
 import db from "@/db/db";
 import { customSchedulesTable } from "@/db/tables/custom_schedules";
-import { customScheduleActionsTable } from "@/db/tables/custom_schedule_actions";
 import { getCurrentAuthUser } from "@/lib/auth/current-user";
 import { ApiResponse } from "@/shares/types/apiResponse";
 import { CUSTOM_SCHEDULE_ICON_SET, DEFAULT_CUSTOM_SCHEDULE_ICON } from "@/utils/custom-schedule-icons";
 import { APP_TZ } from "@/utils/datetime";
-import { asc, desc, eq } from "drizzle-orm";
 import type { NextRequest } from "next/server";
-import { cacheUserData, invalidateUserDataCache } from "@/lib/temp-cache";
+import { invalidateUserDataCache } from "@/lib/temp-cache";
+import { getCachedCustomSchedules } from "@/services/custom-schedules.server";
 
 type ScheduleInput = {
   title: string;
@@ -109,26 +108,7 @@ export async function GET() {
     const user = await getCurrentAuthUser();
     if (!user) return ApiResponse.failed("Authentication required", "UNAUTHORIZED", 401);
 
-    const schedules = await cacheUserData(user.id, "custom-schedules", "list", async () => {
-      const rows = await db
-        .select()
-        .from(customSchedulesTable)
-        .where(eq(customSchedulesTable.userId, user.id))
-        .orderBy(asc(customSchedulesTable.scheduledTime), asc(customSchedulesTable.title));
-
-      const actions = await db
-        .select({ scheduleId: customScheduleActionsTable.customScheduleId, status: customScheduleActionsTable.status, usedAt: customScheduleActionsTable.usedAt, createdAt: customScheduleActionsTable.createdAt })
-        .from(customScheduleActionsTable)
-        .where(eq(customScheduleActionsTable.userId, user.id))
-        .orderBy(desc(customScheduleActionsTable.createdAt));
-      const latestActionBySchedule = new Map<number, string>();
-      for (const action of actions) {
-        if (!latestActionBySchedule.has(action.scheduleId)) {
-          latestActionBySchedule.set(action.scheduleId, action.status === "pending" && action.usedAt ? "done" : action.status);
-        }
-      }
-      return rows.map((schedule) => ({ ...schedule, actionStatus: latestActionBySchedule.get(schedule.id) ?? "pending" }));
-    });
+    const schedules = await getCachedCustomSchedules(user.id);
     return ApiResponse.success(schedules, "Custom schedules retrieved");
   } catch (error) {
     console.error("Unable to load custom schedules", error);
@@ -150,18 +130,7 @@ export async function POST(request: NextRequest) {
     const input = parseScheduleInput(body);
     if (!input) return ApiResponse.failed("Check the schedule name, time, date, and repeat days", "INVALID_INPUT", 400);
 
-    const existing = await db
-      .select({
-        id: customSchedulesTable.id,
-        title: customSchedulesTable.title,
-        scheduledTime: customSchedulesTable.scheduledTime,
-        scheduleDate: customSchedulesTable.scheduleDate,
-        repeatIntervalMinutes: customSchedulesTable.repeatIntervalMinutes,
-        repeatUntilTime: customSchedulesTable.repeatUntilTime,
-        daysOfWeek: customSchedulesTable.daysOfWeek,
-      })
-      .from(customSchedulesTable)
-      .where(eq(customSchedulesTable.userId, user.id));
+    const existing = await getCachedCustomSchedules(user.id);
     if (existing.length >= 100) return ApiResponse.failed("You can create up to 100 schedules", "SCHEDULE_LIMIT", 400);
     if (isDuplicate(input, existing)) {
       return ApiResponse.failed("A schedule with this name, time, and repeat days already exists", "DUPLICATE_SCHEDULE", 409);
