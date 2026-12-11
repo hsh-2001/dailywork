@@ -32,6 +32,29 @@ export async function writeTemporaryCache<T>(key: string, value: T): Promise<voi
   }
 }
 
+/** Replace a single-variant user-data snapshot from a scheduled Worker event. */
+export async function writeUserDataCacheSnapshot<T>(
+  cache: DailyWorkKvNamespace,
+  userId: string,
+  domain: string,
+  variant: string,
+  value: T,
+): Promise<boolean> {
+  const cacheKey = userDomainCacheKey(userId, domain);
+  try {
+    const serializedValue = JSON.parse(JSON.stringify(value)) as T;
+    await cache.put(
+      cacheKey,
+      JSON.stringify({ [variant]: serializedValue }),
+      { expirationTtl: TTL_SECONDS },
+    );
+    return true;
+  } catch (error) {
+    console.warn("Unable to seed scheduled user-data cache", error);
+    return false;
+  }
+}
+
 export async function deleteTemporaryCache(key: string): Promise<void> {
   const cache = getCache();
   if (!cache) return;
