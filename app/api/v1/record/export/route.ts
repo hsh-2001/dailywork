@@ -236,17 +236,33 @@ export async function POST(request: NextRequest) {
       const [settings] = await db.select({ chatId: waterReminderSettingsTable.telegramChatId, enabled: waterReminderSettingsTable.telegramEnabled })
         .from(waterReminderSettingsTable).where(eq(waterReminderSettingsTable.userId, user.id)).limit(1);
       const chatId = settings?.chatId?.trim();
-      const token = process.env.TELEGRAM_API_TOKEN;
-      if (!settings?.enabled || !chatId || !token) return ApiResponse.failed("Enable Telegram delivery and save a chat destination in Telegram settings first.", "TELEGRAM_NOT_CONFIGURED", 503);
+      const apiToken = process.env.TELEGRAM_API_TOKEN;
+      const apiCenter = process.env.API_CENTER;
+      if (!settings?.enabled || !chatId) return ApiResponse.failed("Enable Telegram delivery and save a chat destination in Telegram settings first.", "TELEGRAM_NOT_CONFIGURED", 503);
+      if (!apiToken || !apiCenter) return ApiResponse.failed("Telegram PDF delivery is not configured on the server.", "TELEGRAM_NOT_CONFIGURED", 503);
+      let endpoint: URL;
+      try {
+        const baseUrl = new URL(apiCenter);
+        if (baseUrl.protocol !== "https:" || baseUrl.username || baseUrl.password) throw new Error("Invalid API Center URL");
+        endpoint = new URL("/telegram/send-document", baseUrl);
+      } catch {
+        return ApiResponse.failed("The server Telegram endpoint is invalid.", "INVALID_TELEGRAM_ENDPOINT", 500);
+      }
       const form = new FormData();
-      form.set("chat_id", chatId);
+      form.set("chatId", chatId);
       form.set("document", new Blob([pdfBuffer], { type: "application/pdf" }), "ot-work-log.pdf");
       form.set("caption", `OT work log PDF (${records.length} filtered entries)`);
-      const telegramResponse = await fetch(`https://api.telegram.org/bot${token}/sendDocument`, { method: "POST", body: form, signal: AbortSignal.timeout(20_000) });
-      const result = await telegramResponse.json().catch(() => null) as { ok?: boolean; description?: string } | null;
+      const telegramResponse = await fetch(endpoint, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${apiToken}` },
+        body: form,
+        signal: AbortSignal.timeout(20_000),
+      });
+      const result = await telegramResponse.json().catch(() => null) as { ok?: boolean; error?: string; details?: string } | null;
       if (!telegramResponse.ok || !result?.ok) {
-        console.error("Unable to send OT work log PDF to Telegram", { status: telegramResponse.status, description: result?.description });
-        return ApiResponse.failed("Telegram could not send the PDF. Check the bot and destination settings.", "TELEGRAM_SEND_FAILED", 502);
+        console.error("Unable to send OT work log PDF through API Center", { status: telegramResponse.status, error: result?.error, details: result?.details });
+        const detail = result?.details || result?.error;
+        return ApiResponse.failed(detail ? `Telegram could not send the PDF: ${detail}` : "Telegram could not send the PDF. Check the bot and destination settings.", "TELEGRAM_SEND_FAILED", 502);
       }
       return ApiResponse.success({ sent: true });
     }
