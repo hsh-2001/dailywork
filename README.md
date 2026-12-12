@@ -20,7 +20,7 @@ This project uses the OpenNext Cloudflare adapter to run the Next.js app on Work
 
    The optional **Settings → Tech updates to Telegram** feed searches public YouTube videos without credentials and can also search X when `X_BEARER_TOKEN` is configured as a Worker secret.
 
-   User profile, projects, notes, overtime records, custom schedules, settings, water totals, and wellness progress use the `DAILY_WORK_CACHE` Workers KV namespace as a one-day read cache. Successful edits invalidate the affected cache so the next read reloads from Neon. Custom schedule snapshots, including latest action status, are refreshed from Neon twice daily and after a new Worker version runs its first scheduled event. KV invalidations can take up to about 30 seconds to reach another Cloudflare location, and cache errors fall back to Neon. Entries expire automatically and do not act as permanent records.
+   User profile, projects, overtime records, custom schedules, settings, water totals, and wellness progress use the `DAILY_WORK_CACHE` Workers KV namespace as a one-day read cache. Successful edits invalidate the affected cache so the next read reloads from Neon. Custom schedule snapshots, including latest action status, are refreshed from Neon twice daily and after a new Worker version runs its first scheduled event. KV invalidations can take up to about 30 seconds to reach another Cloudflare location, and cache errors fall back to Neon. Entries expire automatically and do not act as permanent records.
 
    The backend Worker runs a Cron Trigger every minute. Water preferences are stored in `water_reminder_settings`; eye and movement preferences are stored separately in `health_reminder_settings`; user-created Daily Tracking routines are stored in `custom_schedules`. The scheduled handler sends reminders when their schedules are due and Telegram delivery is enabled. The trigger runs in UTC, while custom routine times are evaluated in `Asia/Phnom_Penh`, matching the timezone shown in the schedule editor.
 5. Build and run the Worker locally with `pnpm preview`.
@@ -32,7 +32,7 @@ Cloudflare's OpenNext adapter supports the app's Neon PostgreSQL connection thro
 
 ## Deploy a static frontend to Cloudflare Pages
 
-The Pages project serves a static Next.js export. Pages Functions proxy API requests and direct dynamic note URLs to the Worker configured by `WORKER_API_ORIGIN` in `cloudflare-pages/wrangler.jsonc`. In-app detail and edit navigation uses statically generated routes with the note ID in the query string, because a static export cannot generate unknown note IDs.
+The Pages project serves a static Next.js export. Pages Functions proxy API requests to the Worker configured by `WORKER_API_ORIGIN` in `cloudflare-pages/wrangler.jsonc`.
 
 1. Keep `WORKER_API_ORIGIN` in `cloudflare-pages/wrangler.jsonc` pointed at the backend Worker URL.
 2. Create the Pages project once:

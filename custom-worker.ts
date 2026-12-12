@@ -3,6 +3,7 @@
 import { default as openNextWorker } from "./.open-next/worker.js";
 import { runDueReminders } from "./services/reminder-cron";
 import { runTechFeed } from "./services/tech-feed-cron";
+import { runDataRetentionCleanup } from "./services/data-retention-cron";
 import { syncCustomScheduleCacheIfDue } from "./services/custom-schedule-cache-sync.server";
 
 export default {
@@ -11,6 +12,7 @@ export default {
     const jobs = [
       { name: "reminders", run: runDueReminders() },
       { name: "tech feed", run: runTechFeed() },
+      { name: "data retention cleanup", run: runDataRetentionCleanup() },
     ];
     const results = await Promise.allSettled(jobs.map(({ run }) => run));
     results.forEach((result, index) => {
