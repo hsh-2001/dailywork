@@ -8,7 +8,7 @@ import {
 import { Alert, App, Button, Checkbox, DatePicker, Grid, Modal, Select, Spin } from "antd";
 import RecordList from "@/components/RecordList";
 import RecordStatusBadges from "@/components/RecordStatusBadges";
-import { CalendarDays, Check, ChevronDown, ClipboardList, Coffee, Filter, LoaderCircle, Plus, RotateCcw } from "lucide-react";
+import { CalendarDays, Check, ChevronDown, ClipboardList, Coffee, Download, Filter, LoaderCircle, Plus, RotateCcw, Send } from "lucide-react";
 import MobileDatePicker from "@/components/MobileDatePicker";
 import type {
   IRecordResponse,
@@ -42,6 +42,8 @@ export default function OTRecordClient() {
   const [isWeekdaySummaryOpen, setIsWeekdaySummaryOpen] = useState(false);
   const [selectedWeekday, setSelectedWeekday] = useState<string | null>(null);
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
+  const [isExporting, setIsExporting] = useState(false);
+  const [isExportDialogOpen, setIsExportDialogOpen] = useState(false);
   const [bulkBookingStatus, setBulkBookingStatus] = useState<BookingStatus>();
   const [bulkSubmitStatus, setBulkSubmitStatus] = useState<SubmitStatus>();
   const screens = Grid.useBreakpoint();
@@ -150,6 +152,38 @@ export default function OTRecordClient() {
     );
   };
 
+  const exportWorkLogs = async (sendToTelegram: boolean) => {
+    setIsExporting(true);
+    try {
+      const response = await fetch("/api/v1/record/export", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ filters, sendToTelegram }),
+      });
+      if (!response.ok) {
+        const result = await response.json().catch(() => null);
+        throw new Error(result?.message ?? t("Unable to export work logs."));
+      }
+      if (sendToTelegram) {
+        notification.success({ title: t("Filtered work log PDF sent to Telegram.") });
+        setIsExportDialogOpen(false);
+        return;
+      }
+      const pdf = await response.blob();
+      const url = URL.createObjectURL(pdf);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "ot-work-log.pdf";
+      link.click();
+      URL.revokeObjectURL(url);
+      setIsExportDialogOpen(false);
+    } catch (error) {
+      notification.error({ title: error instanceof Error ? error.message : t("Unable to export work logs.") });
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
   const total = data?.pagination?.total ?? 0;
   const totalMinutes = data?.summary?.totalMinutes ?? 0;
   const totalHoursLabel = `${Math.floor(totalMinutes / 60)}h ${totalMinutes % 60}m`;
@@ -176,18 +210,31 @@ export default function OTRecordClient() {
             </p>
           </div>
 
-          <Link href="/ot-record/add" className="shrink-0">
+          <div className="flex shrink-0 items-center gap-2">
             <Button
-              type="primary"
-              icon={<Plus size={16} />}
+              icon={<Download size={16} />}
               size="middle"
-              aria-label={t("Add work log")}
-              title={t("Add work log")}
-              className="h-10! rounded-xl! px-4!"
+              aria-label={t("Export PDF")}
+              title={t("Export PDF")}
+              disabled={total === 0}
+              onClick={() => setIsExportDialogOpen(true)}
+              className="h-10! rounded-xl! px-3! sm:px-4!"
             >
-              {t("Add work log")}
+              <span className="hidden sm:inline">{t("Export PDF")}</span>
             </Button>
-          </Link>
+            <Link href="/ot-record/add" className="shrink-0">
+              <Button
+                type="primary"
+                icon={<Plus size={16} />}
+                size="middle"
+                aria-label={t("Add work log")}
+                title={t("Add work log")}
+                className="h-10! rounded-xl! px-3! sm:px-4!"
+              >
+                {t("Add work log")}
+              </Button>
+            </Link>
+          </div>
         </header>
 
         {isError ? (
@@ -552,6 +599,30 @@ export default function OTRecordClient() {
           </section>
         )}
       </div>
+      <Modal
+        title={t("Export OT work log")}
+        open={isExportDialogOpen}
+        onCancel={() => setIsExportDialogOpen(false)}
+        footer={null}
+        closable={!isExporting}
+        maskClosable={!isExporting}
+        destroyOnHidden
+        width={440}
+      >
+        <div className="space-y-4 py-2">
+          <p className="text-sm text-slate-600">
+            {t("Choose how to export {count} work log entries matching your filters.").replace("{count}", String(total))}
+          </p>
+          <div className="grid gap-2 sm:grid-cols-2">
+            <Button block icon={<Download size={15} />} loading={isExporting} disabled={isExporting} onClick={() => exportWorkLogs(false)}>
+              {t("Download PDF")}
+            </Button>
+            <Button block type="primary" icon={<Send size={15} />} loading={isExporting} disabled={isExporting} onClick={() => exportWorkLogs(true)}>
+              {t("Send to Telegram")}
+            </Button>
+          </div>
+        </div>
+      </Modal>
       <Modal
         title={
           <div>
