@@ -33,30 +33,31 @@ const colors = {
   paleAmber: rgb(0.98, 0.94, 0.84),
 };
 
-function wrapText(value: unknown, font: PDFFont, size: number, maxWidth: number, maxLines: number) {
+function wrapText(value: unknown, font: PDFFont, size: number, maxWidth: number) {
   const words = clean(value).split(/\s+/);
   const lines: string[] = [];
   let line = "";
   for (const word of words) {
-    const candidate = line ? `${line} ${word}` : word;
-    if (font.widthOfTextAtSize(candidate, size) <= maxWidth) {
-      line = candidate;
-    } else {
-      if (line) lines.push(line);
-      line = word;
-      if (lines.length === maxLines) break;
+    let remaining = word;
+    while (remaining) {
+      const candidate = line ? `${line} ${remaining}` : remaining;
+      if (font.widthOfTextAtSize(candidate, size) <= maxWidth) {
+        line = candidate;
+        remaining = "";
+      } else if (line) {
+        lines.push(line);
+        line = "";
+      } else {
+        // Split unusually long words so they remain inside the column.
+        let end = remaining.length;
+        while (end > 1 && font.widthOfTextAtSize(remaining.slice(0, end), size) > maxWidth) end--;
+        lines.push(remaining.slice(0, end));
+        remaining = remaining.slice(end);
+      }
     }
   }
-  if (line && lines.length < maxLines) lines.push(line);
-  const rendered = lines.slice(0, maxLines);
-  const joined = rendered.join(" ");
-  if (joined.length < clean(value).length && rendered.length) {
-    let last = rendered.length - 1;
-    let clipped = rendered[last];
-    while (clipped && font.widthOfTextAtSize(`${clipped}...`, size) > maxWidth) clipped = clipped.slice(0, -1);
-    rendered[last] = `${clipped}...`;
-  }
-  return rendered.length ? rendered : ["-"];
+  if (line) lines.push(line);
+  return lines.length ? lines : ["-"];
 }
 
 const filterDescription = (filters: Filters) => [
@@ -105,19 +106,27 @@ async function makePdf(records: IRecordResponse[], filters: Filters) {
       [clean(record.workDate)],
       [record.endTime ? `${new Date(record.startTime).toISOString().slice(11, 16)} - ${new Date(record.endTime).toISOString().slice(11, 16)}` : `${new Date(record.startTime).toISOString().slice(11, 16)} - Open`],
       [duration(record.totalMinutes)],
-      wrapText(record.project, regular, 8.5, columns[3].width - 14, 2),
-      wrapText([record.task, record.note && `Note: ${record.note}`].filter(Boolean).join("  |  ") || "-", regular, 8.5, columns[4].width - 14, 4),
+      wrapText(record.project, regular, 8.5, columns[3].width - 14),
+      wrapText([record.task, record.note && `Note: ${record.note}`].filter(Boolean).join("  |  ") || "-", regular, 8.5, columns[4].width - 14),
       [record.bookingStatus.replaceAll("_", " ")],
       [record.submitStatus.replaceAll("_", " ")],
     ];
     const contentLines = Math.max(...values.map((value) => value.length));
-    return { values, height: Math.max(34, contentLines * 11 + 15), record };
+    // Keep each visual segment within a page while preserving every wrapped line.
+    const linesPerSegment = 22;
+    const segments = Array.from({ length: Math.ceil(contentLines / linesPerSegment) }, (_, segmentIndex) => ({
+      values: values.map((valueLines) => valueLines.slice(segmentIndex * linesPerSegment, (segmentIndex + 1) * linesPerSegment)),
+      height: Math.max(34, Math.min(linesPerSegment, contentLines - segmentIndex * linesPerSegment) * 11 + 15),
+      record,
+    }));
+    return segments;
   });
-  const rowsPerPages: typeof rows[] = [];
-  let pageRows: typeof rows = [];
+  const segments = rows.flat();
+  const rowsPerPages: typeof segments[] = [];
+  let pageRows: typeof segments = [];
   let usedHeight = 0;
   let pageIndex = 0;
-  for (const row of rows) {
+  for (const row of segments) {
     const pageCapacity = pageIndex === 0 ? 278 : 430;
     if (pageRows.length && usedHeight + row.height > pageCapacity) {
       rowsPerPages.push(pageRows);
@@ -161,7 +170,7 @@ async function makePdf(records: IRecordResponse[], filters: Filters) {
         page.drawText(card.value, { x: x + 13, y: cardY + 10, size: 13, font: bold, color: colors.ink });
       });
       page.drawText("FILTERS", { x: margin, y: height - 183, size: 7, font: bold, color: colors.muted });
-      const filterLines = wrapText(description, regular, 8, tableWidth, 2);
+      const filterLines = wrapText(description, regular, 8, tableWidth).slice(0, 2);
       filterLines.forEach((line, index) => page.drawText(line, { x: margin, y: height - 198 - index * 11, size: 8, font: regular, color: colors.ink }));
     } else {
       tableTop = height - 82;
