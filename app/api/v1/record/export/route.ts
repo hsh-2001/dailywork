@@ -67,6 +67,17 @@ const filterDescription = (filters: Filters) => [
   filters.submitStatus && `Submission: ${filters.submitStatus.replaceAll("_", " ")}`,
 ].filter(Boolean).join("   |   ") || "All work logs";
 
+function exportFilename(filters: Filters) {
+  const dateRange = filters.dateFrom && filters.dateTo
+    ? `${filters.dateFrom}-to-${filters.dateTo}`
+    : filters.dateFrom
+      ? `from-${filters.dateFrom}`
+      : filters.dateTo
+        ? `to-${filters.dateTo}`
+        : null;
+  return `ot-work-log${dateRange ? `-${dateRange}` : ""}.pdf`;
+}
+
 function statusStyle(value: string) {
   if (["BOOKED", "APPROVED", "SUBMITTED"].includes(value)) return { background: colors.paleGreen, text: colors.green };
   if (["CANCELLED", "REJECTED"].includes(value)) return { background: rgb(0.98, 0.89, 0.88), text: rgb(0.62, 0.20, 0.18) };
@@ -232,6 +243,7 @@ export async function POST(request: NextRequest) {
     }
     const pdf = await makePdf(records, applied);
     const pdfBuffer = Uint8Array.from(pdf).buffer;
+    const filename = exportFilename(applied);
     if (body?.sendToTelegram) {
       const [settings] = await db.select({ chatId: waterReminderSettingsTable.telegramChatId, enabled: waterReminderSettingsTable.telegramEnabled })
         .from(waterReminderSettingsTable).where(eq(waterReminderSettingsTable.userId, user.id)).limit(1);
@@ -250,7 +262,7 @@ export async function POST(request: NextRequest) {
       }
       const form = new FormData();
       form.set("chatId", chatId);
-      form.set("document", new Blob([pdfBuffer], { type: "application/pdf" }), "ot-work-log.pdf");
+      form.set("document", new Blob([pdfBuffer], { type: "application/pdf" }), filename);
       form.set("caption", `OT work log PDF (${records.length} filtered entries)`);
       const telegramResponse = await fetch(endpoint, {
         method: "POST",
@@ -266,7 +278,7 @@ export async function POST(request: NextRequest) {
       }
       return ApiResponse.success({ sent: true });
     }
-    return new Response(pdfBuffer, { headers: { "Content-Type": "application/pdf", "Content-Disposition": 'attachment; filename="ot-work-log.pdf"', "Cache-Control": "private, no-store" } });
+    return new Response(pdfBuffer, { headers: { "Content-Type": "application/pdf", "Content-Disposition": `attachment; filename="${filename}"`, "Cache-Control": "private, no-store" } });
   } catch (error) {
     console.error("Unable to export OT work logs", error);
     return ApiResponse.failed("Unable to export work logs", "EXPORT_FAILED", 500);

@@ -173,7 +173,9 @@ export default function OTRecordClient() {
       const url = URL.createObjectURL(pdf);
       const link = document.createElement("a");
       link.href = url;
-      link.download = "ot-work-log.pdf";
+      const contentDisposition = response.headers.get("Content-Disposition");
+      const filename = contentDisposition?.match(/filename="?([^";]+)"?/i)?.[1];
+      link.download = filename || "ot-work-log.pdf";
       link.click();
       URL.revokeObjectURL(url);
       setIsExportDialogOpen(false);
