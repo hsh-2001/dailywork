@@ -3,7 +3,7 @@ import { customSchedulesTable } from "@/db/tables/custom_schedules";
 import { getCurrentAuthUser } from "@/lib/auth/current-user";
 import { ApiResponse } from "@/shares/types/apiResponse";
 import { CUSTOM_SCHEDULE_ICON_SET, DEFAULT_CUSTOM_SCHEDULE_ICON } from "@/utils/custom-schedule-icons";
-import { APP_TZ } from "@/utils/datetime";
+import { scheduleAlreadyPassedToday, todayInAppTimezone } from "@/utils/custom-schedule-time";
 import type { NextRequest } from "next/server";
 import { invalidateUserDataCache } from "@/lib/temp-cache";
 import { getCachedCustomSchedules } from "@/services/custom-schedules.server";
@@ -71,17 +71,6 @@ function isValidScheduleDate(value: string): boolean {
   return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
 }
 
-function todayInAppTimezone() {
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: APP_TZ,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).formatToParts(new Date());
-  const part = (type: Intl.DateTimeFormatPartTypes) => parts.find((item) => item.type === type)?.value ?? "";
-  return `${part("year")}-${part("month")}-${part("day")}`;
-}
-
 function isDuplicate(input: ScheduleInput, existing: Array<{
   id: number;
   title: string;
@@ -138,7 +127,7 @@ export async function POST(request: NextRequest) {
 
     const [schedule] = await db
       .insert(customSchedulesTable)
-      .values({ userId: user.id, ...input })
+      .values({ userId: user.id, ...input, lastTriggeredOn: scheduleAlreadyPassedToday(input) ? todayInAppTimezone() : null })
       .returning();
 
     await invalidateUserDataCache(user.id, "custom-schedules");

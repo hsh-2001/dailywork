@@ -3,7 +3,7 @@ import { customSchedulesTable } from "@/db/tables/custom_schedules";
 import { getCurrentAuthUser } from "@/lib/auth/current-user";
 import { ApiResponse } from "@/shares/types/apiResponse";
 import { CUSTOM_SCHEDULE_ICON_SET, DEFAULT_CUSTOM_SCHEDULE_ICON } from "@/utils/custom-schedule-icons";
-import { APP_TZ } from "@/utils/datetime";
+import { scheduleAlreadyPassedToday, todayInAppTimezone } from "@/utils/custom-schedule-time";
 import { and, eq } from "drizzle-orm";
 import type { NextRequest } from "next/server";
 import { invalidateUserDataCache } from "@/lib/temp-cache";
@@ -70,17 +70,6 @@ function isValidScheduleDate(value: string): boolean {
   return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
 }
 
-function todayInAppTimezone() {
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: APP_TZ,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).formatToParts(new Date());
-  const part = (type: Intl.DateTimeFormatPartTypes) => parts.find((item) => item.type === type)?.value ?? "";
-  return `${part("year")}-${part("month")}-${part("day")}`;
-}
-
 export async function PUT(
   request: NextRequest,
   context: { params: Promise<{ id: string }> },
@@ -115,7 +104,12 @@ export async function PUT(
 
     const [schedule] = await db
       .update(customSchedulesTable)
-      .set({ ...input, updatedAt: new Date() })
+      .set({
+        ...input,
+        lastTriggeredOn: scheduleAlreadyPassedToday(input) ? todayInAppTimezone() : null,
+        lastTriggeredAt: null,
+        updatedAt: new Date(),
+      })
       .where(and(eq(customSchedulesTable.id, id), eq(customSchedulesTable.userId, user.id)))
       .returning();
     if (!schedule) return ApiResponse.failed("Schedule not found", "NOT_FOUND", 404);
