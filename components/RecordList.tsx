@@ -99,13 +99,13 @@ export default function RecordList({
                 aria-label={`${t("View work log details for")} ${record.workDate}`}
                 onClick={(event) => {
                   if ((event.target as HTMLElement).closest("button, input, a, [role='checkbox']")) return;
-                  router.push(`/ot-record/${record.id}`);
+                  router.push(`/ot-record/detail?id=${record.id}`);
                 }}
                 onKeyDown={(event) => {
                   if (event.target !== event.currentTarget) return;
                   if (event.key === "Enter" || event.key === " ") {
                     event.preventDefault();
-                    router.push(`/ot-record/${record.id}`);
+                    router.push(`/ot-record/detail?id=${record.id}`);
                   }
                 }}
                 className="group flex cursor-pointer items-start gap-2 px-3.5 py-2.5 transition-colors hover:bg-slate-50/70 focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-slate-500 sm:gap-3 sm:px-5 md:py-3"
