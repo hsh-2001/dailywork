@@ -4,6 +4,7 @@ import { ICreateRecordRequest } from "@/shares/dtos/record/createRequest";
 import type { RecordFilters } from "@/shares/dtos/record/recordFilters";
 import type { UpdateRecordStatusesRequest } from "@/shares/dtos/record/updateRecordStatusesRequest";
 import type { IRecordPageResponse } from "@/shares/dtos/record/recordResponse";
+import type { IRecordResponse } from "@/shares/dtos/record/recordResponse";
 
 const getRecords = async (
   request: PaginationRequest & RecordFilters,
@@ -28,6 +29,11 @@ const create = async (request: ICreateRecordRequest) => {
   return response.data;
 };
 
+const getRecord = async (id: number): Promise<IRecordResponse> => {
+  const response = await api.get(`/record/${id}`);
+  return response.data.data;
+};
+
 const deleteRecord = async (id: number) => {
   const response = await api.delete("/record" + `/${id}`);
   return response.data;
@@ -45,6 +51,7 @@ const updateStatuses = async (request: UpdateRecordStatusesRequest) => {
 
 const recordService = {
   getRecords,
+  getRecord,
   create,
   deleteRecord,
   update,

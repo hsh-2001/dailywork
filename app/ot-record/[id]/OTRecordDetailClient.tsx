@@ -1,0 +1,91 @@
+"use client";
+
+import { Alert, Button, Spin } from "antd";
+import { ArrowLeft, Coffee, Pencil } from "lucide-react";
+import Link from "next/link";
+import { useRecord } from "@/hooks/record.hook";
+import RecordStatusBadges from "@/components/RecordStatusBadges";
+import { useLanguage } from "@/i18n/LanguageProvider";
+import { formatTime } from "@/utils/datetime";
+import { getRecordDayType } from "@/utils/workday-type";
+import { useRouter } from "next/navigation";
+import type { ReactNode } from "react";
+
+const formatTotal = (minutes: number | null) =>
+  minutes == null ? "—" : `${Math.floor(minutes / 60)}h ${minutes % 60}m`;
+
+const formatStatus = (value: string) =>
+  value.replaceAll("_", " ").toLowerCase().replace(/\b\w/g, (letter) => letter.toUpperCase());
+
+export default function OTRecordDetailClient({ id }: { id: string }) {
+  const { t } = useLanguage();
+  const router = useRouter();
+  const recordId = /^\d+$/.test(id) ? Number(id) : 0;
+  const { data: record, isLoading, isError, refetch } = useRecord(recordId);
+
+  return (
+    <main className="min-h-screen bg-slate-50">
+      <div className="mx-auto w-full max-w-3xl px-4 py-5 sm:px-6 sm:py-8">
+        <Link href="/ot-record" className="inline-flex min-h-10 items-center gap-2 text-sm font-medium text-slate-600 hover:text-slate-950">
+          <ArrowLeft size={16} aria-hidden="true" /> {t("Back to work logs")}
+        </Link>
+
+        {isLoading ? (
+          <div role="status" className="flex min-h-64 items-center justify-center"><Spin description={t("Loading work log...")} /></div>
+        ) : isError || !record ? (
+          <Alert
+            className="mt-5"
+            type="error"
+            showIcon
+            title={t("Couldn't load work log")}
+            description={t("This work log may not exist, or it may no longer be available.")}
+            action={<Button size="small" onClick={() => refetch()}>{t("Try again")}</Button>}
+          />
+        ) : (
+          <article className="mt-4 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+            <header className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 px-5 py-5 sm:px-7">
+              <div>
+                <p className="text-xs font-medium text-slate-500">{t("Work log details")}</p>
+                <h1 className="mt-1 text-xl font-semibold tracking-tight text-slate-950">{record.workDate}</h1>
+                <div className="mt-2"><RecordStatusBadges bookingStatus={record.bookingStatus} submitStatus={record.submitStatus} /></div>
+              </div>
+              <Button icon={<Pencil size={15} />} onClick={() => {
+                const query = new URLSearchParams({ record: JSON.stringify(record) });
+                router.push(`/ot-record/add?${query.toString()}`);
+              }}>{t("Edit work log")}</Button>
+            </header>
+
+            <div className="grid gap-x-8 sm:grid-cols-2">
+              <Detail label={t("Hours")} value={`${formatTime(record.startTime)} – ${record.endTime ? formatTime(record.endTime) : t("In progress")}`} />
+              <Detail label={t("Total time")} value={formatTotal(record.totalMinutes)} prominent />
+              <Detail label={t("Project")} value={record.project || "—"} />
+              <Detail label={t("Task")} value={record.task || "—"} />
+              <Detail label={t("Day type")} value={t(getRecordDayType(record) === "specialDay" ? "Special day" : getRecordDayType(record) === "normalHoliday" ? "Normal holiday" : getRecordDayType(record) === "weekend" ? "Weekend" : "Normal day")} />
+              <Detail label={t("Booking status")} value={t(formatStatus(record.bookingStatus))} />
+              <Detail label={t("Submit status")} value={t(formatStatus(record.submitStatus))} />
+              {(record.breakStartTime || record.breakEndTime) && (
+                <Detail label={t("Break")} value={<span className="inline-flex items-center gap-2"><Coffee size={15} aria-hidden="true" />{record.breakStartTime ? formatTime(record.breakStartTime) : "—"} – {record.breakEndTime ? formatTime(record.breakEndTime) : "—"}</span>} />
+              )}
+            </div>
+
+            {record.note && (
+              <section className="border-t border-slate-100 px-5 py-5 sm:px-7">
+                <h2 className="text-xs font-semibold uppercase tracking-wide text-slate-500">{t("Note")}</h2>
+                <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-6 text-slate-700">{record.note}</p>
+              </section>
+            )}
+          </article>
+        )}
+      </div>
+    </main>
+  );
+}
+
+function Detail({ label, value, prominent = false }: { label: string; value: ReactNode; prominent?: boolean }) {
+  return (
+    <div className="border-b border-slate-100 px-5 py-4 sm:px-7">
+      <p className="text-xs font-medium text-slate-500">{label}</p>
+      <div className={`mt-1 text-sm ${prominent ? "font-semibold text-slate-950" : "font-medium text-slate-800"}`}>{value}</div>
+    </div>
+  );
+}

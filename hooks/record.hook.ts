@@ -24,12 +24,21 @@ export const useRecords = (
   });
 };
 
+export const useRecord = (id: number) => {
+  return useQuery({
+    queryKey: ["ot-record", id],
+    queryFn: () => recordService.getRecord(id),
+    enabled: Number.isInteger(id) && id > 0,
+  });
+};
+
 export const useCreateRecord = () => {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (data: ICreateRecordRequest) => recordService.create(data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["ot-records"] });
+      queryClient.invalidateQueries({ queryKey: ["ot-record"] });
     },
   });
 };
@@ -41,6 +50,7 @@ export const useUpdateRecord = () => {
       recordService.update(id, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["ot-records"] });
+      queryClient.invalidateQueries({ queryKey: ["ot-record"] });
     },
   });
 };

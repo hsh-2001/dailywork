@@ -6,6 +6,7 @@ import { formatTime } from "@/utils/datetime";
 import { getRecordDayType } from "@/utils/workday-type";
 import RecordStatusBadges from "@/components/RecordStatusBadges";
 import { useLanguage } from "@/i18n/LanguageProvider";
+import { useRouter } from "next/navigation";
 
 interface RecordListProps {
   data: IRecordResponse[];
@@ -32,6 +33,7 @@ const formatTotal = (value: number | null) => {
 
 function LoadingRecords() {
   const { t } = useLanguage();
+  const router = useRouter();
   return (
     <div aria-label={t("Loading work logs")} className="divide-y divide-slate-100">
       {[0, 1, 2].map((item) => (
@@ -91,7 +93,23 @@ export default function RecordList({
 
           <ul className="divide-y divide-slate-100">
             {data.map((record) => (
-              <li key={record.id} className="group flex items-start gap-2 px-3.5 py-2.5 transition-colors hover:bg-slate-50/70 sm:gap-3 sm:px-5 md:py-3">
+              <li
+                key={record.id}
+                tabIndex={0}
+                aria-label={`${t("View work log details for")} ${record.workDate}`}
+                onClick={(event) => {
+                  if ((event.target as HTMLElement).closest("button, input, a, [role='checkbox']")) return;
+                  router.push(`/ot-record/${record.id}`);
+                }}
+                onKeyDown={(event) => {
+                  if (event.target !== event.currentTarget) return;
+                  if (event.key === "Enter" || event.key === " ") {
+                    event.preventDefault();
+                    router.push(`/ot-record/${record.id}`);
+                  }
+                }}
+                className="group flex cursor-pointer items-start gap-2 px-3.5 py-2.5 transition-colors hover:bg-slate-50/70 focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-slate-500 sm:gap-3 sm:px-5 md:py-3"
+              >
                 <Checkbox
                   aria-label={`Select work log from ${record.workDate}`}
                   checked={selectedIds.includes(record.id)}

@@ -13,6 +13,30 @@ import {
   parseBreakInterval,
 } from "../record-errors";
 
+export async function GET(req: NextRequest) {
+  try {
+    const user = await getCurrentAuthUser();
+    if (!user) return ApiResponse.failed("Authentication required", "UNAUTHORIZED", 401);
+
+    const id = req.nextUrl.pathname.split("/").pop();
+    if (!id || !/^\d+$/.test(id) || Number(id) <= 0) {
+      return ApiResponse.failed("Invalid record ID", "INVALID_INPUT", 400);
+    }
+
+    const [record] = await db
+      .select()
+      .from(otRecordTable)
+      .where(and(eq(otRecordTable.id, Number(id)), eq(otRecordTable.userId, user.id)))
+      .limit(1);
+
+    if (!record) return ApiResponse.failed("Record not found", "NOT_FOUND", 404);
+    return ApiResponse.success(record, "Record retrieved successfully");
+  } catch (error) {
+    console.error("Error fetching record:", error);
+    return ApiResponse.failed("Failed to retrieve record", "DB_ERROR", 500);
+  }
+}
+
 export async function PUT(req: NextRequest) {
   try {
     const user = await getCurrentAuthUser();
