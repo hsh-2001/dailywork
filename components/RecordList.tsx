@@ -33,7 +33,6 @@ const formatTotal = (value: number | null) => {
 
 function LoadingRecords() {
   const { t } = useLanguage();
-  const router = useRouter();
   return (
     <div aria-label={t("Loading work logs")} className="divide-y divide-slate-100">
       {[0, 1, 2].map((item) => (
@@ -64,6 +63,7 @@ export default function RecordList({
   onDelete,
 }: RecordListProps) {
   const { t } = useLanguage();
+  const router = useRouter();
   const hasRecords = data.length > 0;
   const screens = Grid.useBreakpoint();
   const isMobile = screens.md === false;
