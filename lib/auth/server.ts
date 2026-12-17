@@ -2,7 +2,9 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
 
 const COOKIE_NAME = "daily_work_session";
-const SESSION_SECONDS = 60 * 60 * 24 * 7;
+// Browsers cap persistent cookie lifetimes at about 400 days. Renewing this
+// cookie through the session endpoint keeps active users signed in indefinitely.
+const SESSION_SECONDS = 60 * 60 * 24 * 400;
 
 function secret() {
   const value = process.env.JWT_SECRET;
@@ -17,7 +19,7 @@ function sign(value: string) {
 export function createSessionToken(userId: string) {
   const now = Math.floor(Date.now() / 1000);
   const header = Buffer.from(JSON.stringify({ alg: "HS256", typ: "JWT" })).toString("base64url");
-  const payload = Buffer.from(JSON.stringify({ sub: userId, iat: now, exp: now + SESSION_SECONDS })).toString("base64url");
+  const payload = Buffer.from(JSON.stringify({ sub: userId, iat: now })).toString("base64url");
   const content = `${header}.${payload}`;
   return `${content}.${sign(content)}`;
 }
@@ -31,7 +33,9 @@ function verifySessionToken(token: string) {
   if (expected.length !== actual.length || !timingSafeEqual(expected, actual)) return null;
   try {
     const claims = JSON.parse(Buffer.from(payload, "base64url").toString()) as { sub?: string; exp?: number };
-    if (!claims.sub || !claims.exp || claims.exp <= Date.now() / 1000) return null;
+    // Accept exp on legacy tokens until they expire; newly issued sessions do
+    // not have a token-level expiry and are ended by clearing the cookie.
+    if (!claims.sub || (claims.exp !== undefined && claims.exp <= Date.now() / 1000)) return null;
     return claims.sub;
   } catch {
     return null;
