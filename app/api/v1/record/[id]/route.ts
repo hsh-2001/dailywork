@@ -45,9 +45,15 @@ export async function PUT(req: NextRequest) {
     const id = req.nextUrl.pathname.split("/").pop();
     const body = await req.json();
     const { workDate, startTime, endTime, project, task, note } = body;
-    const projects: string[] = Array.isArray(body.projects)
-      ? [...new Set(body.projects.filter((item: unknown): item is string => typeof item === "string").map((item: string) => item.trim()).filter(Boolean))]
-      : typeof project === "string" && project.trim() ? [project.trim()] : [];
+    const rawProjects: unknown = body.projects;
+    const projects: string[] = typeof project === "string" && project.trim() ? [project.trim()] : [];
+    if (Array.isArray(rawProjects)) {
+      const validProjects: string[] = [];
+      for (const item of rawProjects) {
+        if (typeof item === "string" && item.trim()) validProjects.push(item.trim());
+      }
+      projects.splice(0, projects.length, ...new Set(validProjects));
+    }
     const breakStartTime = body.breakStartTime ?? null;
     const breakEndTime = body.breakEndTime ?? null;
     const dayType = body.dayType ?? "NORMAL";
@@ -64,7 +70,7 @@ export async function PUT(req: NextRequest) {
     if (!isValidWorkDate(workDate)) {
       return ApiResponse.failed("Invalid work date", "INVALID_DATE", 400);
     }
-    if ((Array.isArray(body.projects) && body.projects.some((item: unknown) => typeof item !== "string" || item.length > 100)) || projects.length > 20) {
+    if ((Array.isArray(rawProjects) && rawProjects.some((item) => typeof item !== "string" || item.length > 100)) || projects.length > 20) {
       return ApiResponse.failed("Invalid project selection", "INVALID_INPUT", 400);
     }
     if (!["PENDING", "BOOKED", "CANCELLED"].includes(bookingStatus) ||

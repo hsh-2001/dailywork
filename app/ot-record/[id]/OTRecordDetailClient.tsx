@@ -1,15 +1,16 @@
 "use client";
 
-import { Alert, Button, Spin } from "antd";
+import { Alert, Button } from "antd";
 import { ArrowLeft, Coffee, Pencil } from "lucide-react";
 import Link from "next/link";
-import { useRecord } from "@/hooks/record.hook";
 import RecordStatusBadges from "@/components/RecordStatusBadges";
 import { useLanguage } from "@/i18n/LanguageProvider";
 import { formatTime } from "@/utils/datetime";
 import { getRecordDayType } from "@/utils/workday-type";
 import { useRouter } from "next/navigation";
 import type { ReactNode } from "react";
+import { useMemo } from "react";
+import type { IRecordResponse } from "@/shares/dtos/record/recordResponse";
 
 const formatTotal = (minutes: number | null) =>
   minutes == null ? "—" : `${Math.floor(minutes / 60)}h ${minutes % 60}m`;
@@ -17,11 +18,18 @@ const formatTotal = (minutes: number | null) =>
 const formatStatus = (value: string) =>
   value.replaceAll("_", " ").toLowerCase().replace(/\b\w/g, (letter) => letter.toUpperCase());
 
-export default function OTRecordDetailClient({ id }: { id: string }) {
+export default function OTRecordDetailClient({ recordParam }: { recordParam: string | null }) {
   const { t } = useLanguage();
   const router = useRouter();
-  const recordId = /^\d+$/.test(id) ? Number(id) : 0;
-  const { data: record, isLoading, isError, refetch } = useRecord(recordId);
+  const record = useMemo<IRecordResponse | null>(() => {
+    if (!recordParam) return null;
+    try {
+      const parsed = JSON.parse(recordParam) as IRecordResponse;
+      return Number.isInteger(parsed.id) && typeof parsed.workDate === "string" ? parsed : null;
+    } catch {
+      return null;
+    }
+  }, [recordParam]);
 
   return (
     <main className="min-h-screen bg-slate-50">
@@ -30,16 +38,13 @@ export default function OTRecordDetailClient({ id }: { id: string }) {
           <ArrowLeft size={16} aria-hidden="true" /> {t("Back to work logs")}
         </Link>
 
-        {isLoading ? (
-          <div role="status" className="flex min-h-64 items-center justify-center"><Spin description={t("Loading work log...")} /></div>
-        ) : isError || !record ? (
+        {!record ? (
           <Alert
             className="mt-5"
             type="error"
             showIcon
             title={t("Couldn't load work log")}
-            description={t("This work log may not exist, or it may no longer be available.")}
-            action={<Button size="small" onClick={() => refetch()}>{t("Try again")}</Button>}
+            description={t("Open a work log from the list to view its details.")}
           />
         ) : (
           <article className="mt-4 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">

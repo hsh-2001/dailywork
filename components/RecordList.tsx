@@ -6,7 +6,6 @@ import { formatTime } from "@/utils/datetime";
 import { getRecordDayType } from "@/utils/workday-type";
 import RecordStatusBadges from "@/components/RecordStatusBadges";
 import { useLanguage } from "@/i18n/LanguageProvider";
-import { useRouter } from "next/navigation";
 
 interface RecordListProps {
   data: IRecordResponse[];
@@ -21,6 +20,7 @@ interface RecordListProps {
   };
   onPaginationChange: (pagination: { page: number; pageSize: number }) => void;
   onEdit: (id: number) => void;
+  onView: (record: IRecordResponse) => void;
   onDelete: (id: number) => void;
 }
 
@@ -60,10 +60,10 @@ export default function RecordList({
   pagination,
   onPaginationChange,
   onEdit,
+  onView,
   onDelete,
 }: RecordListProps) {
   const { t } = useLanguage();
-  const router = useRouter();
   const hasRecords = data.length > 0;
   const screens = Grid.useBreakpoint();
   const isMobile = screens.md === false;
@@ -99,13 +99,13 @@ export default function RecordList({
                 aria-label={`${t("View work log details for")} ${record.workDate}`}
                 onClick={(event) => {
                   if ((event.target as HTMLElement).closest("button, input, a, [role='checkbox']")) return;
-                  router.push(`/ot-record/detail?id=${record.id}`);
+                  onView(record);
                 }}
                 onKeyDown={(event) => {
                   if (event.target !== event.currentTarget) return;
                   if (event.key === "Enter" || event.key === " ") {
                     event.preventDefault();
-                    router.push(`/ot-record/detail?id=${record.id}`);
+                    onView(record);
                   }
                 }}
                 className="group flex cursor-pointer items-start gap-2 px-3.5 py-2.5 transition-colors hover:bg-slate-50/70 focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-slate-500 sm:gap-3 sm:px-5 md:py-3"

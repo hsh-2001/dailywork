@@ -575,6 +575,10 @@ export default function OTRecordClient() {
                     const record = data?.data.find((item: IRecordResponse) => item.id === id);
                     if (record) handleEdit(record);
                   }}
+                  onView={(record: IRecordResponse) => {
+                    const query = new URLSearchParams({ record: JSON.stringify(record) });
+                    router.push(`/ot-record/detail?${query.toString()}`);
+                  }}
                   onDelete={(id: number) => {
                     modal.confirm({
                       title: t("Delete work log?"),

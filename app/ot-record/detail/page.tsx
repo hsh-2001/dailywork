@@ -14,5 +14,5 @@ export default function OTRecordDetailPage() {
 
 function OTRecordDetailFromQuery() {
   const searchParams = useSearchParams();
-  return <OTRecordDetailClient id={searchParams.get("id") ?? ""} />;
+  return <OTRecordDetailClient recordParam={searchParams.get("record")} />;
 }
