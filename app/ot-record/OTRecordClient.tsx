@@ -674,7 +674,6 @@ export default function OTRecordClient() {
                     Break: {record.breakStartTime ? formatTime(record.breakStartTime) : "—"} – {record.breakEndTime ? formatTime(record.breakEndTime) : "—"}
                   </p>
                 )}
-                {record.note && <p className="mt-1.5 whitespace-pre-line border-l-2 border-slate-200 pl-2 text-[11px] leading-4 text-slate-600">{record.note}</p>}
                 <RecordStatusBadges bookingStatus={record.bookingStatus} submitStatus={record.submitStatus} />
               </li>
             ))}

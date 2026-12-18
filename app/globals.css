@@ -93,10 +93,10 @@ h1, h2, h3, h4, h5, h6,
 }
 
 .mobile-navbar:not(.hidden) {
-  border-top: 1px solid var(--app-line);
-  background: rgb(255 255 255 / 94%);
-  box-shadow: 0 -8px 28px rgb(31 41 55 / 7%);
-  backdrop-filter: blur(22px);
+  border-top: 0;
+  background: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
 }
 
 .reload-loading-overlay {

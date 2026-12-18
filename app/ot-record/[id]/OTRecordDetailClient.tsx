@@ -75,7 +75,7 @@ export default function OTRecordDetailClient({ recordParam }: { recordParam: str
 
             {record.note && (
               <section className="border-t border-slate-100 px-5 py-5 sm:px-7">
-                <h2 className="text-xs font-semibold uppercase tracking-wide text-slate-500">{t("Note")}</h2>
+                <h2 className="text-xs font-semibold uppercase tracking-wide text-slate-500">{t("Description")}</h2>
                 <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-6 text-slate-700">{record.note}</p>
               </section>
             )}

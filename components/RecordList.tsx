@@ -174,11 +174,6 @@ export default function RecordList({
                     </p>
                   </div>
                   <RecordStatusBadges bookingStatus={record.bookingStatus} submitStatus={record.submitStatus} />
-                  {record.note && (
-                    <p className="mt-1 line-clamp-2 whitespace-pre-line break-words border-l-2 border-slate-200 pl-2 text-[11px] leading-4 text-slate-500">
-                      {record.note}
-                    </p>
-                  )}
                 </div>
 
                 <div className="hidden md:grid md:grid-cols-[1fr_1fr_1.3fr_auto] md:items-center md:gap-3">
@@ -211,7 +206,7 @@ export default function RecordList({
                     <p className="truncate text-[11px] text-slate-500">
                       {(record.projects?.length || record.project) && record.task
                         ? record.task
-                        : record.note || (record.project ? t("No task details") : t("Add project or task details"))}
+                        : (record.projects?.length || record.project) ? t("No task details") : t("Add project or task details")}
                     </p>
                     <RecordStatusBadges bookingStatus={record.bookingStatus} submitStatus={record.submitStatus} />
                   </div>
@@ -243,11 +238,6 @@ export default function RecordList({
                   </div>
                 </div>
 
-                {record.note && (record.projects?.length || record.project) && record.task && (
-                  <p className="mt-2 hidden line-clamp-2 whitespace-pre-line break-words border-l-2 border-slate-200 pl-2.5 text-[11px] leading-4 text-slate-500 md:ml-10 md:block">
-                    {record.note}
-                  </p>
-                )}
                 </div>
               </li>
             ))}

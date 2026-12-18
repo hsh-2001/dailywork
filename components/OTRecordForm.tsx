@@ -190,10 +190,10 @@ export default function OTRecordForm({
         </Form.Item>
       </div>
 
-      <Form.Item name="note" label={t("Remark")}>
+      <Form.Item name="note" label={t("Description")}>
         <Input.TextArea
           autoSize={{ minRows: 2, maxRows: 6 }}
-          placeholder={t("Enter note")}
+          placeholder={t("Enter description")}
           enterKeyHint="done"
         />
       </Form.Item>
