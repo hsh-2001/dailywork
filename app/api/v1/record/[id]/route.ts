@@ -30,7 +30,7 @@ export async function GET(req: NextRequest) {
       .limit(1);
 
     if (!record) return ApiResponse.failed("Record not found", "NOT_FOUND", 404);
-    return ApiResponse.success(record, "Record retrieved successfully");
+    return ApiResponse.success({ ...record, projects: record.projects.length ? record.projects : record.project ? [record.project] : [] }, "Record retrieved successfully");
   } catch (error) {
     console.error("Error fetching record:", error);
     return ApiResponse.failed("Failed to retrieve record", "DB_ERROR", 500);
@@ -45,6 +45,9 @@ export async function PUT(req: NextRequest) {
     const id = req.nextUrl.pathname.split("/").pop();
     const body = await req.json();
     const { workDate, startTime, endTime, project, task, note } = body;
+    const projects: string[] = Array.isArray(body.projects)
+      ? [...new Set(body.projects.filter((item: unknown): item is string => typeof item === "string").map((item: string) => item.trim()).filter(Boolean))]
+      : typeof project === "string" && project.trim() ? [project.trim()] : [];
     const breakStartTime = body.breakStartTime ?? null;
     const breakEndTime = body.breakEndTime ?? null;
     const dayType = body.dayType ?? "NORMAL";
@@ -60,6 +63,9 @@ export async function PUT(req: NextRequest) {
     }
     if (!isValidWorkDate(workDate)) {
       return ApiResponse.failed("Invalid work date", "INVALID_DATE", 400);
+    }
+    if ((Array.isArray(body.projects) && body.projects.some((item: unknown) => typeof item !== "string" || item.length > 100)) || projects.length > 20) {
+      return ApiResponse.failed("Invalid project selection", "INVALID_INPUT", 400);
     }
     if (!["PENDING", "BOOKED", "CANCELLED"].includes(bookingStatus) ||
       !["NOT_SUBMITTED", "SUBMITTED", "APPROVED", "REJECTED"].includes(submitStatus)) {
@@ -115,7 +121,8 @@ export async function PUT(req: NextRequest) {
         totalMinutes: totalMinutes,
         breakStartTime: breakInterval.breakStart,
         breakEndTime: breakInterval.breakEnd,
-        project: project ?? null,
+        project: projects[0] ?? null,
+        projects,
         task: task ?? null,
         note: note ?? null,
         dayType,

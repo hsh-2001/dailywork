@@ -5,7 +5,7 @@ import { otRecordTable } from "@/db/tables/ot_records";
 import type { IRecordPageResponse } from "@/shares/dtos/record/recordResponse";
 import type { RecordFilters } from "@/shares/dtos/record/recordFilters";
 import type { PaginationRequest } from "@/shares/types/paginationRquest";
-import { and, count, desc, eq, gte, ilike, lte, sql, sum } from "drizzle-orm";
+import { and, count, desc, eq, gte, lte, sql, sum } from "drizzle-orm";
 
 export async function getUserRecordPage(
   userId: string,
@@ -17,7 +17,7 @@ export async function getUserRecordPage(
 
   if (request.dateFrom) filters.push(gte(otRecordTable.workDate, request.dateFrom));
   if (request.dateTo) filters.push(lte(otRecordTable.workDate, request.dateTo));
-  if (request.project) filters.push(ilike(otRecordTable.project, `%${request.project.trim()}%`));
+  if (request.project) filters.push(sql`array_to_string(${otRecordTable.projects}, ',') ILIKE ${`%${request.project.trim()}%`}`);
   if (request.bookingStatus) {
     filters.push(eq(otRecordTable.bookingStatus, request.bookingStatus));
   }
@@ -69,6 +69,7 @@ export async function getUserRecordPage(
       breakStartTime: record.breakStartTime?.toISOString() ?? null,
       breakEndTime: record.breakEndTime?.toISOString() ?? null,
       project: record.project,
+      projects: record.projects.length ? record.projects : record.project ? [record.project] : [],
       task: record.task,
       note: record.note,
       dayType: record.dayType as IRecordPageResponse["data"][number]["dayType"],

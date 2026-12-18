@@ -192,7 +192,7 @@ export default function DashboardClient() {
                     </span>
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-medium text-slate-800">
-                        {record.project || record.task || t("Work log")}
+                        {(record.projects?.length ? record.projects.join(", ") : record.project) || record.task || t("Work log")}
                       </p>
                       <p className="mt-0.5 text-xs text-slate-500">
                         {record.workDate} · {formatTime(record.startTime)}–

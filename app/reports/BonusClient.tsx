@@ -1000,7 +1000,7 @@ function LogRow({
           {weekdayShort(record.workDate, language)}, {prettyDate(record.workDate, language)}
         </p>
         <p className="mt-1 truncate text-sm font-semibold text-slate-900">
-          {record.project || record.task || "Work log"}
+          {(record.projects?.length ? record.projects.join(", ") : record.project) || record.task || "Work log"}
         </p>
         <p className="mt-0.5 text-xs tabular-nums text-slate-500">
           {formatTime(record.startTime)} –{" "}

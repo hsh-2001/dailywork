@@ -166,7 +166,7 @@ export default function RecordList({
                   </div>
                   <div className="mt-0.5 flex min-w-0 items-center justify-between gap-2 text-[11px] leading-4">
                     <p className="min-w-0 truncate font-medium text-slate-700">
-                      {[record.project, record.task].filter(Boolean).join(" · ") || t("No project or task")}
+                      {[...(record.projects?.length ? record.projects : record.project ? [record.project] : []), record.task].filter(Boolean).join(" · ") || t("No project or task")}
                     </p>
                     <p className="flex shrink-0 items-center gap-1 whitespace-nowrap tabular-nums text-slate-500">
                       <Clock3 size={12} aria-hidden="true" />
@@ -206,10 +206,10 @@ export default function RecordList({
 
                   <div className="min-w-0 md:pr-2">
                     <p className="truncate text-[13px] font-medium text-slate-800">
-                      {record.project || record.task || t("No project or task")}
+                      {(record.projects?.length ? record.projects.join(", ") : record.project) || record.task || t("No project or task")}
                     </p>
                     <p className="truncate text-[11px] text-slate-500">
-                      {record.project && record.task
+                      {(record.projects?.length || record.project) && record.task
                         ? record.task
                         : record.note || (record.project ? t("No task details") : t("Add project or task details"))}
                     </p>
@@ -243,7 +243,7 @@ export default function RecordList({
                   </div>
                 </div>
 
-                {record.note && record.project && record.task && (
+                {record.note && (record.projects?.length || record.project) && record.task && (
                   <p className="mt-2 hidden line-clamp-2 whitespace-pre-line break-words border-l-2 border-slate-200 pl-2.5 text-[11px] leading-4 text-slate-500 md:ml-10 md:block">
                     {record.note}
                   </p>

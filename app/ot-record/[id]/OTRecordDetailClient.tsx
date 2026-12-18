@@ -58,7 +58,7 @@ export default function OTRecordDetailClient({ id }: { id: string }) {
             <div className="grid gap-x-8 sm:grid-cols-2">
               <Detail label={t("Hours")} value={`${formatTime(record.startTime)} – ${record.endTime ? formatTime(record.endTime) : t("In progress")}`} />
               <Detail label={t("Total time")} value={formatTotal(record.totalMinutes)} prominent />
-              <Detail label={t("Project")} value={record.project || "—"} />
+              <Detail label={t("Projects")} value={record.projects?.length ? record.projects.join(", ") : record.project || "—"} />
               <Detail label={t("Task")} value={record.task || "—"} />
               <Detail label={t("Day type")} value={t(getRecordDayType(record) === "specialDay" ? "Special day" : getRecordDayType(record) === "normalHoliday" ? "Normal holiday" : getRecordDayType(record) === "weekend" ? "Weekend" : "Normal day")} />
               <Detail label={t("Booking status")} value={t(formatStatus(record.bookingStatus))} />

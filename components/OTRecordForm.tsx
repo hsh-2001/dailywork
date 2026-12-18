@@ -15,7 +15,7 @@ export interface OTRecordFormValues {
   endTime?: Dayjs;
   breakStartTime?: Dayjs;
   breakEndTime?: Dayjs;
-  project?: string;
+  projects?: string[];
   task?: string;
   note?: string;
   dayType: WorkDaySelection;
@@ -27,14 +27,14 @@ interface OTRecordFormProps {
   form: FormInstance<OTRecordFormValues>;
   projects: IProjectResponse[];
   projectsLoading: boolean;
-  currentProject?: string | null;
+  currentProjects?: string[];
 }
 
 export default function OTRecordForm({
   form,
   projects,
   projectsLoading,
-  currentProject,
+  currentProjects = [],
 }: OTRecordFormProps) {
   const { t } = useLanguage();
   const screens = Grid.useBreakpoint();
@@ -44,7 +44,7 @@ export default function OTRecordForm({
   const projectOptions = projects
     .filter((project) => project.status === "ACTIVE")
     .map((project) => ({ value: project.name, label: project.name }));
-  if (currentProject && !projectOptions.some((option) => option.value === currentProject)) {
+  for (const currentProject of currentProjects) if (currentProject && !projectOptions.some((option) => option.value === currentProject)) {
     projectOptions.push({
       value: currentProject,
       label: `${currentProject} (inactive)`,
@@ -174,8 +174,10 @@ export default function OTRecordForm({
       </div>
 
       <div className="grid grid-cols-1 gap-x-4 sm:grid-cols-2">
-        <Form.Item name="project" label={t("Project")}>
+        <Form.Item name="projects" label={t("Projects")}>
           <Select
+            mode="multiple"
+            maxTagCount="responsive"
             allowClear
             placeholder={t("Select a project")}
             options={projectOptions}

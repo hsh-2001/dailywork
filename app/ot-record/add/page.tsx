@@ -51,7 +51,7 @@ function AddRecordPageContent() {
         endTime: record.endTime ? dayjs(record.endTime).tz(APP_TZ) : undefined,
         breakStartTime: record.breakStartTime ? dayjs(record.breakStartTime).tz(APP_TZ) : undefined,
         breakEndTime: record.breakEndTime ? dayjs(record.breakEndTime).tz(APP_TZ) : undefined,
-        project: record.project ?? undefined,
+        projects: record.projects?.length ? record.projects : record.project ? [record.project] : [],
         task: record.task ?? undefined,
         note: record.note ?? undefined,
         dayType:
@@ -108,7 +108,8 @@ function AddRecordPageContent() {
         endTime,
         breakStartTime,
         breakEndTime,
-        project: values.project,
+        projects: values.projects,
+        project: values.projects?.[0],
         task: values.task,
         note: values.note,
         dayType: values.dayType,
@@ -192,7 +193,7 @@ function AddRecordPageContent() {
                 form={form}
                 projects={projectsQuery.data?.data ?? []}
                 projectsLoading={projectsQuery.isLoading}
-                currentProject={record?.project}
+                currentProjects={record?.projects?.length ? record.projects : record?.project ? [record.project] : []}
               />
               <div className="mt-3 flex flex-col-reverse gap-2 border-t border-slate-100 pt-3 sm:flex-row sm:justify-end">
                 <Button onClick={() => router.push("/ot-record")}>

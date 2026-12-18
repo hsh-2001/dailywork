@@ -13,6 +13,7 @@ export interface IRecordResponse {
   breakStartTime: string | null;
   breakEndTime: string | null;
   project: string | null;
+  projects: string[];
   task: string | null;
   note: string | null;
   dayType: WorkDaySelection;

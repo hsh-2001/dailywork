@@ -106,7 +106,7 @@ async function makePdf(records: IRecordResponse[], filters: Filters) {
       [clean(record.workDate)],
       [record.endTime ? `${new Date(record.startTime).toISOString().slice(11, 16)} - ${new Date(record.endTime).toISOString().slice(11, 16)}` : `${new Date(record.startTime).toISOString().slice(11, 16)} - Open`],
       [duration(record.totalMinutes)],
-      wrapText(record.project, regular, 8.5, columns[3].width - 14),
+      wrapText((record.projects?.length ? record.projects : record.project ? [record.project] : []).join(", "), regular, 8.5, columns[3].width - 14),
       wrapText([record.task, record.note && `Note: ${record.note}`].filter(Boolean).join("  |  ") || "-", regular, 8.5, columns[4].width - 14),
       [record.bookingStatus.replaceAll("_", " ")],
       [record.submitStatus.replaceAll("_", " ")],

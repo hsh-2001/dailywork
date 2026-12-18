@@ -663,7 +663,7 @@ export default function OTRecordClient() {
                   </p>
                 </div>
                 <p className="mt-1.5 text-xs font-medium text-slate-800">
-                  {[record.project, record.task].filter(Boolean).join(" · ") || "No project or task"}
+                  {[...(record.projects?.length ? record.projects : record.project ? [record.project] : []), record.task].filter(Boolean).join(" · ") || "No project or task"}
                 </p>
                 {(record.breakStartTime || record.breakEndTime) && (
                   <p className="mt-1 text-[11px] text-slate-500">

@@ -33,6 +33,8 @@ export const otRecordTable = pgTable(
 
     project: varchar("project", { length: 100 }),
 
+    projects: text("projects").array().notNull().default([]),
+
     task: varchar("task", { length: 255 }),
 
     note: text("note"),

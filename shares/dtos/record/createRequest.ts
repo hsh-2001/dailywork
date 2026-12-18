@@ -7,6 +7,7 @@ export interface ICreateRecordRequest {
   breakStartTime?: string | null;
   breakEndTime?: string | null;
   project?: string;
+  projects?: string[];
   task?: string;
   note?: string;
   dayType?: WorkDaySelection;
