@@ -5,7 +5,7 @@
 This project uses the OpenNext Cloudflare adapter to run the Next.js app on Workers.
 
 1. Install dependencies with `pnpm install`.
-2. Before deploying schema changes, apply the SQL migrations in `drizzle/` in numeric order through `drizzle/0046_tech_feed_youtube_year.sql`, then run `pnpm db:push` to sync the schema.
+2. Before deploying schema changes, apply the SQL migrations in `drizzle/` in numeric order through the latest migration, then run `pnpm db:push` to sync the schema.
 3. For local Worker preview, keep `NEXTJS_ENV=development` in `.dev.vars`. Local secrets and application variables belong in `.env` (already gitignored).
 4. Set production secrets before the first deploy:
 
@@ -17,8 +17,6 @@ This project uses the OpenNext Cloudflare adapter to run the Next.js app on Work
    For Firebase email-link sign-in, set `FIREBASE_API_KEY` as a runtime secret on the backend Worker that serves `WORKER_API_ORIGIN` (`daily-work.senghong-learning.workers.dev` in this repo). The Pages build needs all four `NEXT_PUBLIC_FIREBASE_*` values to build the frontend. Enable Email link (passwordless sign-in) in Firebase Authentication. Password sign-up and sign-in use the PostgreSQL `users.password` column with salted PBKDF2 hashes; email verification is not required. Email links verify the address as part of sign-in and can link a verified Firebase identity to an existing Daily Work profile. `.env` is local only; configure production values in Cloudflare. The `pnpm deploy` command passes `--keep-vars` so dashboard-configured Worker variables survive redeploys.
 
    Configure `API_CENTER` and `TELEGRAM_API_TOKEN` as Worker secrets if the Telegram integration is used. `TELEGRAM_CHAT_ID` is an optional default destination; users can set their own group ID or @username in Settings → Telegram. See [the Telegram water reminder setup guide](docs/telegram-water-reminders.md) for setup and troubleshooting. Set `DAILY_TRACKING_URL` to the public Daily Tracking page URL if the app uses a custom domain; otherwise the reminder links to `dailywork-one.pages.dev`.
-
-   The optional **Settings → Tech updates to Telegram** feed searches public YouTube videos without credentials and can also search X when `X_BEARER_TOKEN` is configured as a Worker secret.
 
    User profile, projects, overtime records, custom schedules, settings, water totals, and wellness progress use the `DAILY_WORK_CACHE` Workers KV namespace as a one-day read cache. Successful edits invalidate the affected cache so the next read reloads from Neon. Custom schedule snapshots, including latest action status, are refreshed from Neon twice daily and after a new Worker version runs its first scheduled event. KV invalidations can take up to about 30 seconds to reach another Cloudflare location, and cache errors fall back to Neon. Entries expire automatically and do not act as permanent records.
 

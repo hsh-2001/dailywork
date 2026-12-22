@@ -35,8 +35,7 @@ export default function BonusCalculationSettingsPage() {
               {t("Overtime calculation defaults")}
             </div>
             <p className="mt-0.5 text-xs text-slate-500">
-              {t("Remarks containing “normal holiday” or “special day” apply their matching rate.")}
-              {" "}{t("Special day takes priority if both phrases are present.")}
+              {t("Set the work schedule and multipliers used for overtime estimates.")}
             </p>
           </div>
           <BonusCalculationSettingsClient />
