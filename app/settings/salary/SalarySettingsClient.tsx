@@ -17,7 +17,7 @@ import { useAuthSession } from "@/hooks/auth-session.hook";
 export default function SalarySettingsClient() {
   const { t } = useLanguage();
   const session = useAuthSession();
-  const settingsQuery = useSalarySettings();
+  const settingsQuery = useSalarySettings(session.data?.isUseBonus === true);
   if (session.data?.isUseBonus === false) {
     return <p className="px-4 py-6 text-sm text-slate-600">{t("Enable bonus features in Settings to manage salary and tax defaults.")}</p>;
   }

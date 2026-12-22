@@ -33,8 +33,11 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const isPublicRoute = isLandingPage || isAuthRoute;
   const authSession = useAuthSession();
   const visibleNavigation = navigation.filter(({ href }) =>
-    authSession.data?.isUseBonus !== false || (href !== "/reports" && href !== "/ot-record" && href !== "/projects"),
+    authSession.data?.isUseBonus === true || (href !== "/reports" && href !== "/ot-record" && href !== "/projects"),
   );
+  const featureRoutes = ["/ot-record", "/projects", "/reports", "/settings/salary", "/settings/bonus-calculation"];
+  const isFeatureRoute = featureRoutes.some((route) => pathname === route || pathname.startsWith(`${route}/`));
+  const canShowFeatureRoute = authSession.data?.isUseBonus === true;
   const { language, setLanguage, t } = useLanguage();
   const [keyboardOpen, setKeyboardOpen] = useState(false);
   const activeQuickIndex = Math.max(
@@ -47,7 +50,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   }, []);
 
   useEffect(() => {
-    if (authSession.isSuccess && authSession.data?.isUseBonus === false && ["/ot-record", "/projects"].some((route) => pathname === route || pathname.startsWith(`${route}/`))) {
+    if (authSession.isSuccess && authSession.data?.isUseBonus === false && isFeatureRoute) {
       router.replace("/dashboard");
       return;
     }
@@ -59,7 +62,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       const next = `${pathname}${window.location.search}${window.location.hash}`;
       router.replace(`/auth/sign-in?next=${encodeURIComponent(next)}`);
     }
-  }, [authSession.data, authSession.isSuccess, isLandingPage, isPublicRoute, pathname, router]);
+  }, [authSession.data, authSession.isSuccess, isFeatureRoute, isLandingPage, isPublicRoute, pathname, router]);
 
   useEffect(() => {
     const viewport = window.visualViewport;
@@ -222,7 +225,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       )}
 
       <div key={pathname} className="page-transition">
-        {children}
+        {isFeatureRoute && !canShowFeatureRoute ? null : children}
       </div>
 
       <nav

@@ -25,6 +25,8 @@ import { Button, Skeleton } from "antd";
 import { useState } from "react";
 import { useLanguage } from "@/i18n/LanguageProvider";
 import { useAuthSession } from "@/hooks/auth-session.hook";
+import WeeklyWorkChart from "@/app/dashboard/WeeklyWorkChart";
+import DailyTrackingChart from "@/app/dashboard/DailyTrackingChart";
 
 function getCurrentMonthRange(language: "en" | "km") {
   const parts = new Intl.DateTimeFormat("en-US", {
@@ -72,7 +74,7 @@ const shortcuts = [
 export default function DashboardClient() {
   const { t, language } = useLanguage();
   const session = useAuthSession();
-  const isUseBonus = session.data?.isUseBonus !== false;
+  const isUseBonus = session.data?.isUseBonus === true;
   const [amountVisible, setAmountVisible] = useState(false);
   const month = getCurrentMonthRange(language);
   const { data, isLoading, isFetching, isError, refetch } = useRecords(
@@ -80,10 +82,11 @@ export default function DashboardClient() {
       page: 1,
       pageSize: 5,
     },
+    isUseBonus,
   );
-  const bonusQuery = useRecords({ page: 1, pageSize: 100, dateFrom: month.from, dateTo: month.to });
-  const salaryQuery = useSalarySettings();
-  const calculationQuery = useBonusCalculationSettings();
+  const bonusQuery = useRecords({ page: 1, pageSize: 100, dateFrom: month.from, dateTo: month.to }, isUseBonus);
+  const salaryQuery = useSalarySettings(isUseBonus);
+  const calculationQuery = useBonusCalculationSettings(isUseBonus);
   const recentRecords: IRecordResponse[] = data?.data ?? [];
   const recordCount = data?.pagination?.total ?? 0;
   const latestRecord = recentRecords[0];
@@ -115,14 +118,14 @@ export default function DashboardClient() {
               <p className="text-xs font-bold uppercase tracking-[0.14em] text-indigo-600">{t("Your workspace")}</p>
               <h1 className="mt-1 text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl">{t("Dashboard")}</h1>
             </div>
-            <Link href="/ot-record/add" className="shrink-0">
+            {isUseBonus && <Link href="/ot-record/add" className="shrink-0">
               <Button type="primary" icon={<Plus size={16} />} className="h-10! rounded-xl! px-4! text-sm!">{t("Add work log")}</Button>
-            </Link>
+            </Link>}
           </div>
-          <p className="mt-2 text-sm text-slate-500">{t(isUseBonus ? "Recent work and monthly bonus estimate." : "Recent work logs.")}</p>
+          <p className="mt-2 text-sm text-slate-500">{t(isUseBonus ? "Recent work and monthly bonus estimate." : "Your Daily Work workspace.")}</p>
         </header>
 
-        {isError && (
+        {isUseBonus && isError && (
           <div className="mb-5 flex flex-col gap-3 rounded-xl border border-red-200 bg-white px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-sm text-red-700">
               {t("Couldn&apos;t load your latest work logs.")}
@@ -133,8 +136,8 @@ export default function DashboardClient() {
           </div>
         )}
 
-        <section aria-label={t("Work overview")} className="mb-6 grid grid-cols-2 gap-3.5 lg:grid-cols-3">
-          {isUseBonus && <article className="col-span-2 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm shadow-slate-900/[0.025] lg:col-span-1">
+        {isUseBonus && <section aria-label={t("Work overview")} className="mb-6 grid grid-cols-2 gap-3.5 lg:grid-cols-3">
+          <article className="col-span-2 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm shadow-slate-900/[0.025] lg:col-span-1">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2.5">
                 <span className="flex size-9 items-center justify-center rounded-lg bg-slate-100 text-slate-600"><ChartNoAxesCombined size={17} aria-hidden="true" /></span>
@@ -145,7 +148,7 @@ export default function DashboardClient() {
               </button>
             </div>
             {bonusLoading ? <Skeleton.Input active size="small" className="mt-3!" /> : <p className="mt-3 truncate text-lg font-semibold tabular-nums text-slate-950">{bonusQuery.isError || salaryQuery.isError || calculationQuery.isError ? t("Unavailable") : !salary || salary.monthlySalary <= 0 ? <Link href="/settings/salary" className="text-sm text-slate-600 underline underline-offset-2">{t("Set salary")}</Link> : amountVisible ? formatBonusMoney(netBonus, "USD") : "••••••"}</p>}
-          </article>}
+          </article>
           <article className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm shadow-slate-900/[0.025] sm:p-5">
             <p className="text-xs font-medium text-slate-500">{t("Work logs")}</p>
             {isLoading ? <Skeleton.Input active size="small" className="mt-2!" /> : <p className="mt-2 text-xl font-semibold tabular-nums text-slate-950">{recordCount}<span className="ml-1 text-xs font-normal text-slate-500">{t("total")}</span></p>}
@@ -154,10 +157,15 @@ export default function DashboardClient() {
             <p className="text-xs font-medium text-slate-500">{t("Latest log")}</p>
             {isLoading ? <Skeleton.Input active size="small" className="mt-2!" /> : latestRecord ? <><p className="mt-2 truncate text-sm font-semibold text-slate-950">{latestRecord.workDate}</p><p className="mt-0.5 text-xs text-slate-500">{formatTotal(latestRecord.totalMinutes)}</p></> : <p className="mt-2 text-xs text-slate-500">{t("No entries yet")}</p>}
           </article>
-        </section>
+        </section>}
 
-        <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.5fr)_minmax(16rem,0.8fr)]">
-          <section className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm shadow-slate-900/[0.025]">
+        <div className={`mb-5 grid gap-5 ${isUseBonus ? "xl:grid-cols-2" : ""}`}>
+          {isUseBonus && <WeeklyWorkChart />}
+          <DailyTrackingChart />
+        </div>
+
+        <div className={`grid items-start gap-5 ${isUseBonus ? "lg:grid-cols-[minmax(0,1.5fr)_minmax(16rem,0.8fr)]" : ""}`}>
+          {isUseBonus && <section className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm shadow-slate-900/[0.025]">
             <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-4 py-4 sm:px-5">
               <div>
                 <h2 className="text-sm font-semibold text-slate-900">
@@ -228,15 +236,15 @@ export default function DashboardClient() {
                 </Link>
               </div>
             )}
-          </section>
+          </section>}
 
           <section className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm shadow-slate-900/[0.025]">
             <div className="border-b border-slate-100 px-4 py-4 sm:px-5">
               <h2 className="text-sm font-semibold text-slate-900">{t("Workspace")}</h2>
-              <p className="mt-0.5 text-xs text-slate-500">{t("Daily wellbeing, projects, and reports")}</p>
+              <p className="mt-0.5 text-xs text-slate-500">{t(isUseBonus ? "Daily wellbeing, projects, and reports" : "Daily Tracking")}</p>
             </div>
             <ul className="divide-y divide-slate-100">
-              {shortcuts.filter(({ href }) => isUseBonus || href !== "/reports" && href !== "/projects").map(({ title, description, href, icon: Icon }) => (
+              {shortcuts.filter(({ href }) => href === "/daily-tracking" || isUseBonus).map(({ title, description, href, icon: Icon }) => (
                 <li key={href}>
                   <Link href={href} className="group flex min-h-16 items-center gap-3 px-4 py-3 transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-slate-500 sm:px-5">
                     <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-600"><Icon size={18} aria-hidden="true" /></span>

@@ -1,1 +1,17 @@
-{}
+{
+  "Work hours": "Work hours",
+  "Daily hours over the last 7 days": "Daily hours over the last 7 days",
+  "this week": "this week",
+  "Couldn't load weekly work hours.": "Couldn't load weekly work hours.",
+  "Loading work hours chart": "Loading work hours chart",
+  "Work hours for the last seven days": "Work hours for the last seven days",
+  "Your activity over the last 7 days": "Your activity over the last 7 days",
+  "Couldn't load daily tracking history.": "Couldn't load daily tracking history.",
+  "Loading daily tracking chart": "Loading daily tracking chart",
+  "Water": "Water",
+  "Eye breaks": "Eye breaks",
+  "Movement": "Movement",
+  "Water for the last seven days": "Water for the last seven days",
+  "Eye breaks for the last seven days": "Eye breaks for the last seven days",
+  "Movement for the last seven days": "Movement for the last seven days"
+}

@@ -9,10 +9,11 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 export const salarySettingsQueryKey = ["salary-settings"];
 
-export const useSalarySettings = () =>
+export const useSalarySettings = (enabled = true) =>
   useQuery({
     queryKey: salarySettingsQueryKey,
     queryFn: () => salarySettingsService.get(),
+    enabled,
   });
 
 export const useSaveSalarySettings = () => {

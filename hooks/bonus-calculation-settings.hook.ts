@@ -6,10 +6,11 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 export const bonusCalculationSettingsQueryKey = ["bonus-calculation-settings"];
 
-export const useBonusCalculationSettings = () =>
+export const useBonusCalculationSettings = (enabled = true) =>
   useQuery({
     queryKey: bonusCalculationSettingsQueryKey,
     queryFn: () => bonusCalculationSettingsService.get(),
+    enabled,
   });
 
 export const useSaveBonusCalculationSettings = () => {

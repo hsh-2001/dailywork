@@ -14,7 +14,7 @@ import { useAuthSession } from "@/hooks/auth-session.hook";
 export default function BonusCalculationSettingsClient() {
   const { t } = useLanguage();
   const session = useAuthSession();
-  const settingsQuery = useBonusCalculationSettings();
+  const settingsQuery = useBonusCalculationSettings(session.data?.isUseBonus === true);
   if (session.data?.isUseBonus === false) {
     return <p className="px-4 py-6 text-sm text-slate-600">{t("Enable bonus features in Settings to manage bonus calculation.")}</p>;
   }

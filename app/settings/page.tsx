@@ -20,7 +20,7 @@ import {
 export default function SettingsPage() {
   const { t } = useLanguage();
   const session = useAuthSession();
-  const isUseBonus = session.data?.isUseBonus !== false;
+  const isUseBonus = session.data?.isUseBonus === true;
   const { fontFamily, setFontFamily } = useFontFamily();
   return (
     <main className="min-h-screen bg-slate-50 px-4 py-5 sm:px-6 sm:py-7 lg:px-8">

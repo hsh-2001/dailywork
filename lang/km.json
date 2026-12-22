@@ -669,5 +669,20 @@
   "Enable movement reminders": "បើកការរំលឹកចលនា",
   "Movement reminder interval": "ចន្លោះពេលរំលឹកចលនា",
   "A selected action will be chosen randomly each time.": "សកម្មភាពដែលបានជ្រើសនឹងត្រូវជ្រើសរើសដោយចៃដន្យរាល់លើក។",
-  "Select one action to repeat, or choose several for variety.": "ជ្រើសរើសសកម្មភាពមួយដើម្បីធ្វើឡើងវិញ ឬជ្រើសរើសច្រើនសម្រាប់ភាពចម្រុះ។"
+  "Select one action to repeat, or choose several for variety.": "ជ្រើសរើសសកម្មភាពមួយដើម្បីធ្វើឡើងវិញ ឬជ្រើសរើសច្រើនសម្រាប់ភាពចម្រុះ។",
+  "Work hours": "ម៉ោងធ្វើការ",
+  "Daily hours over the last 7 days": "ម៉ោងធ្វើការប្រចាំថ្ងៃក្នុងរយៈពេល ៧ ថ្ងៃចុងក្រោយ",
+  "this week": "សប្តាហ៍នេះ",
+  "Couldn't load weekly work hours.": "មិនអាចផ្ទុកម៉ោងធ្វើការប្រចាំសប្តាហ៍បានទេ។",
+  "Loading work hours chart": "កំពុងផ្ទុកក្រាហ្វម៉ោងធ្វើការ",
+  "Work hours for the last seven days": "ម៉ោងធ្វើការក្នុងរយៈពេលប្រាំពីរថ្ងៃចុងក្រោយ",
+  "Your activity over the last 7 days": "សកម្មភាពរបស់អ្នកក្នុងរយៈពេល ៧ ថ្ងៃចុងក្រោយ",
+  "Couldn't load daily tracking history.": "មិនអាចផ្ទុកប្រវត្តិតាមដានប្រចាំថ្ងៃបានទេ។",
+  "Loading daily tracking chart": "កំពុងផ្ទុកក្រាហ្វតាមដានប្រចាំថ្ងៃ",
+  "Water": "ទឹក",
+  "Eye breaks": "សម្រាកភ្នែក",
+  "Movement": "ចលនា",
+  "Water for the last seven days": "ការទទួលទានទឹកក្នុងរយៈពេលប្រាំពីរថ្ងៃចុងក្រោយ",
+  "Eye breaks for the last seven days": "ការសម្រាកភ្នែកក្នុងរយៈពេលប្រាំពីរថ្ងៃចុងក្រោយ",
+  "Movement for the last seven days": "ចលនាក្នុងរយៈពេលប្រាំពីរថ្ងៃចុងក្រោយ"
 }
