@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Alert, App, Button, InputNumber, Space } from "antd";
+import { Alert, App, Button, InputNumber } from "antd";
 import { Save } from "lucide-react";
 import {
   useBonusCalculationSettings,
@@ -181,22 +181,18 @@ function NumberField({
   return (
     <label className="block min-w-0 space-y-1.5">
       <span className="block text-sm font-medium text-slate-700">{label}</span>
-      <Space.Compact block>
-        <InputNumber
-          aria-label={ariaLabel}
-          min={min}
-          max={max}
-          step={step}
-          precision={precision}
-          value={value}
-          onChange={(next) => onChange(next ?? min)}
-          className="min-w-0 flex-1"
-          size="large"
-        />
-        <span className="flex min-w-14 items-center justify-center rounded-r-lg border border-l-0 border-slate-200 bg-slate-50 px-3 text-sm text-slate-500">
-          {unit}
-        </span>
-      </Space.Compact>
+      <InputNumber
+        aria-label={ariaLabel}
+        min={min}
+        max={max}
+        step={step}
+        precision={precision}
+        value={value}
+        onChange={(next) => onChange(next ?? min)}
+        suffix={<span className="text-sm text-slate-500">{unit}</span>}
+        className="w-full"
+        size="large"
+      />
     </label>
   );
 }
@@ -217,22 +213,18 @@ function MultiplierField({
     <label className="block min-w-0 rounded-lg border border-slate-200 bg-slate-50/50 p-3">
       <span className="block text-sm font-medium text-slate-700">{t(label)}</span>
       <span className="mt-0.5 block min-h-8 text-xs leading-4 text-slate-500">{t(description)}</span>
-      <Space.Compact block className="mt-2">
-        <InputNumber
-          aria-label={t(`Default ${label.toLowerCase()} multiplier`)}
-          min={0}
-          max={10}
-          step={0.25}
-          precision={2}
-          value={value}
-          onChange={(next) => onChange(next ?? 0)}
-          className="min-w-0 flex-1 bg-white"
-          size="large"
-        />
-        <span className="flex min-w-12 items-center justify-center rounded-r-lg border border-l-0 border-slate-200 bg-white px-3 text-sm text-slate-500">
-          ×
-        </span>
-      </Space.Compact>
+      <InputNumber
+        aria-label={t(`Default ${label.toLowerCase()} multiplier`)}
+        min={0}
+        max={10}
+        step={0.25}
+        precision={2}
+        value={value}
+        onChange={(next) => onChange(next ?? 0)}
+        suffix={<span className="text-sm text-slate-500">×</span>}
+        className="mt-2 w-full bg-white"
+        size="large"
+      />
     </label>
   );
 }
