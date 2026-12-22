@@ -2,6 +2,7 @@
 
 import { useDailyTrackingSummary } from "@/hooks/daily-tracking-summary.hook";
 import { useLanguage } from "@/i18n/LanguageProvider";
+import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 
 const formatNumber = (value: number) => new Intl.NumberFormat().format(value);
 
@@ -63,18 +64,21 @@ export default function DailyTrackingChart() {
                     {formatNumber(total)} {metric.unit && <span className="font-normal text-slate-500">{metric.unit}</span>}
                   </p>
                 </div>
-                <svg role="img" aria-label={t(`${metric.label} for the last seven days`)} viewBox="0 0 350 54" className="h-11 w-full">
-                  {days.map((day, index) => {
-                    const value = Math.max(0, metric.value(day));
-                    const height = value === 0 ? 2 : Math.max(5, (value / maxValue) * 34);
-                    const x = 38 + index * 42;
-                    return <g key={day.date}>
-                      <title>{`${weekday(day.date)}: ${formatNumber(value)} ${metric.unit}`}</title>
-                      <rect x={x} y="4" width="24" height="36" rx="7" fill="#f1f5f9" />
-                      <rect x={x} y={40 - height} width="24" height={height} rx="7" fill={metric.color} opacity={index === days.length - 1 ? 1 : 0.72} />
-                    </g>;
-                  })}
-                </svg>
+                <div className="h-12 w-full">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={days.map((day) => ({ ...day, label: weekday(day.date) }))} margin={{ top: 2, right: 0, left: 0, bottom: 0 }}>
+                      <XAxis dataKey="label" hide />
+                      <YAxis hide domain={[0, maxValue]} />
+                      <Tooltip
+                        cursor={{ fill: "rgba(15, 23, 42, 0.04)" }}
+                        labelFormatter={(label) => String(label)}
+                        formatter={(value) => [`${formatNumber(Number(value))} ${metric.unit}`, t(metric.label)]}
+                        contentStyle={{ border: "1px solid #e2e8f0", borderRadius: 12, boxShadow: "0 10px 24px rgba(15, 23, 42, 0.12)", fontSize: 11 }}
+                      />
+                      <Bar dataKey={metric.key} fill={metric.color} radius={[5, 5, 1, 1]} maxBarSize={20} />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
               </div>
             );
           })}
