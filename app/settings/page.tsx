@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { Select } from "antd";
 import AuthControls from "@/components/AuthControls";
-import BonusPreference from "@/app/settings/BonusPreference";
 import { useAuthSession } from "@/hooks/auth-session.hook";
 import { FONT_FAMILIES, useFontFamily, type FontFamily } from "@/i18n/FontProvider";
 import { useLanguage } from "@/i18n/LanguageProvider";
@@ -57,8 +56,6 @@ export default function SettingsPage() {
             </div>
           </div>
         </section>
-
-        <BonusPreference />
 
         <section className="mt-4 overflow-hidden rounded-xl border border-slate-200 bg-white">
           <Link
@@ -138,7 +135,7 @@ export default function SettingsPage() {
             </span>
             <ArrowRight size={18} className="shrink-0 text-slate-400 transition-transform group-hover:translate-x-0.5 group-hover:text-slate-700" aria-hidden="true" />
           </Link>}
-          <Link
+          {isUseBonus && <Link
             href="/projects"
             className="group flex min-h-14 items-center justify-between gap-4 px-4 py-3 transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-slate-500 sm:px-5"
           >
@@ -154,7 +151,7 @@ export default function SettingsPage() {
               </span>
             </span>
             <ArrowRight size={18} className="shrink-0 text-slate-400 transition-transform group-hover:translate-x-0.5 group-hover:text-slate-700" aria-hidden="true" />
-          </Link>
+          </Link>}
         </section>
         <section className="mt-4 rounded-xl border border-slate-200 bg-white px-4 py-3 sm:px-5">
           <AuthControls variant="settings" />

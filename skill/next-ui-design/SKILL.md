@@ -522,7 +522,7 @@ Group related settings into logical sections.
 
 Avoid making settings pages visually complicated.
 
-For optional workspace features, use a clearly labeled toggle with a short explanation of what it controls. Persist per-user preferences in the user record and apply the setting consistently to navigation, dashboard summaries, and the related page. Keep optional features enabled by default when adding a preference to an existing product so current users retain the behavior they already have.
+For optional workspace features, use a clearly labeled toggle with a short explanation when users are expected to control the preference. For admin-managed features, keep the control out of user settings and apply the stored preference consistently to navigation, dashboard summaries, and related pages. Keep optional features enabled by default when adding a preference to an existing product so current users retain the behavior they already have.
 
 ---
 

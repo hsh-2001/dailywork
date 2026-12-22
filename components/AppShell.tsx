@@ -32,12 +32,14 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const isAuthRoute = pathname.startsWith("/auth/");
   const isPublicRoute = isLandingPage || isAuthRoute;
   const authSession = useAuthSession();
-  const visibleNavigation = navigation.filter(({ href }) => href !== "/reports" || authSession.data?.isUseBonus !== false);
+  const visibleNavigation = navigation.filter(({ href }) =>
+    authSession.data?.isUseBonus !== false || (href !== "/reports" && href !== "/ot-record" && href !== "/projects"),
+  );
   const { language, setLanguage, t } = useLanguage();
   const [keyboardOpen, setKeyboardOpen] = useState(false);
   const activeQuickIndex = Math.max(
     0,
-    navigation.findIndex(({ href }) => isRouteActive(pathname, href)),
+    visibleNavigation.findIndex(({ href }) => isRouteActive(pathname, href)),
   );
 
   useEffect(() => {
@@ -45,6 +47,10 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   }, []);
 
   useEffect(() => {
+    if (authSession.isSuccess && authSession.data?.isUseBonus === false && ["/ot-record", "/projects"].some((route) => pathname === route || pathname.startsWith(`${route}/`))) {
+      router.replace("/dashboard");
+      return;
+    }
     if (isLandingPage && authSession.isSuccess && authSession.data) {
       router.replace("/dashboard");
       return;
@@ -134,13 +140,14 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 
           {!isLandingPage && <nav
             aria-label={t("Main navigation")}
-            className="relative hidden grid-cols-5 items-center gap-0 rounded-full border border-slate-200/90 bg-slate-100/80 p-1 lg:grid"
+            className="relative hidden items-center gap-0 rounded-full border border-slate-200/90 bg-slate-100/80 p-1 lg:grid"
+            style={{ gridTemplateColumns: `repeat(${visibleNavigation.length}, minmax(0, 1fr))` }}
           >
             <span
               aria-hidden="true"
               className="pointer-events-none absolute bottom-1 left-1 top-1 z-0 rounded-full border border-white bg-white shadow-sm transition-transform duration-500 [transition-timing-function:cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
               style={{
-                width: "calc((100% - 0.5rem) / 5)",
+                width: `calc((100% - 0.5rem) / ${visibleNavigation.length})`,
                 transform: `translateX(${activeQuickIndex * 100}%)`,
               }}
             />
@@ -223,12 +230,12 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         aria-hidden={keyboardOpen || isPublicRoute}
         className={`${keyboardOpen || isPublicRoute ? "hidden" : "fixed inset-x-0 bottom-0 z-20 px-2.5 pt-2.5 pb-[calc(env(safe-area-inset-bottom)+0.35rem)]"} mobile-navbar lg:hidden`}
       >
-        <ul className="relative mx-auto grid max-w-md grid-cols-5 rounded-[1.35rem] border border-white/80 bg-white/90 p-1.5 shadow-[0_10px_32px_rgba(31,41,55,0.14)] ring-1 ring-slate-200/70 backdrop-blur-2xl">
+        <ul className="relative mx-auto grid max-w-md rounded-[1.35rem] border border-white/80 bg-white/90 p-1.5 shadow-[0_10px_32px_rgba(31,41,55,0.14)] ring-1 ring-slate-200/70 backdrop-blur-2xl" style={{ gridTemplateColumns: `repeat(${visibleNavigation.length}, minmax(0, 1fr))` }}>
           <span
             aria-hidden="true"
             className="pointer-events-none absolute bottom-1.5 left-1.5 top-1.5 z-0 rounded-2xl border border-indigo-100/90 bg-indigo-50 shadow-[0_2px_8px_rgba(82,102,216,0.08)] transition-transform duration-300 ease-out motion-reduce:transition-none"
             style={{
-              width: "calc((100% - 0.5rem) / 5)",
+              width: `calc((100% - 0.5rem) / ${visibleNavigation.length})`,
               transform: `translateX(${activeQuickIndex * 100}%)`,
             }}
           />

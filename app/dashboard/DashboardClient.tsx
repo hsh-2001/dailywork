@@ -236,7 +236,7 @@ export default function DashboardClient() {
               <p className="mt-0.5 text-xs text-slate-500">{t("Daily wellbeing, projects, and reports")}</p>
             </div>
             <ul className="divide-y divide-slate-100">
-              {shortcuts.filter(({ href }) => href !== "/reports" || isUseBonus).map(({ title, description, href, icon: Icon }) => (
+              {shortcuts.filter(({ href }) => isUseBonus || href !== "/reports" && href !== "/projects").map(({ title, description, href, icon: Icon }) => (
                 <li key={href}>
                   <Link href={href} className="group flex min-h-16 items-center gap-3 px-4 py-3 transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-slate-500 sm:px-5">
                     <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-600"><Icon size={18} aria-hidden="true" /></span>

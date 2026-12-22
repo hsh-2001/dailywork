@@ -30,7 +30,7 @@ Cloudflare's OpenNext adapter supports the app's Neon PostgreSQL connection thro
 
 ## Bonus preference
 
-The `users.is_use_bonus` column controls whether a user sees bonus features. It defaults to `true` to preserve the existing experience. Users can change it under Settings → Bonus features. Turning it off hides the Bonus navigation item, the dashboard bonus estimate and shortcut, and the Bonus report content. The preference is served by `/api/v1/user-preferences` and is included in the authenticated session response. Apply `drizzle/0050_user_bonus_preference.sql` when deploying this feature.
+The `users.is_use_bonus` column controls whether a user sees overtime work logs, projects, and bonus features. It defaults to `true` to preserve the existing experience. An administrator can enable or disable the feature by updating this column directly in the database. When it is off, the app hides the Work logs, Projects, and Bonus navigation items, redirects visits to those routes to the dashboard, hides bonus estimates and bonus settings, and hides the dashboard bonus estimate and Bonus report content. The column is included in the authenticated session response. Apply `drizzle/0050_user_bonus_preference.sql` when deploying this feature.
 
 ## Deploy a static frontend to Cloudflare Pages
 
