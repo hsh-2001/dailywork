@@ -1,9 +1,9 @@
 import db from "@/db/db";
 import { waterIntakeLogsTable, waterReminderActionsTable } from "@/db/tables/water_intake";
 import { and, eq, gt, sum } from "drizzle-orm";
-import { waterReminderSettingsTable } from "@/db/tables/water_reminder_settings";
 import { trackingDayKey } from "@/utils/tracking-day";
 import { waterTotalCacheKey, writeTemporaryCache } from "@/lib/temp-cache";
+import { getWaterTrackingConfig } from "@/services/daily-tracking-settings.server";
 
 export type WaterReminderActionResult =
   | { status: "expired" }
@@ -17,11 +17,8 @@ export async function recordWaterReminderAction(actionId: string): Promise<Water
   )).limit(1);
   if (!action) return { status: "expired" };
 
-  const [settings] = await db.select({ dailyResetAt: waterReminderSettingsTable.dailyResetAt })
-    .from(waterReminderSettingsTable)
-    .where(eq(waterReminderSettingsTable.userId, action.userId))
-    .limit(1);
-  const loggedOn = trackingDayKey(settings?.dailyResetAt ?? "00:00", now);
+  const settings = await getWaterTrackingConfig(action.userId);
+  const loggedOn = trackingDayKey(settings.resetAt, now);
   const [inserted] = await db.insert(waterIntakeLogsTable).values({
     userId: action.userId,
     amountMl: action.amountMl,

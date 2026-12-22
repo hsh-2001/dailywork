@@ -315,6 +315,10 @@ export async function PUT(request: NextRequest) {
     ]);
 
     await invalidateUserDataCache(user.id, "water-settings");
+    await Promise.all([
+      invalidateUserDataCache(user.id, "water-tracking-settings"),
+      invalidateUserDataCache(user.id, "wellness-tracking-settings"),
+    ]);
     return ApiResponse.success(
       { ...waterRows[0], ...healthRows[0], telegramChatId: waterRows[0]?.telegramChatId ?? "" },
       "Water reminder settings saved",

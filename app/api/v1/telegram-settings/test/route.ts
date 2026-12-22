@@ -1,8 +1,6 @@
-import db from "@/db/db";
-import { waterReminderSettingsTable } from "@/db/tables/water_reminder_settings";
 import { getCurrentAuthUser } from "@/lib/auth/current-user";
 import { ApiResponse } from "@/shares/types/apiResponse";
-import { eq } from "drizzle-orm";
+import { getWaterTrackingConfig } from "@/services/daily-tracking-settings.server";
 
 export async function POST() {
   try {
@@ -10,12 +8,8 @@ export async function POST() {
     if (!user)
       return ApiResponse.failed("Authentication required", "UNAUTHORIZED", 401);
 
-    const [settings] = await db
-      .select({ chatId: waterReminderSettingsTable.telegramChatId })
-      .from(waterReminderSettingsTable)
-      .where(eq(waterReminderSettingsTable.userId, user.id))
-      .limit(1);
-    const chatId = settings?.chatId?.trim();
+    const settings = await getWaterTrackingConfig(user.id);
+    const chatId = settings.telegramChatId?.trim();
     if (!chatId) {
       return ApiResponse.failed(
         "Save your public group username or chat ID before sending a test.",

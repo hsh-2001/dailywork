@@ -1,5 +1,4 @@
 import db from "@/db/db";
-import { waterReminderSettingsTable } from "@/db/tables/water_reminder_settings";
 import { getCurrentAuthUser } from "@/lib/auth/current-user";
 import { ApiResponse } from "@/shares/types/apiResponse";
 import { waterIntakeLogsTable } from "@/db/tables/water_intake";
@@ -7,6 +6,7 @@ import { and, eq, sum } from "drizzle-orm";
 import type { NextRequest } from "next/server";
 import { trackingDayKey } from "@/utils/tracking-day";
 import { readTemporaryCache, waterTotalCacheKey, writeTemporaryCache } from "@/lib/temp-cache";
+import { getWaterTrackingConfig } from "@/services/daily-tracking-settings.server";
 
 async function getTotal(userId: string, loggedOn: string) {
   const [result] = await db.select({ total: sum(waterIntakeLogsTable.amountMl) })
@@ -19,16 +19,8 @@ export async function GET() {
   try {
     const user = await getCurrentAuthUser();
     if (!user) return ApiResponse.failed("Authentication required", "UNAUTHORIZED", 401);
-    const [settings] = await db.select({
-      resetAt: waterReminderSettingsTable.dailyResetAt,
-      telegramEnabled: waterReminderSettingsTable.telegramEnabled,
-      telegramChatId: waterReminderSettingsTable.telegramChatId,
-      goalMl: waterReminderSettingsTable.goalMl,
-    })
-      .from(waterReminderSettingsTable)
-      .where(eq(waterReminderSettingsTable.userId, user.id))
-      .limit(1);
-    const loggedOn = trackingDayKey(settings?.resetAt ?? "00:00");
+    const settings = await getWaterTrackingConfig(user.id);
+    const loggedOn = trackingDayKey(settings.resetAt);
     const cacheKey = waterTotalCacheKey(user.id, loggedOn);
     const cachedTotal = await readTemporaryCache<number>(cacheKey);
     const totalMl = cachedTotal ?? await getTotal(user.id, loggedOn);
@@ -56,16 +48,8 @@ export async function POST(request: NextRequest) {
       return ApiResponse.failed("Water amounts are invalid", "INVALID_INPUT", 400);
     }
 
-    const [settings] = await db.select({
-      resetAt: waterReminderSettingsTable.dailyResetAt,
-      telegramEnabled: waterReminderSettingsTable.telegramEnabled,
-      telegramChatId: waterReminderSettingsTable.telegramChatId,
-      goalMl: waterReminderSettingsTable.goalMl,
-    })
-      .from(waterReminderSettingsTable)
-      .where(eq(waterReminderSettingsTable.userId, user.id))
-      .limit(1);
-    const loggedOn = trackingDayKey(settings?.resetAt ?? "00:00");
+    const settings = await getWaterTrackingConfig(user.id);
+    const loggedOn = trackingDayKey(settings.resetAt);
     const currentTotal = amountMl < 0 ? await getTotal(user.id, loggedOn) : 0;
     const adjustedAmount = amountMl < 0 ? Math.max(amountMl, -currentTotal) : amountMl;
     if (adjustedAmount === 0) return ApiResponse.success({ sent: false, totalMl: currentTotal });
@@ -80,7 +64,7 @@ export async function POST(request: NextRequest) {
     await writeTemporaryCache(waterTotalCacheKey(user.id, loggedOn), totalMl);
     if (adjustedAmount < 1) return ApiResponse.success({ sent: false, totalMl });
 
-    if (!settings?.telegramEnabled || silent) {
+    if (!settings.telegramEnabled || silent) {
       return ApiResponse.success({ sent: false, totalMl }, "Telegram water messages are disabled.");
     }
 

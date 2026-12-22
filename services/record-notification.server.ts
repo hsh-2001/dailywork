@@ -2,11 +2,10 @@ import "server-only";
 
 import db from "@/db/db";
 import { otRecordTable } from "@/db/tables/ot_records";
-import { waterReminderSettingsTable } from "@/db/tables/water_reminder_settings";
 import { formatTime } from "@/utils/datetime";
 import dayjs from "dayjs";
 import { getCloudflareContext } from "@opennextjs/cloudflare";
-import { eq } from "drizzle-orm";
+import { getWaterTrackingConfig } from "@/services/daily-tracking-settings.server";
 
 const escapeTelegramHtml = (value: string) =>
   value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
@@ -73,12 +72,8 @@ export function notifyRecordChange(
     ctx.waitUntil((async () => {
       let userChatId: string | null;
       try {
-        const [userTelegramSettings] = await db
-          .select({ chatId: waterReminderSettingsTable.telegramChatId })
-          .from(waterReminderSettingsTable)
-          .where(eq(waterReminderSettingsTable.userId, userId))
-          .limit(1);
-        userChatId = userTelegramSettings?.chatId?.trim() || null;
+        const userTelegramSettings = await getWaterTrackingConfig(userId);
+        userChatId = userTelegramSettings.telegramChatId?.trim() || null;
       } catch (error) {
         console.error("Unable to load the user's Telegram destination for OT record notification", error);
         return;

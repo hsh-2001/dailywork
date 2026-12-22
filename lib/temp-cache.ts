@@ -1,6 +1,8 @@
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 
 const TTL_SECONDS = 24 * 60 * 60;
+const inFlightUserDataLoads = new Map<string, Promise<unknown>>();
+const userDataCacheVersions = new Map<string, number>();
 
 function getCache() {
   try {
@@ -84,13 +86,35 @@ export async function cacheUserData<T>(
     return snapshot[variant] as T;
   }
 
-  const loaded = await load();
-  // Match the JSON types clients receive over HTTP (for example, Date -> string).
-  const value = JSON.parse(JSON.stringify(loaded)) as T;
-  await writeTemporaryCache(cacheKey, { ...(snapshot ?? {}), [variant]: value });
-  return value;
+  const loadKey = `${cacheKey}:${variant}`;
+  const pending = inFlightUserDataLoads.get(loadKey) as Promise<T> | undefined;
+  if (pending) return pending;
+
+  const version = userDataCacheVersions.get(cacheKey) ?? 0;
+  const request = (async () => {
+    // Check again after the initial miss to share values written by a parallel load.
+    const latestSnapshot = await readTemporaryCache<Record<string, unknown>>(cacheKey);
+    if (latestSnapshot && Object.prototype.hasOwnProperty.call(latestSnapshot, variant)) {
+      return latestSnapshot[variant] as T;
+    }
+    const loaded = await load();
+    // Match the JSON types clients receive over HTTP (for example, Date -> string).
+    const value = JSON.parse(JSON.stringify(loaded)) as T;
+    if ((userDataCacheVersions.get(cacheKey) ?? 0) === version) {
+      await writeTemporaryCache(cacheKey, { ...(latestSnapshot ?? {}), [variant]: value });
+    }
+    return value;
+  })();
+  inFlightUserDataLoads.set(loadKey, request);
+  try {
+    return await request;
+  } finally {
+    if (inFlightUserDataLoads.get(loadKey) === request) inFlightUserDataLoads.delete(loadKey);
+  }
 }
 
 export async function invalidateUserDataCache(userId: string, domain: string): Promise<void> {
-  await deleteTemporaryCache(userDomainCacheKey(userId, domain));
+  const cacheKey = userDomainCacheKey(userId, domain);
+  userDataCacheVersions.set(cacheKey, (userDataCacheVersions.get(cacheKey) ?? 0) + 1);
+  await deleteTemporaryCache(cacheKey);
 }

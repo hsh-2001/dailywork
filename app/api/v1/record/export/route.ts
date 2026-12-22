@@ -1,10 +1,8 @@
-import db from "@/db/db";
-import { waterReminderSettingsTable } from "@/db/tables/water_reminder_settings";
 import { getCurrentAuthUser } from "@/lib/auth/current-user";
 import { getUserRecordPage } from "@/services/record.server";
 import type { IRecordResponse } from "@/shares/dtos/record/recordResponse";
 import { ApiResponse } from "@/shares/types/apiResponse";
-import { eq } from "drizzle-orm";
+import { getWaterTrackingConfig } from "@/services/daily-tracking-settings.server";
 import type { NextRequest } from "next/server";
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from "pdf-lib";
 
@@ -254,12 +252,11 @@ export async function POST(request: NextRequest) {
     const pdfBuffer = Uint8Array.from(pdf).buffer;
     const filename = exportFilename(applied);
     if (body?.sendToTelegram) {
-      const [settings] = await db.select({ chatId: waterReminderSettingsTable.telegramChatId, enabled: waterReminderSettingsTable.telegramEnabled })
-        .from(waterReminderSettingsTable).where(eq(waterReminderSettingsTable.userId, user.id)).limit(1);
-      const chatId = settings?.chatId?.trim();
+      const settings = await getWaterTrackingConfig(user.id);
+      const chatId = settings.telegramChatId?.trim();
       const apiToken = process.env.TELEGRAM_API_TOKEN;
       const apiCenter = process.env.API_CENTER;
-      if (!settings?.enabled || !chatId) return ApiResponse.failed("Enable Telegram delivery and save a chat destination in Telegram settings first.", "TELEGRAM_NOT_CONFIGURED", 503);
+      if (!settings.telegramEnabled || !chatId) return ApiResponse.failed("Enable Telegram delivery and save a chat destination in Telegram settings first.", "TELEGRAM_NOT_CONFIGURED", 503);
       if (!apiToken || !apiCenter) return ApiResponse.failed("Telegram PDF delivery is not configured on the server.", "TELEGRAM_NOT_CONFIGURED", 503);
       let endpoint: URL;
       try {

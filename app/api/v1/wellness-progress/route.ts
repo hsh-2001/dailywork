@@ -1,5 +1,4 @@
 import db from "@/db/db";
-import { healthReminderSettingsTable } from "@/db/tables/health_reminder_settings";
 import { wellnessTrackingLogsTable } from "@/db/tables/wellness_tracking";
 import { getCurrentAuthUser } from "@/lib/auth/current-user";
 import { ApiResponse } from "@/shares/types/apiResponse";
@@ -7,6 +6,7 @@ import { and, eq, or } from "drizzle-orm";
 import type { NextRequest } from "next/server";
 import { trackingDayKey } from "@/utils/tracking-day";
 import { deleteTemporaryCache, readTemporaryCache, wellnessProgressCacheKey, writeTemporaryCache } from "@/lib/temp-cache";
+import { getWellnessTrackingConfig } from "@/services/daily-tracking-settings.server";
 
 type WellnessProgress = { eyeDate: string; eyeBreaks: number; movementDate: string; movementMinutes: number };
 
@@ -14,10 +14,9 @@ export async function GET() {
   try {
     const user = await getCurrentAuthUser();
     if (!user) return ApiResponse.failed("Authentication required", "UNAUTHORIZED", 401);
-    const [settings] = await db.select({ eyeReset: healthReminderSettingsTable.eyeDailyResetAt, movementReset: healthReminderSettingsTable.movementDailyResetAt })
-      .from(healthReminderSettingsTable).where(eq(healthReminderSettingsTable.userId, user.id)).limit(1);
-    const eyeDate = trackingDayKey(settings?.eyeReset ?? "00:00");
-    const movementDate = trackingDayKey(settings?.movementReset ?? "00:00");
+    const settings = await getWellnessTrackingConfig(user.id);
+    const eyeDate = trackingDayKey(settings.eyeReset);
+    const movementDate = trackingDayKey(settings.movementReset);
     const cacheKey = wellnessProgressCacheKey(user.id);
     const cachedProgress = await readTemporaryCache<WellnessProgress>(cacheKey);
     if (cachedProgress?.eyeDate === eyeDate && cachedProgress.movementDate === movementDate) {
@@ -59,11 +58,10 @@ export async function POST(request: NextRequest) {
     if ((activity !== "eye" && activity !== "movement") || typeof amount !== "number" || !Number.isInteger(amount) || amount === 0 || Math.abs(amount) > 120) {
       return ApiResponse.failed("Invalid progress update", "INVALID_INPUT", 400);
     }
-    const [settings] = await db.select({ eyeReset: healthReminderSettingsTable.eyeDailyResetAt, movementReset: healthReminderSettingsTable.movementDailyResetAt })
-      .from(healthReminderSettingsTable).where(eq(healthReminderSettingsTable.userId, user.id)).limit(1);
+    const settings = await getWellnessTrackingConfig(user.id);
     await db.insert(wellnessTrackingLogsTable).values({
       userId: user.id, activity, amount,
-      loggedOn: trackingDayKey(activity === "eye" ? settings?.eyeReset ?? "00:00" : settings?.movementReset ?? "00:00"),
+      loggedOn: trackingDayKey(activity === "eye" ? settings.eyeReset : settings.movementReset),
       source: "manual",
     });
     await deleteTemporaryCache(wellnessProgressCacheKey(user.id));

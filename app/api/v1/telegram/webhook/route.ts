@@ -3,12 +3,12 @@ import db from "@/db/db";
 import { customScheduleActionsTable } from "@/db/tables/custom_schedule_actions";
 import { customSchedulesTable } from "@/db/tables/custom_schedules";
 import { wellnessTrackingActionsTable, wellnessTrackingLogsTable } from "@/db/tables/wellness_tracking";
-import { healthReminderSettingsTable } from "@/db/tables/health_reminder_settings";
 import { and, eq, gt, isNull } from "drizzle-orm";
 import type { NextRequest } from "next/server";
 import { trackingDayKey } from "@/utils/tracking-day";
 import { deleteTemporaryCache, wellnessProgressCacheKey } from "@/lib/temp-cache";
 import { invalidateUserDataCache } from "@/lib/temp-cache";
+import { getWellnessTrackingConfig } from "@/services/daily-tracking-settings.server";
 
 type TelegramCallbackQuery = {
   id: string;
@@ -192,16 +192,13 @@ export async function POST(request: NextRequest) {
         .returning({ id: wellnessTrackingActionsTable.id });
       if (!claimed) return answerCallbackQuery(callbackQuery.id, "This tracking reminder already has a response.", callbackQuery.forwarded);
       if (status === "done") {
-        const [settings] = await db.select({
-          eyeReset: healthReminderSettingsTable.eyeDailyResetAt,
-          movementReset: healthReminderSettingsTable.movementDailyResetAt,
-        }).from(healthReminderSettingsTable).where(eq(healthReminderSettingsTable.userId, action.userId)).limit(1);
-        const resetAt = action.activity === "eye" ? settings?.eyeReset : settings?.movementReset;
+        const settings = await getWellnessTrackingConfig(action.userId);
+        const resetAt = action.activity === "eye" ? settings.eyeReset : settings.movementReset;
         await db.insert(wellnessTrackingLogsTable).values({
           userId: action.userId,
           activity: action.activity,
           amount: action.amount,
-          loggedOn: trackingDayKey(resetAt ?? "00:00", now),
+          loggedOn: trackingDayKey(resetAt, now),
           source: "telegram",
         });
         await deleteTemporaryCache(wellnessProgressCacheKey(action.userId));
