@@ -32,6 +32,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const isAuthRoute = pathname.startsWith("/auth/");
   const isPublicRoute = isLandingPage || isAuthRoute;
   const authSession = useAuthSession();
+  const visibleNavigation = navigation.filter(({ href }) => href !== "/reports" || authSession.data?.isUseBonus !== false);
   const { language, setLanguage, t } = useLanguage();
   const [keyboardOpen, setKeyboardOpen] = useState(false);
   const activeQuickIndex = Math.max(
@@ -143,7 +144,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                 transform: `translateX(${activeQuickIndex * 100}%)`,
               }}
             />
-            {navigation.map(({ label, href, icon: Icon }) => {
+            {visibleNavigation.map(({ label, href, icon: Icon }) => {
               const active = isRouteActive(pathname, href);
               return (
                 <Link
@@ -231,7 +232,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
               transform: `translateX(${activeQuickIndex * 100}%)`,
             }}
           />
-          {navigation.map(({ label, href, icon: Icon }) => {
+          {visibleNavigation.map(({ label, href, icon: Icon }) => {
             const active = isRouteActive(pathname, href);
             return (
               <li key={href} className="relative z-10">

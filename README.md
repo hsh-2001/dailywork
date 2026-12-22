@@ -28,6 +28,10 @@ The backend Worker name and runtime settings are in `wrangler.jsonc`; it is name
 
 Cloudflare's OpenNext adapter supports the app's Neon PostgreSQL connection through the serverless driver.
 
+## Bonus preference
+
+The `users.is_use_bonus` column controls whether a user sees bonus features. It defaults to `true` to preserve the existing experience. Users can change it under Settings → Bonus features. Turning it off hides the Bonus navigation item, the dashboard bonus estimate and shortcut, and the Bonus report content. The preference is served by `/api/v1/user-preferences` and is included in the authenticated session response. Apply `drizzle/0050_user_bonus_preference.sql` when deploying this feature.
+
 ## Deploy a static frontend to Cloudflare Pages
 
 The Pages project serves a static Next.js export. Pages Functions proxy API requests to the Worker configured by `WORKER_API_ORIGIN` in `cloudflare-pages/wrangler.jsonc`.

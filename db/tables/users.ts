@@ -1,5 +1,6 @@
 import {
   integer,
+  boolean,
   pgTable,
   timestamp,
   uniqueIndex,
@@ -15,6 +16,7 @@ export const usersTable = pgTable(
     userId: varchar("user_id", { length: 255 }),
     name: varchar({ length: 255 }),
     image: varchar({ length: 2048 }),
+    isUseBonus: boolean("is_use_bonus").default(true).notNull(),
     phone: varchar({ length: 20 }).unique(),
     // PBKDF2 password hash for local email and password authentication.
     password: varchar({ length: 255 }),

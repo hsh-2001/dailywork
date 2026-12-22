@@ -7,6 +7,7 @@ export type AuthSessionUser = {
   name: string | null;
   email: string;
   image: string | null;
+  isUseBonus: boolean;
 };
 
 export const authSessionQueryKey = ["auth", "session"] as const;

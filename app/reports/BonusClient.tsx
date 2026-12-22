@@ -15,6 +15,7 @@ import { getRecordDayType } from "@/utils/workday-type";
 import MobileDatePicker from "@/components/MobileDatePicker";
 import { calculateRecordBonus, formatBonusMoney } from "@/utils/bonus-estimate";
 import { useLanguage } from "@/i18n/LanguageProvider";
+import { useAuthSession } from "@/hooks/auth-session.hook";
 
 const prettyDate = (value: string, language: "en" | "km" = "en") =>
   new Intl.DateTimeFormat(language === "km" ? "km-KH" : "en", {
@@ -85,6 +86,10 @@ function getPresets() {
 
 export default function BonusClient() {
   const { t, language } = useLanguage();
+  const session = useAuthSession();
+  if (session.data?.isUseBonus === false) {
+    return <main className="min-h-screen bg-slate-50 px-4 py-8"><div className="mx-auto max-w-3xl rounded-xl border border-slate-200 bg-white p-5"><h1 className="text-lg font-semibold text-slate-900">{t("Bonus features are turned off")}</h1><p className="mt-1 text-sm text-slate-600">{t("Turn on bonus features in Settings to view this report.")}</p><Link href="/settings" className="mt-4 inline-flex text-sm font-medium text-indigo-700 underline">{t("Open settings")}</Link></div></main>;
+  }
   const screens = Grid.useBreakpoint();
   const isMobile = screens.md === false;
   const [amountsVisible, setAmountsVisible] = useState(false);

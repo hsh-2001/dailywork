@@ -24,6 +24,7 @@ import {
 import { Button, Skeleton } from "antd";
 import { useState } from "react";
 import { useLanguage } from "@/i18n/LanguageProvider";
+import { useAuthSession } from "@/hooks/auth-session.hook";
 
 function getCurrentMonthRange(language: "en" | "km") {
   const parts = new Intl.DateTimeFormat("en-US", {
@@ -70,6 +71,8 @@ const shortcuts = [
 
 export default function DashboardClient() {
   const { t, language } = useLanguage();
+  const session = useAuthSession();
+  const isUseBonus = session.data?.isUseBonus !== false;
   const [amountVisible, setAmountVisible] = useState(false);
   const month = getCurrentMonthRange(language);
   const { data, isLoading, isFetching, isError, refetch } = useRecords(
@@ -116,7 +119,7 @@ export default function DashboardClient() {
               <Button type="primary" icon={<Plus size={16} />} className="h-10! rounded-xl! px-4! text-sm!">{t("Add work log")}</Button>
             </Link>
           </div>
-          <p className="mt-2 text-sm text-slate-500">{t("Recent work and monthly bonus estimate.")}</p>
+          <p className="mt-2 text-sm text-slate-500">{t(isUseBonus ? "Recent work and monthly bonus estimate." : "Recent work logs.")}</p>
         </header>
 
         {isError && (
@@ -131,7 +134,7 @@ export default function DashboardClient() {
         )}
 
         <section aria-label={t("Work overview")} className="mb-6 grid grid-cols-2 gap-3.5 lg:grid-cols-3">
-          <article className="col-span-2 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm shadow-slate-900/[0.025] lg:col-span-1">
+          {isUseBonus && <article className="col-span-2 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm shadow-slate-900/[0.025] lg:col-span-1">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2.5">
                 <span className="flex size-9 items-center justify-center rounded-lg bg-slate-100 text-slate-600"><ChartNoAxesCombined size={17} aria-hidden="true" /></span>
@@ -142,7 +145,7 @@ export default function DashboardClient() {
               </button>
             </div>
             {bonusLoading ? <Skeleton.Input active size="small" className="mt-3!" /> : <p className="mt-3 truncate text-lg font-semibold tabular-nums text-slate-950">{bonusQuery.isError || salaryQuery.isError || calculationQuery.isError ? t("Unavailable") : !salary || salary.monthlySalary <= 0 ? <Link href="/settings/salary" className="text-sm text-slate-600 underline underline-offset-2">{t("Set salary")}</Link> : amountVisible ? formatBonusMoney(netBonus, "USD") : "••••••"}</p>}
-          </article>
+          </article>}
           <article className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm shadow-slate-900/[0.025] sm:p-5">
             <p className="text-xs font-medium text-slate-500">{t("Work logs")}</p>
             {isLoading ? <Skeleton.Input active size="small" className="mt-2!" /> : <p className="mt-2 text-xl font-semibold tabular-nums text-slate-950">{recordCount}<span className="ml-1 text-xs font-normal text-slate-500">{t("total")}</span></p>}
@@ -233,7 +236,7 @@ export default function DashboardClient() {
               <p className="mt-0.5 text-xs text-slate-500">{t("Daily wellbeing, projects, and reports")}</p>
             </div>
             <ul className="divide-y divide-slate-100">
-              {shortcuts.map(({ title, description, href, icon: Icon }) => (
+              {shortcuts.filter(({ href }) => href !== "/reports" || isUseBonus).map(({ title, description, href, icon: Icon }) => (
                 <li key={href}>
                   <Link href={href} className="group flex min-h-16 items-center gap-3 px-4 py-3 transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-slate-500 sm:px-5">
                     <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-600"><Icon size={18} aria-hidden="true" /></span>

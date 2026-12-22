@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { Select } from "antd";
 import AuthControls from "@/components/AuthControls";
+import BonusPreference from "@/app/settings/BonusPreference";
 import { FONT_FAMILIES, useFontFamily, type FontFamily } from "@/i18n/FontProvider";
 import { useLanguage } from "@/i18n/LanguageProvider";
 import {
@@ -53,6 +54,8 @@ export default function SettingsPage() {
             </div>
           </div>
         </section>
+
+        <BonusPreference />
 
         <section className="mt-4 overflow-hidden rounded-xl border border-slate-200 bg-white">
           <Link
