@@ -9,11 +9,15 @@ import {
 } from "@/hooks/bonus-calculation-settings.hook";
 import type { BonusCalculationSettings } from "@/shares/dtos/bonus-calculation-settings/bonusCalculationSettings";
 import { useLanguage } from "@/i18n/LanguageProvider";
+import { useAuthSession } from "@/hooks/auth-session.hook";
 
 export default function BonusCalculationSettingsClient() {
   const { t } = useLanguage();
+  const session = useAuthSession();
   const settingsQuery = useBonusCalculationSettings();
-
+  if (session.data?.isUseBonus === false) {
+    return <p className="px-4 py-6 text-sm text-slate-600">{t("Enable bonus features in Settings to manage bonus calculation.")}</p>;
+  }
   if (settingsQuery.isLoading) {
     return (
       <p className="px-4 py-6 text-sm text-slate-500 sm:px-5">

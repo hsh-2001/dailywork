@@ -6,6 +6,7 @@ import { formatTime } from "@/utils/datetime";
 import { getRecordDayType } from "@/utils/workday-type";
 import RecordStatusBadges from "@/components/RecordStatusBadges";
 import { useLanguage } from "@/i18n/LanguageProvider";
+import RecordBonusEstimate from "@/components/RecordBonusEstimate";
 
 interface RecordListProps {
   data: IRecordResponse[];
@@ -174,6 +175,7 @@ export default function RecordList({
                     </p>
                   </div>
                   <RecordStatusBadges bookingStatus={record.bookingStatus} submitStatus={record.submitStatus} />
+                  <RecordBonusEstimate record={record} />
                 </div>
 
                 <div className="hidden md:grid md:grid-cols-[1fr_1fr_1.3fr_auto] md:items-center md:gap-3">
@@ -209,6 +211,7 @@ export default function RecordList({
                         : (record.projects?.length || record.project) ? t("No task details") : t("Add project or task details")}
                     </p>
                     <RecordStatusBadges bookingStatus={record.bookingStatus} submitStatus={record.submitStatus} />
+                    <RecordBonusEstimate record={record} />
                   </div>
 
                   <div className="flex items-center justify-between border-t border-slate-100 pt-2 md:justify-end md:border-0 md:pt-0">

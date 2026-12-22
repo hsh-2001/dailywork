@@ -11,6 +11,7 @@ import { useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 import { useMemo } from "react";
 import type { IRecordResponse } from "@/shares/dtos/record/recordResponse";
+import RecordBonusEstimate from "@/components/RecordBonusEstimate";
 
 const formatTotal = (minutes: number | null) =>
   minutes == null ? "—" : `${Math.floor(minutes / 60)}h ${minutes % 60}m`;
@@ -63,6 +64,7 @@ export default function OTRecordDetailClient({ recordParam }: { recordParam: str
             <div className="grid gap-x-8 sm:grid-cols-2">
               <Detail label={t("Hours")} value={`${formatTime(record.startTime)} – ${record.endTime ? formatTime(record.endTime) : t("In progress")}`} />
               <Detail label={t("Total time")} value={formatTotal(record.totalMinutes)} prominent />
+              <div className="border-b border-slate-100 px-5 py-4 sm:px-7"><p className="text-xs font-medium text-slate-500">{t("Bonus credit")}</p><RecordBonusEstimate record={record} /></div>
               <Detail label={t("Projects")} value={record.projects?.length ? record.projects.join(", ") : record.project || "—"} />
               <Detail label={t("Task")} value={record.task || "—"} />
               <Detail label={t("Day type")} value={t(getRecordDayType(record) === "specialDay" ? "Special day" : getRecordDayType(record) === "normalHoliday" ? "Normal holiday" : getRecordDayType(record) === "weekend" ? "Weekend" : "Normal day")} />

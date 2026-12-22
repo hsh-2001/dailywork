@@ -1,0 +1,24 @@
+"use client";
+
+import { useAuthSession } from "@/hooks/auth-session.hook";
+import { useBonusCalculationSettings } from "@/hooks/bonus-calculation-settings.hook";
+import type { IRecordResponse } from "@/shares/dtos/record/recordResponse";
+import { calculateRecordBonus } from "@/utils/bonus-estimate";
+import { useLanguage } from "@/i18n/LanguageProvider";
+
+export default function RecordBonusEstimate({ record }: { record: IRecordResponse }) {
+  const session = useAuthSession();
+  const settings = useBonusCalculationSettings();
+  const { t } = useLanguage();
+  if (session.data?.isUseBonus === false) return null;
+  const saved = settings.data?.data;
+  const result = calculateRecordBonus(record, {
+    weekday: saved?.weekdayMultiplier ?? 1,
+    normalHoliday: saved?.normalHolidayMultiplier ?? 2,
+    weekend: saved?.weekendMultiplier ?? 2,
+    specialDay: saved?.specialDayMultiplier ?? 2,
+  });
+  if (!record.endTime || result.multiplied <= 0) return null;
+  const minutes = Math.round(result.multiplied);
+  return <p className="mt-1 text-[11px] font-medium text-emerald-700">{t("Bonus credit")}: {Math.floor(minutes / 60)}h {minutes % 60}m</p>;
+}

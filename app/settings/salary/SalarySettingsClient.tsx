@@ -12,11 +12,15 @@ import {
 } from "@/hooks/bonus-calculation-settings.hook";
 import type { SalarySettings } from "@/shares/dtos/salary-settings/salarySettings";
 import { useLanguage } from "@/i18n/LanguageProvider";
+import { useAuthSession } from "@/hooks/auth-session.hook";
 
 export default function SalarySettingsClient() {
   const { t } = useLanguage();
+  const session = useAuthSession();
   const settingsQuery = useSalarySettings();
-
+  if (session.data?.isUseBonus === false) {
+    return <p className="px-4 py-6 text-sm text-slate-600">{t("Enable bonus features in Settings to manage salary and tax defaults.")}</p>;
+  }
   if (settingsQuery.isLoading) {
     return <p className="px-4 py-6 text-sm text-slate-500 sm:px-5">{t("Loading salary settings…")}</p>;
   }
