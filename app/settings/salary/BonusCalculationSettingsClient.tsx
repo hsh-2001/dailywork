@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Alert, App, Button, InputNumber } from "antd";
+import { Alert, App, Button, Input } from "antd";
 import { Save } from "lucide-react";
 import {
   useBonusCalculationSettings,
@@ -50,21 +50,32 @@ function SettingsForm({ settings }: { settings: BonusCalculationSettings }) {
   const { t } = useLanguage();
   const { notification } = App.useApp();
   const saveSettings = useSaveBonusCalculationSettings();
-  const [workingDaysPerMonth, setWorkingDaysPerMonth] = useState(settings.workingDaysPerMonth);
-  const [hoursPerWorkday, setHoursPerWorkday] = useState(settings.hoursPerWorkday);
-  const [weekdayMultiplier, setWeekdayMultiplier] = useState(settings.weekdayMultiplier);
-  const [normalHolidayMultiplier, setNormalHolidayMultiplier] = useState(settings.normalHolidayMultiplier);
-  const [weekendMultiplier, setWeekendMultiplier] = useState(settings.weekendMultiplier);
-  const [specialDayMultiplier, setSpecialDayMultiplier] = useState(settings.specialDayMultiplier);
+  const [workingDaysPerMonth, setWorkingDaysPerMonth] = useState(String(settings.workingDaysPerMonth));
+  const [hoursPerWorkday, setHoursPerWorkday] = useState(String(settings.hoursPerWorkday));
+  const [weekdayMultiplier, setWeekdayMultiplier] = useState(String(settings.weekdayMultiplier));
+  const [normalHolidayMultiplier, setNormalHolidayMultiplier] = useState(String(settings.normalHolidayMultiplier));
+  const [weekendMultiplier, setWeekendMultiplier] = useState(String(settings.weekendMultiplier));
+  const [specialDayMultiplier, setSpecialDayMultiplier] = useState(String(settings.specialDayMultiplier));
 
   const handleSave = () => {
+    const values = {
+      workingDaysPerMonth: Number(workingDaysPerMonth),
+      hoursPerWorkday: Number(hoursPerWorkday),
+      weekdayMultiplier: Number(weekdayMultiplier),
+      normalHolidayMultiplier: Number(normalHolidayMultiplier),
+      weekendMultiplier: Number(weekendMultiplier),
+      specialDayMultiplier: Number(specialDayMultiplier),
+    };
+    if (
+      !Number.isInteger(values.workingDaysPerMonth) || values.workingDaysPerMonth < 1 || values.workingDaysPerMonth > 31 ||
+      !Number.isFinite(values.hoursPerWorkday) || values.hoursPerWorkday < 1 || values.hoursPerWorkday > 24 || Number(values.hoursPerWorkday.toFixed(2)) !== values.hoursPerWorkday ||
+      Object.values(values).slice(2).some((rate) => !Number.isFinite(rate) || rate < 0 || rate > 10 || Number(rate.toFixed(2)) !== rate)
+    ) {
+      notification.error({ title: t("Enter valid values within the allowed ranges.") });
+      return;
+    }
     saveSettings.mutate({
-      workingDaysPerMonth,
-      hoursPerWorkday,
-      weekdayMultiplier,
-      normalHolidayMultiplier,
-      weekendMultiplier,
-      specialDayMultiplier,
+      ...values,
       khrPerUsd: settings.khrPerUsd,
     }, {
       onSuccess: () => notification.success({ title: t("Bonus calculation settings saved.") }),
@@ -87,7 +98,6 @@ function SettingsForm({ settings }: { settings: BonusCalculationSettings }) {
             onChange={setWorkingDaysPerMonth}
             min={1}
             max={31}
-            precision={0}
             unit={t("days")}
           />
           <NumberField
@@ -98,7 +108,6 @@ function SettingsForm({ settings }: { settings: BonusCalculationSettings }) {
             min={1}
             max={24}
             step={0.5}
-            precision={2}
             unit={t("hrs")}
           />
         </div>
@@ -164,32 +173,30 @@ function NumberField({
   onChange,
   min,
   max,
-  precision,
   unit,
   step,
 }: {
   label: string;
   ariaLabel: string;
-  value: number;
-  onChange: (value: number) => void;
+  value: string;
+  onChange: (value: string) => void;
   min: number;
   max: number;
-  precision: number;
   unit: string;
   step?: number;
 }) {
   return (
     <label className="block min-w-0 space-y-1.5">
       <span className="block text-sm font-medium text-slate-700">{label}</span>
-      <InputNumber
+      <Input
         aria-label={ariaLabel}
+        type="number"
         min={min}
         max={max}
-        step={step}
-        precision={precision}
+        step={step ?? 1}
         value={value}
-        onChange={(next) => onChange(next ?? min)}
-        suffix={<span className="text-sm text-slate-500">{unit}</span>}
+        onChange={(event) => onChange(event.target.value)}
+        addonAfter={unit}
         className="w-full"
         size="large"
       />
@@ -205,23 +212,23 @@ function MultiplierField({
 }: {
   label: string;
   description: string;
-  value: number;
-  onChange: (value: number) => void;
+  value: string;
+  onChange: (value: string) => void;
 }) {
   const { t } = useLanguage();
   return (
     <label className="block min-w-0 rounded-lg border border-slate-200 bg-slate-50/50 p-3">
       <span className="block text-sm font-medium text-slate-700">{t(label)}</span>
       <span className="mt-0.5 block min-h-8 text-xs leading-4 text-slate-500">{t(description)}</span>
-      <InputNumber
+      <Input
         aria-label={t(`Default ${label.toLowerCase()} multiplier`)}
+        type="number"
         min={0}
         max={10}
         step={0.25}
-        precision={2}
         value={value}
-        onChange={(next) => onChange(next ?? 0)}
-        suffix={<span className="text-sm text-slate-500">×</span>}
+        onChange={(event) => onChange(event.target.value)}
+        addonAfter="×"
         className="mt-2 w-full bg-white"
         size="large"
       />
