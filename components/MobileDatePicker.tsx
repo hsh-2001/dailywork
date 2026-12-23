@@ -17,6 +17,7 @@ interface MobileDatePickerProps {
   /** How far back / forward the wheel goes. Defaults: 5 years back, 1 year ahead. */
   min?: Date;
   max?: Date;
+  precision?: "day" | "month";
 }
 
 const MONTHS = [
@@ -48,11 +49,14 @@ export default function MobileDatePicker({
   allowClear = false,
   min,
   max,
+  precision = "day",
 }: MobileDatePickerProps) {
   const { t } = useLanguage();
   const [visible, setVisible] = useState(false);
   const displayValue = value
-    ? value.format("DD MMM YYYY").replace(/\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\b/, (month) => t(month))
+    ? (precision === "month"
+      ? value.format("MMM YYYY").replace(/\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\b/, (month) => t(month))
+      : value.format("DD MMM YYYY").replace(/\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\b/, (month) => t(month)))
     : "";
 
   // Stable Date objects: a new Date on every render makes the controlled wheel reset
@@ -101,7 +105,7 @@ export default function MobileDatePicker({
         title={title ? t(title) : undefined}
         cancelText={t("Cancel")}
         confirmText={t("Confirm")}
-        precision="day"
+        precision={precision}
         visible={visible}
         value={wheelValue}
         min={minDate}

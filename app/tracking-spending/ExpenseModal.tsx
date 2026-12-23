@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { App as AntdApp, Button, DatePicker, Form, Input, InputNumber, Modal, Radio, Select, Upload } from "antd";
+import { App as AntdApp, Button, DatePicker, Form, Grid, Input, InputNumber, Modal, Radio, Select, Upload } from "antd";
 import type { UploadChangeParam, UploadFile } from "antd/es/upload/interface";
 import dayjs, { type Dayjs } from "dayjs";
 import { Paperclip } from "lucide-react";
@@ -15,6 +15,8 @@ import {
   type SpendingCategory,
 } from "./spending-data";
 import { useLanguage } from "@/i18n/LanguageProvider";
+import MobileDatePicker from "@/components/MobileDatePicker";
+import MobileSelect from "@/components/MobileSelect";
 
 type ExpenseFormValues = {
   name: string;
@@ -58,6 +60,8 @@ export default function ExpenseModal({
 }: ExpenseModalProps) {
   const { message } = AntdApp.useApp();
   const { t } = useLanguage();
+  const screens = Grid.useBreakpoint();
+  const isMobile = screens.md === false;
   const [form] = Form.useForm<ExpenseFormValues>();
   const currency = Form.useWatch("currency", form) ?? "USD";
   const selectableCategories = categories.filter(
@@ -179,22 +183,43 @@ export default function ExpenseModal({
             />
           </Form.Item>
           <Form.Item name="category" label="Category" rules={[{ required: true }]}>
-            <Select
-              size="large"
-              options={selectableCategories.map(({ id, label, isActive }) => ({
-                value: id,
-                label: isActive ? label : `${label} (${t("Archived")})`,
-              }))}
-            />
+            {isMobile ? (
+              <MobileSelect
+                title={t("Category")}
+                options={selectableCategories.map(({ id, label, isActive }) => ({
+                  value: id,
+                  label: isActive ? label : `${label} (${t("Archived")})`,
+                }))}
+              />
+            ) : (
+              <Select
+                size="large"
+                options={selectableCategories.map(({ id, label, isActive }) => ({
+                  value: id,
+                  label: isActive ? label : `${label} (${t("Archived")})`,
+                }))}
+              />
+            )}
           </Form.Item>
           <Form.Item name="date" label="Date" rules={[{ required: true, message: "Choose a date." }]}>
-            <DatePicker size="large" className="w-full" format="MMM D, YYYY" />
+            {isMobile ? (
+              <MobileDatePicker title={t("Date")} />
+            ) : (
+              <DatePicker size="large" className="w-full" format="MMM D, YYYY" />
+            )}
           </Form.Item>
           <Form.Item name="paymentMethod" label="Payment method" rules={[{ required: true }]}>
-            <Select
-              size="large"
-              options={PAYMENT_METHODS.map((method) => ({ value: method, label: method }))}
-            />
+            {isMobile ? (
+              <MobileSelect
+                title={t("Payment method")}
+                options={PAYMENT_METHODS.map((method) => ({ value: method, label: method }))}
+              />
+            ) : (
+              <Select
+                size="large"
+                options={PAYMENT_METHODS.map((method) => ({ value: method, label: method }))}
+              />
+            )}
           </Form.Item>
           <Form.Item
             name="receipt"

@@ -7,6 +7,8 @@ import type { WorkDaySelection } from "@/shares/dtos/record/recordResponse";
 import { CalendarDays } from "lucide-react";
 import MobileDatePicker from "./MobileDatePicker";
 import MobileTimePicker from "./MobileTimePicker";
+import MobileSelect from "./MobileSelect";
+import MobileMultiSelect from "./MobileMultiSelect";
 import { useLanguage } from "@/i18n/LanguageProvider";
 
 export interface OTRecordFormValues {
@@ -175,14 +177,24 @@ export default function OTRecordForm({
 
       <div className="grid grid-cols-1 gap-x-4 sm:grid-cols-2">
         <Form.Item name="projects" label={t("Projects")}>
-          <Select
-            mode="multiple"
-            maxTagCount="responsive"
-            allowClear
-            placeholder={t("Select a project")}
-            options={projectOptions}
-            loading={projectsLoading}
-          />
+          {isMobile ? (
+            <MobileMultiSelect
+              title={t("Projects")}
+              allowClear
+              placeholder={t("Select a project")}
+              options={projectOptions}
+              loading={projectsLoading}
+            />
+          ) : (
+            <Select
+              mode="multiple"
+              maxTagCount="responsive"
+              allowClear
+              placeholder={t("Select a project")}
+              options={projectOptions}
+              loading={projectsLoading}
+            />
+          )}
         </Form.Item>
 
         <Form.Item name="task" label={t("Task")}>
@@ -214,19 +226,42 @@ export default function OTRecordForm({
 
       <div className="grid grid-cols-1 gap-x-4 sm:grid-cols-2">
         <Form.Item name="bookingStatus" label={t("Booking status")} rules={[{ required: true }]}>
-          <Select options={[
-            { value: "PENDING", label: t("Pending") },
-            { value: "BOOKED", label: t("Booked") },
-            { value: "CANCELLED", label: t("Cancelled") },
-          ]} />
+          {isMobile ? (
+            <MobileSelect
+              title={t("Booking status")}
+              options={[
+                { value: "PENDING", label: t("Pending") },
+                { value: "BOOKED", label: t("Booked") },
+                { value: "CANCELLED", label: t("Cancelled") },
+              ]}
+            />
+          ) : (
+            <Select options={[
+              { value: "PENDING", label: t("Pending") },
+              { value: "BOOKED", label: t("Booked") },
+              { value: "CANCELLED", label: t("Cancelled") },
+            ]} />
+          )}
         </Form.Item>
         <Form.Item name="submitStatus" label={t("Submit status")} rules={[{ required: true }]}>
-          <Select options={[
-            { value: "NOT_SUBMITTED", label: t("Not submitted") },
-            { value: "SUBMITTED", label: t("Submitted") },
-            { value: "APPROVED", label: t("Approved") },
-            { value: "REJECTED", label: t("Rejected") },
-          ]} />
+          {isMobile ? (
+            <MobileSelect
+              title={t("Submit status")}
+              options={[
+                { value: "NOT_SUBMITTED", label: t("Not submitted") },
+                { value: "SUBMITTED", label: t("Submitted") },
+                { value: "APPROVED", label: t("Approved") },
+                { value: "REJECTED", label: t("Rejected") },
+              ]}
+            />
+          ) : (
+            <Select options={[
+              { value: "NOT_SUBMITTED", label: t("Not submitted") },
+              { value: "SUBMITTED", label: t("Submitted") },
+              { value: "APPROVED", label: t("Approved") },
+              { value: "REJECTED", label: t("Rejected") },
+            ]} />
+          )}
         </Form.Item>
       </div>
     </Form>

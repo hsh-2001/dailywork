@@ -6,6 +6,7 @@ import {
   Button,
   DatePicker,
   Empty,
+  Grid,
   Input,
   Modal,
   Progress,
@@ -42,6 +43,8 @@ import type { LucideIcon } from "lucide-react";
 import { useTrackingSpending } from "@/hooks/tracking-spending.hook";
 import { useMoneySettings } from "@/hooks/money-settings.hook";
 import ExpenseModal from "./ExpenseModal";
+import MobileDatePicker from "@/components/MobileDatePicker";
+import MobileSelect from "@/components/MobileSelect";
 import SpendingAnalytics from "./SpendingAnalytics";
 import {
   calculateCategorySpending,
@@ -139,6 +142,8 @@ function SummaryCard({
 export default function SpendingClient() {
   const { message } = AntdApp.useApp();
   const { language, t } = useLanguage();
+  const screens = Grid.useBreakpoint();
+  const isMobile = screens.md === false;
   const locale = language === "km" ? "km-KH" : "en-US";
   const [monthKey, setMonthKey] = useState(getMonthKey());
   const [expenseModalOpen, setExpenseModalOpen] = useState(false);
@@ -410,20 +415,34 @@ export default function SpendingClient() {
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <DatePicker
-              size="large"
-              aria-label="Select spending month"
-              picker="month"
-              format="MMM YYYY"
-              value={dayjs(`${monthKey}-01`)}
-              onChange={(date) => {
-                if (!date) return;
-                setMonthKey(date.format("YYYY-MM"));
-                setDateRange(null);
-              }}
-              allowClear={false}
-              className="h-10 min-w-36"
-            />
+            {isMobile ? (
+              <MobileDatePicker
+                title="Select spending month"
+                placeholder="Select month"
+                precision="month"
+                value={dayjs(`${monthKey}-01`)}
+                onChange={(date) => {
+                  if (!date) return;
+                  setMonthKey(date.format("YYYY-MM"));
+                  setDateRange(null);
+                }}
+              />
+            ) : (
+              <DatePicker
+                size="large"
+                aria-label="Select spending month"
+                picker="month"
+                format="MMM YYYY"
+                value={dayjs(`${monthKey}-01`)}
+                onChange={(date) => {
+                  if (!date) return;
+                  setMonthKey(date.format("YYYY-MM"));
+                  setDateRange(null);
+                }}
+                allowClear={false}
+                className="h-10 min-w-36"
+              />
+            )}
             <Button size="large" icon={<ArrowDownToLine size={16} />} onClick={exportReport} className="h-10" disabled={!isReady || Boolean(loadError)}>
               Export report
             </Button>
@@ -589,24 +608,70 @@ export default function SpendingClient() {
                 value={searchText}
                 onChange={(event) => setSearchText(event.target.value)}
               />
-              <Select
-                size="large"
-                value={categoryFilter}
-                onChange={setCategoryFilter}
-                options={[
-                  { value: "all", label: "All categories" },
-                  ...categories.map(({ id, label }) => ({ value: id, label })),
-                ]}
-              />
-              <DatePicker.RangePicker
-                size="large"
-                className="w-full"
-                format="MMM D, YYYY"
-                placeholder={["Start date", "End date"]}
-                onChange={(_, dateStrings) =>
-                  setDateRange(dateStrings[0] && dateStrings[1] ? [dateStrings[0], dateStrings[1]] : null)
-                }
-              />
+              {isMobile ? (
+                <MobileSelect
+                  title="Category"
+                  placeholder="All categories"
+                  allowClear
+                  value={categoryFilter === "all" ? undefined : categoryFilter}
+                  onChange={(value) => setCategoryFilter(value ?? "all")}
+                  options={categories.map(({ id, label }) => ({ value: id, label }))}
+                />
+              ) : (
+                <Select
+                  size="large"
+                  value={categoryFilter}
+                  onChange={setCategoryFilter}
+                  options={[
+                    { value: "all", label: "All categories" },
+                    ...categories.map(({ id, label }) => ({ value: id, label })),
+                  ]}
+                />
+              )}
+              {isMobile ? (
+                <div className="grid grid-cols-2 gap-2">
+                  <MobileDatePicker
+                    title="Start date"
+                    placeholder="Start date"
+                    allowClear
+                    value={dateRange ? dayjs(dateRange[0]) : null}
+                    onChange={(value) => {
+                      const from = value?.format("YYYY-MM-DD") ?? null;
+                      if (!from) {
+                        setDateRange(null);
+                      } else {
+                        const to = dateRange?.[1] ?? null;
+                        setDateRange(to ? [from, from > to ? from : to] : null);
+                      }
+                    }}
+                  />
+                  <MobileDatePicker
+                    title="End date"
+                    placeholder="End date"
+                    allowClear
+                    value={dateRange ? dayjs(dateRange[1]) : null}
+                    onChange={(value) => {
+                      const to = value?.format("YYYY-MM-DD") ?? null;
+                      if (!to) {
+                        setDateRange(null);
+                      } else {
+                        const from = dateRange?.[0] ?? null;
+                        setDateRange(from ? [to < from ? to : from, to] : null);
+                      }
+                    }}
+                  />
+                </div>
+              ) : (
+                <DatePicker.RangePicker
+                  size="large"
+                  className="w-full"
+                  format="MMM D, YYYY"
+                  placeholder={["Start date", "End date"]}
+                  onChange={(_, dateStrings) =>
+                    setDateRange(dateStrings[0] && dateStrings[1] ? [dateStrings[0], dateStrings[1]] : null)
+                  }
+                />
+              )}
             </div>
           </div>
           <Table<Expense>

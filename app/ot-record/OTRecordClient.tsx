@@ -10,6 +10,7 @@ import RecordList from "@/components/RecordList";
 import RecordStatusBadges from "@/components/RecordStatusBadges";
 import { CalendarDays, Check, ChevronDown, ClipboardList, Coffee, Download, Filter, LoaderCircle, Plus, RotateCcw, Send } from "lucide-react";
 import MobileDatePicker from "@/components/MobileDatePicker";
+import MobileSelect from "@/components/MobileSelect";
 import type {
   IRecordResponse,
 } from "@/shares/dtos/record/recordResponse";
@@ -379,54 +380,97 @@ export default function OTRecordClient() {
                 </div>
                 <div className="min-w-0">
                   <span className="mb-1 block text-[10px] font-medium text-slate-500">{t("Project")}</span>
-                  <Select
-                    size={isMobile ? "large" : "middle"}
-                    className="mobile-filter-select w-full"
-                    aria-label={t("Project")}
-                    allowClear
-                    showSearch
-                    optionFilterProp="label"
-                    placeholder={t("All projects")}
-                    value={project}
-                    onChange={setProject}
-                    loading={projectsQuery.isLoading}
-                    options={(projectsQuery.data?.data ?? []).map((item: { name: string }) => ({ value: item.name, label: item.name }))}
-                  />
+                  {isMobile ? (
+                    <MobileSelect
+                      title={t("Project")}
+                      allowClear
+                      placeholder={t("All projects")}
+                      value={project}
+                      onChange={setProject}
+                      loading={projectsQuery.isLoading}
+                      options={(projectsQuery.data?.data ?? []).map((item: { name: string }) => ({ value: item.name, label: item.name }))}
+                    />
+                  ) : (
+                    <Select
+                      size="middle"
+                      className="w-full"
+                      aria-label={t("Project")}
+                      allowClear
+                      showSearch
+                      optionFilterProp="label"
+                      placeholder={t("All projects")}
+                      value={project}
+                      onChange={setProject}
+                      loading={projectsQuery.isLoading}
+                      options={(projectsQuery.data?.data ?? []).map((item: { name: string }) => ({ value: item.name, label: item.name }))}
+                    />
+                  )}
                 </div>
                 <div className="min-w-0">
                   <span className="mb-1 block text-[10px] font-medium text-slate-500">{t("Booking status")}</span>
-                  <Select
-                    size={isMobile ? "large" : "middle"}
-                    className="mobile-filter-select w-full"
-                    aria-label={t("Booking status")}
-                    allowClear
-                    placeholder={t("All booking statuses")}
-                    value={bookingStatus}
-                    onChange={setBookingStatus}
-                    options={[
-                      { value: "PENDING", label: t("Pending booking") },
-                      { value: "BOOKED", label: t("Booked") },
-                      { value: "CANCELLED", label: t("Booking cancelled") },
-                    ]}
-                  />
+                  {isMobile ? (
+                    <MobileSelect
+                      title={t("Booking status")}
+                      allowClear
+                      placeholder={t("All booking statuses")}
+                      value={bookingStatus}
+                      onChange={setBookingStatus}
+                      options={[
+                        { value: "PENDING", label: t("Pending booking") },
+                        { value: "BOOKED", label: t("Booked") },
+                        { value: "CANCELLED", label: t("Booking cancelled") },
+                      ]}
+                    />
+                  ) : (
+                    <Select
+                      size="middle"
+                      className="w-full"
+                      aria-label={t("Booking status")}
+                      allowClear
+                      placeholder={t("All booking statuses")}
+                      value={bookingStatus}
+                      onChange={setBookingStatus}
+                      options={[
+                        { value: "PENDING", label: t("Pending booking") },
+                        { value: "BOOKED", label: t("Booked") },
+                        { value: "CANCELLED", label: t("Booking cancelled") },
+                      ]}
+                    />
+                  )}
                 </div>
                 <div className="min-w-0">
                   <span className="mb-1 block text-[10px] font-medium text-slate-500">{t("Submit status")}</span>
-                  <Select
-                    size={isMobile ? "large" : "middle"}
-                    className="mobile-filter-select w-full"
-                    aria-label={t("Submit status")}
-                    allowClear
-                    placeholder={t("All submit statuses")}
-                    value={submitStatus}
-                    onChange={setSubmitStatus}
-                    options={[
-                      { value: "NOT_SUBMITTED", label: t("Not submitted") },
-                      { value: "SUBMITTED", label: t("Submitted") },
-                      { value: "APPROVED", label: t("Approved") },
-                      { value: "REJECTED", label: t("Rejected") },
-                    ]}
-                  />
+                  {isMobile ? (
+                    <MobileSelect
+                      title={t("Submit status")}
+                      allowClear
+                      placeholder={t("All submit statuses")}
+                      value={submitStatus}
+                      onChange={setSubmitStatus}
+                      options={[
+                        { value: "NOT_SUBMITTED", label: t("Not submitted") },
+                        { value: "SUBMITTED", label: t("Submitted") },
+                        { value: "APPROVED", label: t("Approved") },
+                        { value: "REJECTED", label: t("Rejected") },
+                      ]}
+                    />
+                  ) : (
+                    <Select
+                      size="middle"
+                      className="w-full"
+                      aria-label={t("Submit status")}
+                      allowClear
+                      placeholder={t("All submit statuses")}
+                      value={submitStatus}
+                      onChange={setSubmitStatus}
+                      options={[
+                        { value: "NOT_SUBMITTED", label: t("Not submitted") },
+                        { value: "SUBMITTED", label: t("Submitted") },
+                        { value: "APPROVED", label: t("Approved") },
+                        { value: "REJECTED", label: t("Rejected") },
+                      ]}
+                    />
+                  )}
                 </div>
                 <div className="grid grid-cols-2 gap-2 sm:col-span-2 sm:flex sm:items-end sm:justify-end lg:col-span-1">
                   <Button
@@ -521,31 +565,64 @@ export default function OTRecordClient() {
                 </div>
                 {selectedIds.length > 0 && (
                   <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_auto]">
-                    <Select
-                      allowClear
-                      placeholder={t("Keep booking status")}
-                      value={bulkBookingStatus}
-                      disabled={isUpdatingStatuses}
-                      onChange={(value: BookingStatus | undefined) => setBulkBookingStatus(value)}
-                      options={[
-                        { value: "PENDING", label: t("Pending booking") },
-                        { value: "BOOKED", label: t("Booked") },
-                        { value: "CANCELLED", label: t("Booking cancelled") },
-                      ]}
-                    />
-                    <Select
-                      allowClear
-                      placeholder={t("Keep submit status")}
-                      value={bulkSubmitStatus}
-                      disabled={isUpdatingStatuses}
-                      onChange={(value: SubmitStatus | undefined) => setBulkSubmitStatus(value)}
-                      options={[
-                        { value: "NOT_SUBMITTED", label: t("Not submitted") },
-                        { value: "SUBMITTED", label: t("Submitted") },
-                        { value: "APPROVED", label: t("Approved") },
-                        { value: "REJECTED", label: t("Rejected") },
-                      ]}
-                    />
+                    {isMobile ? (
+                      <MobileSelect
+                        title={t("Booking status")}
+                        allowClear
+                        placeholder={t("Keep booking status")}
+                        value={bulkBookingStatus}
+                        disabled={isUpdatingStatuses}
+                        onChange={(value) => setBulkBookingStatus(value as BookingStatus | undefined)}
+                        options={[
+                          { value: "PENDING", label: t("Pending booking") },
+                          { value: "BOOKED", label: t("Booked") },
+                          { value: "CANCELLED", label: t("Booking cancelled") },
+                        ]}
+                      />
+                    ) : (
+                      <Select
+                        allowClear
+                        placeholder={t("Keep booking status")}
+                        value={bulkBookingStatus}
+                        disabled={isUpdatingStatuses}
+                        onChange={(value: BookingStatus | undefined) => setBulkBookingStatus(value)}
+                        options={[
+                          { value: "PENDING", label: t("Pending booking") },
+                          { value: "BOOKED", label: t("Booked") },
+                          { value: "CANCELLED", label: t("Booking cancelled") },
+                        ]}
+                      />
+                    )}
+                    {isMobile ? (
+                      <MobileSelect
+                        title={t("Submit status")}
+                        allowClear
+                        placeholder={t("Keep submit status")}
+                        value={bulkSubmitStatus}
+                        disabled={isUpdatingStatuses}
+                        onChange={(value) => setBulkSubmitStatus(value as SubmitStatus | undefined)}
+                        options={[
+                          { value: "NOT_SUBMITTED", label: t("Not submitted") },
+                          { value: "SUBMITTED", label: t("Submitted") },
+                          { value: "APPROVED", label: t("Approved") },
+                          { value: "REJECTED", label: t("Rejected") },
+                        ]}
+                      />
+                    ) : (
+                      <Select
+                        allowClear
+                        placeholder={t("Keep submit status")}
+                        value={bulkSubmitStatus}
+                        disabled={isUpdatingStatuses}
+                        onChange={(value: SubmitStatus | undefined) => setBulkSubmitStatus(value)}
+                        options={[
+                          { value: "NOT_SUBMITTED", label: t("Not submitted") },
+                          { value: "SUBMITTED", label: t("Submitted") },
+                          { value: "APPROVED", label: t("Approved") },
+                          { value: "REJECTED", label: t("Rejected") },
+                        ]}
+                      />
+                    )}
                     <Button
                       type="primary"
                       icon={<Check size={14} />}
