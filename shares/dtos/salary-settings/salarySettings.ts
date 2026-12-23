@@ -4,6 +4,7 @@ export interface SalarySettings {
   monthlySalary: number;
   currency: SalaryCurrency;
   taxRate: number;
+  monthlyBudgetCents?: number;
 }
 
 export interface SalarySettingsListResponse {

@@ -1,0 +1,113 @@
+import { EXPENSE_CATEGORIES, PAYMENT_METHODS } from "@/app/tracking-spending/spending-data";
+import type { Expense, ExpenseCurrency, ExpenseInput } from "@/shares/dtos/spending/expense";
+import { spendingExpensesTable } from "@/db/tables/spending_expenses";
+
+const categoryIds = new Set<string>(EXPENSE_CATEGORIES.map(({ id }) => id));
+const paymentMethods = new Set<string>(PAYMENT_METHODS);
+const currencies = new Set(["USD", "KHR"]);
+
+function isExpenseCategory(value: string): value is ExpenseInput["category"] {
+  return categoryIds.has(value);
+}
+
+function isPaymentMethod(value: string): value is ExpenseInput["paymentMethod"] {
+  return paymentMethods.has(value);
+}
+
+function isExpenseCurrency(value: string): value is ExpenseCurrency {
+  return currencies.has(value);
+}
+
+export function isValidDate(value: string) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const parsed = new Date(`${value}T00:00:00.000Z`);
+  return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
+}
+
+function isValidReceiptDataUrl(value: string) {
+  return value.length <= 1_400_000 &&
+    /^data:(?:image\/(?:png|jpeg|webp)|application\/pdf);base64,[A-Za-z0-9+/]+={0,2}$/.test(value);
+}
+
+export function parseExpenseInput(value: unknown): ExpenseInput | null {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return null;
+  const body = value as Record<string, unknown>;
+  const name = typeof body.name === "string" ? body.name.trim() : "";
+  const date = typeof body.date === "string" ? body.date : "";
+  const currency = body.currency === undefined ? "USD" : body.currency;
+  const note = body.note;
+  const receiptName = body.receiptName;
+  const receiptDataUrl = body.receiptDataUrl;
+
+  if (
+    !name ||
+    name.length > 120 ||
+    typeof body.amountCents !== "number" ||
+    !Number.isInteger(body.amountCents) ||
+    body.amountCents <= 0 ||
+    body.amountCents > 1_000_000_000 ||
+    typeof currency !== "string" ||
+    !isExpenseCurrency(currency) ||
+    (currency === "KHR" && body.amountCents % 100 !== 0) ||
+    typeof body.category !== "string" ||
+    !isExpenseCategory(body.category) ||
+    !isValidDate(date) ||
+    typeof body.paymentMethod !== "string" ||
+    !isPaymentMethod(body.paymentMethod) ||
+    (note !== undefined && note !== null && (typeof note !== "string" || note.length > 240)) ||
+    (receiptName !== undefined && receiptName !== null &&
+      (typeof receiptName !== "string" || receiptName.length > 255)) ||
+    (receiptDataUrl !== undefined && receiptDataUrl !== null &&
+      (typeof receiptDataUrl !== "string" || !isValidReceiptDataUrl(receiptDataUrl))) ||
+    (typeof receiptDataUrl === "string" && typeof receiptName !== "string")
+  ) {
+    return null;
+  }
+
+  return {
+    name,
+    amountCents: body.amountCents,
+    currency,
+    category: body.category,
+    date,
+    paymentMethod: body.paymentMethod,
+    note: typeof note === "string" && note.trim() ? note.trim() : undefined,
+    receiptName: typeof receiptName === "string"
+      ? receiptName.trim() || null
+      : receiptName === null ? null : undefined,
+    receiptDataUrl: typeof receiptDataUrl === "string"
+      ? receiptDataUrl
+      : receiptDataUrl === null ? null : undefined,
+  };
+}
+
+type ExpenseRow = Pick<
+  typeof spendingExpensesTable.$inferSelect,
+  "id" | "name" | "amountCents" | "currency" | "category" | "expenseDate" |
+  "paymentMethod" | "note" | "receiptName" | "status" | "createdAt"
+>;
+
+export function toExpenseResponse(
+  row: ExpenseRow,
+): Expense {
+  if (!isExpenseCurrency(row.currency)) {
+    throw new Error("Stored expense has an invalid currency.");
+  }
+  if (!isExpenseCategory(row.category) || !isPaymentMethod(row.paymentMethod)) {
+    throw new Error("Stored expense has an invalid category or payment method.");
+  }
+  if (row.status !== "PAID") throw new Error("Stored expense has an invalid status.");
+  return {
+    id: row.id,
+    name: row.name,
+    amountCents: row.amountCents,
+    currency: row.currency,
+    category: row.category,
+    date: row.expenseDate,
+    paymentMethod: row.paymentMethod,
+    note: row.note ?? undefined,
+    receiptName: row.receiptName ?? undefined,
+    status: "PAID",
+    createdAt: row.createdAt.toISOString(),
+  };
+}

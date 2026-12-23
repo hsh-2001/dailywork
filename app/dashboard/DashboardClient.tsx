@@ -28,6 +28,7 @@ import { useAuthSession } from "@/hooks/auth-session.hook";
 import WeeklyWorkChart from "@/app/dashboard/WeeklyWorkChart";
 import DailyTrackingChart from "@/app/dashboard/DailyTrackingChart";
 import MonthlyBonusChart from "@/app/dashboard/MonthlyBonusChart";
+import SpendingDashboardChart from "@/app/dashboard/SpendingDashboardChart";
 
 function getCurrentMonthRange(language: "en" | "km") {
   const parts = new Intl.DateTimeFormat("en-US", {
@@ -40,6 +41,7 @@ function getCurrentMonthRange(language: "en" | "km") {
   const firstDay = new Date(Date.UTC(year, month - 1, 1));
   const lastDay = new Date(Date.UTC(year, month, 0));
   return {
+    key: firstDay.toISOString().slice(0, 7),
     from: firstDay.toISOString().slice(0, 10),
     to: lastDay.toISOString().slice(0, 10),
     label: new Intl.DateTimeFormat(language === "km" ? "km-KH" : "en", { month: "long", year: "numeric", timeZone: APP_TZ }).format(new Date()),
@@ -160,10 +162,19 @@ export default function DashboardClient() {
           </article>
         </section>}
 
-        <div className="mb-5 grid gap-5">
-          {isUseBonus && <WeeklyWorkChart />}
+        <div className="mb-5">
           <DailyTrackingChart />
         </div>
+
+        <div className="mb-5">
+          <SpendingDashboardChart monthKey={month.key} />
+        </div>
+
+        {isUseBonus && (
+          <div className="mb-5">
+            <WeeklyWorkChart />
+          </div>
+        )}
 
         {isUseBonus && (
           <div className="mb-5">

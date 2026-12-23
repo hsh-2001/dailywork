@@ -12,12 +12,14 @@ import {
   Droplets,
   LayoutDashboard,
   Settings,
+  WalletCards,
 } from "lucide-react";
 
 const navigation = [
   { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
   { label: "OT Records", href: "/ot-record", icon: ClipboardList },
-  { label: "Daily Tracking", href: "/daily-tracking", icon: Droplets },
+  { label: "Daily Tracking", mobileLabel: "Daily", href: "/daily-tracking", icon: Droplets },
+  { label: "Spending", href: "/tracking-spending", icon: WalletCards },
   { label: "OT budget", href: "/reports", icon: ChartNoAxesCombined },
   { label: "Settings", href: "/settings", icon: Settings },
 ];
@@ -234,7 +236,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         className={`${keyboardOpen || isPublicRoute ? "hidden" : "fixed inset-x-0 bottom-0 z-20 px-3 pt-2.5 pb-[calc(env(safe-area-inset-bottom)+0.5rem)]"} mobile-navbar lg:hidden`}
       >
         <ul className="mx-auto grid w-full items-center rounded-full border border-slate-200/90 bg-slate-100/85 p-1.5 shadow-[0_4px_18px_rgba(31,41,55,0.08)] ring-1 ring-white/80 backdrop-blur-2xl" style={{ gridTemplateColumns: `repeat(${visibleNavigation.length}, minmax(0, 1fr))` }}>
-          {visibleNavigation.map(({ label, href, icon: Icon }) => {
+          {visibleNavigation.map(({ label, mobileLabel, href, icon: Icon }) => {
             const active = isRouteActive(pathname, href);
             return (
               <li key={href} className="min-w-0">
@@ -253,7 +255,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                   }`}
                 >
                   <Icon size={18} strokeWidth={active ? 2.2 : 1.8} aria-hidden="true" />
-                  <span className="max-w-full truncate text-[9px] leading-tight min-[390px]:text-[10px]">{t(label)}</span>
+                  <span className="max-w-full truncate text-[9px] leading-tight min-[390px]:text-[10px]">{t(mobileLabel ?? label)}</span>
                 </Link>
               </li>
             );

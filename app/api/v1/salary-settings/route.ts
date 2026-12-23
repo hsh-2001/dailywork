@@ -1,5 +1,6 @@
 import db from "@/db/db";
-import { salarySettingsTable } from "@/db/tables/salary_settings";
+import { moneySettingsTable } from "@/db/tables/money_settings";
+import { MONTHLY_BUDGET_CENTS } from "@/app/tracking-spending/spending-data";
 import { getCurrentAuthUser } from "@/lib/auth/current-user";
 import { SalaryCurrency } from "@/shares/dtos/salary-settings/salarySettings";
 import { ApiResponse } from "@/shares/types/apiResponse";
@@ -18,12 +19,13 @@ export async function GET() {
     const settings = await cacheUserData(user.id, "salary-settings", "list", async () => {
       const savedSettings = await db
       .select({
-        monthlySalary: salarySettingsTable.monthlySalary,
-        currency: salarySettingsTable.currency,
-        taxRate: salarySettingsTable.taxRate,
+        monthlySalary: moneySettingsTable.monthlySalary,
+        currency: moneySettingsTable.currency,
+        taxRate: moneySettingsTable.taxRate,
+        monthlyBudgetCents: moneySettingsTable.monthlyBudgetCents,
       })
-      .from(salarySettingsTable)
-      .where(eq(salarySettingsTable.userId, user.id));
+      .from(moneySettingsTable)
+      .where(eq(moneySettingsTable.userId, user.id));
 
       const settingsByCurrency = new Map(
         savedSettings.map((settings) => [settings.currency, settings]),
@@ -34,6 +36,7 @@ export async function GET() {
             monthlySalary: 0,
             currency,
             taxRate: 0,
+            monthlyBudgetCents: currency === "USD" ? MONTHLY_BUDGET_CENTS : 0,
           },
       );
     });
@@ -96,16 +99,17 @@ export async function PUT(req: NextRequest) {
       );
     }
     const [settings] = await db
-      .insert(salarySettingsTable)
+      .insert(moneySettingsTable)
       .values({
         userId: user.id,
         monthlySalary,
         currency,
         taxRate,
+        monthlyBudgetCents: currency === "USD" ? MONTHLY_BUDGET_CENTS : 0,
         updatedAt: new Date(),
       })
       .onConflictDoUpdate({
-        target: [salarySettingsTable.userId, salarySettingsTable.currency],
+        target: [moneySettingsTable.userId, moneySettingsTable.currency],
         set: {
           monthlySalary,
           currency,
@@ -114,9 +118,10 @@ export async function PUT(req: NextRequest) {
         },
       })
       .returning({
-        monthlySalary: salarySettingsTable.monthlySalary,
-        currency: salarySettingsTable.currency,
-        taxRate: salarySettingsTable.taxRate,
+        monthlySalary: moneySettingsTable.monthlySalary,
+        currency: moneySettingsTable.currency,
+        taxRate: moneySettingsTable.taxRate,
+        monthlyBudgetCents: moneySettingsTable.monthlyBudgetCents,
       });
 
     await invalidateUserDataCache(user.id, "salary-settings");

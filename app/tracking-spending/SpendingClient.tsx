@@ -1,0 +1,635 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import {
+  App as AntdApp,
+  Button,
+  DatePicker,
+  Empty,
+  Input,
+  Modal,
+  Progress,
+  Select,
+  Skeleton,
+  Table,
+  Tag,
+  Tooltip,
+} from "antd";
+import type { TableColumnsType } from "antd";
+import dayjs from "dayjs";
+import {
+  Activity,
+  ArrowDownRight,
+  ArrowDownToLine,
+  ArrowUpRight,
+  Banknote,
+  CarFront,
+  Clapperboard,
+  Ellipsis,
+  GraduationCap,
+  HeartPulse,
+  Pencil,
+  Plus,
+  ReceiptText,
+  Search,
+  ShoppingBag,
+  Target,
+  Trash2,
+  Utensils,
+  WalletCards,
+} from "lucide-react";
+import type { LucideIcon } from "lucide-react";
+import { useTrackingSpending } from "@/hooks/tracking-spending.hook";
+import { useMoneySettings } from "@/hooks/money-settings.hook";
+import ExpenseModal from "./ExpenseModal";
+import SpendingAnalytics from "./SpendingAnalytics";
+import {
+  calculateCategorySpending,
+  calculateSummary,
+  convertExpenseAmountToUsdCents,
+  EXPENSE_CATEGORIES,
+  formatExpenseAmount,
+  getMonthKey,
+  getMonthLabel,
+  getMonthRange,
+  MONTHLY_BUDGET_CENTS,
+  type Expense,
+  type ExpenseCategoryId,
+  type ExpenseInput,
+} from "./spending-data";
+import { useLanguage } from "@/i18n/LanguageProvider";
+
+const CATEGORY_ICONS: Record<ExpenseCategoryId, LucideIcon> = {
+  food: Utensils,
+  transportation: CarFront,
+  shopping: ShoppingBag,
+  bills: ReceiptText,
+  entertainment: Clapperboard,
+  healthcare: HeartPulse,
+  education: GraduationCap,
+  other: Ellipsis,
+};
+
+const formatMoney = (cents: number, locale: string) =>
+  new Intl.NumberFormat(locale, {
+    style: "currency",
+    currency: "USD",
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(cents / 100);
+
+const formatDate = (date: string, locale: string) =>
+  new Intl.DateTimeFormat(locale, {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  }).format(new Date(`${date}T00:00:00`));
+
+function getPercentLabel(value: number) {
+  return `${Math.abs(value * 100).toFixed(0)}%`;
+}
+
+function SummaryCard({
+  icon: Icon,
+  label,
+  value,
+  detail,
+  tone = "blue",
+  loading,
+}: {
+  icon: LucideIcon;
+  label: string;
+  value: string;
+  detail: React.ReactNode;
+  tone?: "blue" | "green" | "red" | "amber";
+  loading: boolean;
+}) {
+  const tones = {
+    blue: "bg-blue-50 text-blue-700",
+    green: "bg-emerald-50 text-emerald-700",
+    red: "bg-rose-50 text-rose-700",
+    amber: "bg-amber-50 text-amber-700",
+  };
+  const accents = {
+    blue: "bg-blue-500",
+    green: "bg-emerald-500",
+    red: "bg-rose-500",
+    amber: "bg-amber-500",
+  };
+
+  return (
+    <article className="relative min-w-0 overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm shadow-slate-900/[0.025] transition duration-200 hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-md sm:p-5">
+      <span className={`absolute inset-x-4 top-0 h-0.5 rounded-full opacity-70 ${accents[tone]}`} aria-hidden="true" />
+      <div className="flex items-start justify-between gap-3">
+        <p className="text-sm font-medium text-slate-500">{label}</p>
+        <span className={`flex size-9 shrink-0 items-center justify-center rounded-xl ${tones[tone]}`}>
+          <Icon size={18} aria-hidden="true" />
+        </span>
+      </div>
+      {loading ? (
+        <Skeleton.Input active size="small" className="mt-3! w-32!" />
+      ) : (
+        <p className="mt-3 truncate text-2xl font-bold tabular-nums tracking-tight text-slate-950">{value}</p>
+      )}
+      <div className="mt-2 min-h-5 text-xs text-slate-500">{detail}</div>
+    </article>
+  );
+}
+
+export default function SpendingClient() {
+  const { message } = AntdApp.useApp();
+  const { language } = useLanguage();
+  const locale = language === "km" ? "km-KH" : "en-US";
+  const [monthKey, setMonthKey] = useState(getMonthKey());
+  const [expenseModalOpen, setExpenseModalOpen] = useState(false);
+  const [editingExpense, setEditingExpense] = useState<Expense | null>(null);
+  const [searchText, setSearchText] = useState("");
+  const [categoryFilter, setCategoryFilter] = useState<ExpenseCategoryId | "all">("all");
+  const [dateRange, setDateRange] = useState<[string, string] | null>(null);
+  const monthRange = useMemo(() => getMonthRange(monthKey), [monthKey]);
+  const {
+    expenses,
+    isReady: expensesReady,
+    error: expensesError,
+    refetch,
+    addExpense,
+    updateExpense,
+    deleteExpense,
+  } = useTrackingSpending(monthRange.dateFrom, monthRange.dateTo);
+  const moneySettingsQuery = useMoneySettings();
+  const monthlyBudgetCents =
+    moneySettingsQuery.data?.data.monthlyBudgetCents ?? MONTHLY_BUDGET_CENTS;
+  const isReady = expensesReady && !moneySettingsQuery.isLoading;
+  const loadError = expensesError ?? moneySettingsQuery.error;
+
+  const monthExpenses = useMemo(
+    () => expenses.filter((expense) => expense.date.startsWith(`${monthKey}-`)),
+    [expenses, monthKey],
+  );
+  const summary = useMemo(
+    () => calculateSummary(expenses, monthKey, monthlyBudgetCents),
+    [expenses, monthKey, monthlyBudgetCents],
+  );
+  const categorySpending = useMemo(
+    () => calculateCategorySpending(expenses, monthKey, monthlyBudgetCents),
+    [expenses, monthKey, monthlyBudgetCents],
+  );
+  const filteredExpenses = useMemo(() => {
+    const query = searchText.trim().toLocaleLowerCase();
+    return monthExpenses.filter((expense) => {
+      const categoryLabel = EXPENSE_CATEGORIES.find(({ id }) => id === expense.category)?.label ?? "";
+      const matchesSearch = !query ||
+        expense.name.toLocaleLowerCase().includes(query) ||
+        (expense.note ?? "").toLocaleLowerCase().includes(query) ||
+        categoryLabel.toLocaleLowerCase().includes(query);
+      const matchesCategory = categoryFilter === "all" || expense.category === categoryFilter;
+      const matchesDates = !dateRange ||
+        (expense.date >= dateRange[0] && expense.date <= dateRange[1]);
+      return matchesSearch && matchesCategory && matchesDates;
+    });
+  }, [categoryFilter, dateRange, monthExpenses, searchText]);
+  const monthLabel = getMonthLabel(monthKey, locale);
+  const overBudget = summary.remainingCents < 0;
+  const percentChange = summary.percentChange;
+  const averageChange = summary.averageChange;
+
+  const openNewExpense = () => {
+    setEditingExpense(null);
+    setExpenseModalOpen(true);
+  };
+
+  const openEditExpense = (expense: Expense) => {
+    setEditingExpense(expense);
+    setExpenseModalOpen(true);
+  };
+
+  const closeExpenseModal = () => {
+    setExpenseModalOpen(false);
+    setEditingExpense(null);
+  };
+
+  const saveExpense = async (expense: ExpenseInput) => {
+    try {
+      if (editingExpense) {
+        await updateExpense({ id: editingExpense.id, expense });
+        message.success("Expense updated.");
+      } else {
+        await addExpense(expense);
+        message.success("Expense added.");
+      }
+      closeExpenseModal();
+    } catch (saveError) {
+      message.error(saveError instanceof Error ? saveError.message : "Could not save this expense.");
+    }
+  };
+
+  const confirmDelete = (expense: Expense) => {
+    Modal.confirm({
+      title: "Delete this expense?",
+      content: `“${expense.name}” will be permanently removed from your account.`,
+      okText: "Delete",
+      cancelText: "Cancel",
+      okButtonProps: { danger: true },
+      onOk: async () => {
+        try {
+          await deleteExpense(expense.id);
+          message.success("Expense deleted.");
+        } catch (deleteError) {
+          message.error(deleteError instanceof Error ? deleteError.message : "Could not delete this expense.");
+          throw deleteError;
+        }
+      },
+    });
+  };
+
+  const exportReport = () => {
+    const headers = [
+      "Date",
+      "Description",
+      "Category",
+      "Payment Method",
+      "Amount",
+      "Currency",
+      "USD equivalent",
+      "Status",
+      "Note",
+    ];
+    const rows = monthExpenses.map((expense) => [
+      expense.date,
+      expense.name,
+      EXPENSE_CATEGORIES.find(({ id }) => id === expense.category)?.label ?? expense.category,
+      expense.paymentMethod,
+      (expense.amountCents / 100).toFixed(expense.currency === "USD" ? 2 : 0),
+      expense.currency,
+      (convertExpenseAmountToUsdCents(expense) / 100).toFixed(2),
+      expense.status,
+      expense.note ?? "",
+    ]);
+    const escapeCell = (value: string) => `"${value.replaceAll('"', '""')}"`;
+    const csv = [headers, ...rows].map((row) => row.map(escapeCell).join(",")).join("\r\n");
+    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = `spending-report-${monthKey}.csv`;
+    anchor.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const columns: TableColumnsType<Expense> = [
+    {
+      title: "Date",
+      dataIndex: "date",
+      key: "date",
+      width: 130,
+      sorter: (left, right) => left.date.localeCompare(right.date),
+      defaultSortOrder: "descend",
+      render: (date: string) => <span className="whitespace-nowrap text-slate-600">{formatDate(date, locale)}</span>,
+    },
+    {
+      title: "Description",
+      dataIndex: "name",
+      key: "name",
+      width: 220,
+      render: (_name: string, expense) => (
+        <div className="min-w-0">
+          <p className="truncate font-semibold text-slate-800">{expense.name}</p>
+          {expense.note && <p className="mt-0.5 truncate text-xs text-slate-400">{expense.note}</p>}
+          {expense.receiptName && <p className="mt-0.5 truncate text-xs text-blue-600">Receipt: {expense.receiptName}</p>}
+        </div>
+      ),
+    },
+    {
+      title: "Category",
+      dataIndex: "category",
+      key: "category",
+      width: 170,
+      render: (category: ExpenseCategoryId) => {
+        const definition = EXPENSE_CATEGORIES.find((item) => item.id === category);
+        const Icon = CATEGORY_ICONS[category];
+        return (
+          <span className="inline-flex items-center gap-2 whitespace-nowrap text-slate-600">
+            <Icon size={15} style={{ color: definition?.color }} aria-hidden="true" />
+            {definition?.label}
+          </span>
+        );
+      },
+    },
+    {
+      title: "Payment method",
+      dataIndex: "paymentMethod",
+      key: "paymentMethod",
+      width: 155,
+      render: (method: string) => <span className="whitespace-nowrap text-slate-600">{method}</span>,
+    },
+    {
+      title: "Amount",
+      dataIndex: "amountCents",
+      key: "amountCents",
+      width: 135,
+      align: "right",
+      sorter: (left, right) =>
+        convertExpenseAmountToUsdCents(left) - convertExpenseAmountToUsdCents(right),
+      render: (_amount: number, expense) => (
+        <span className="whitespace-nowrap font-bold tabular-nums text-slate-900">
+          {formatExpenseAmount(expense.amountCents, expense.currency, locale)}
+        </span>
+      ),
+    },
+    {
+      title: "Status",
+      dataIndex: "status",
+      key: "status",
+      width: 100,
+      render: () => <Tag color="green" className="!mr-0 rounded-full! px-2.5!">Paid</Tag>,
+    },
+    {
+      title: "Actions",
+      key: "actions",
+      width: 100,
+      align: "right",
+      render: (_value: unknown, expense) => (
+        <div className="flex justify-end gap-1">
+          <Tooltip title="Edit expense">
+            <Button
+              type="text"
+              size="large"
+              aria-label={`Edit ${expense.name}`}
+              icon={<Pencil size={15} />}
+              onClick={() => openEditExpense(expense)}
+            />
+          </Tooltip>
+          <Tooltip title="Delete expense">
+            <Button
+              type="text"
+              danger
+              size="large"
+              aria-label={`Delete ${expense.name}`}
+              icon={<Trash2 size={15} />}
+              onClick={() => confirmDelete(expense)}
+            />
+          </Tooltip>
+        </div>
+      ),
+    },
+  ];
+
+  const comparisonDetail = percentChange === null ? (
+    <span>No previous month data</span>
+  ) : (
+    <span className={`inline-flex items-center gap-1 font-medium ${percentChange > 0 ? "text-rose-600" : "text-emerald-600"}`}>
+      {percentChange > 0 ? <ArrowUpRight size={14} /> : <ArrowDownRight size={14} />}
+      {getPercentLabel(percentChange)} vs previous month
+    </span>
+  );
+
+  const averageDetail = averageChange === null ? (
+    <span>Compared with the previous month</span>
+  ) : (
+    <span className={`inline-flex items-center gap-1 font-medium ${averageChange > 0 ? "text-rose-600" : "text-emerald-600"}`}>
+      {averageChange > 0 ? <ArrowUpRight size={14} /> : <ArrowDownRight size={14} />}
+      {getPercentLabel(averageChange)} vs previous period
+    </span>
+  );
+
+  return (
+    <main className="min-h-screen bg-[linear-gradient(145deg,#f8fafc_0%,#f8fafc_55%,#eff6ff_100%)]">
+      <div className="mx-auto max-w-7xl space-y-7 px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+        <header className="flex flex-col justify-between gap-5 rounded-3xl border border-slate-200/80 bg-white/90 p-5 shadow-sm shadow-slate-900/[0.025] backdrop-blur-sm sm:p-7 md:flex-row md:items-end">
+          <div>
+            <p className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.14em] text-blue-700">
+              <WalletCards size={13} aria-hidden="true" />
+              Personal finance
+            </p>
+            <h1 className="mt-2 text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl">Tracking Spending</h1>
+            <p className="mt-2 text-sm text-slate-500">Monitor your expenses and manage your monthly budget.</p>
+            <p className="mt-2 flex items-center gap-2 text-xs text-slate-400">
+              Your expenses are securely stored with your account.
+              <span className="hidden size-1 rounded-full bg-slate-300 sm:inline-block" aria-hidden="true" />
+              <span className="hidden sm:inline">KHR converts at 1 USD = 4,000 KHR</span>
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <DatePicker
+              size="large"
+              aria-label="Select spending month"
+              picker="month"
+              format="MMM YYYY"
+              value={dayjs(`${monthKey}-01`)}
+              onChange={(date) => {
+                if (!date) return;
+                setMonthKey(date.format("YYYY-MM"));
+                setDateRange(null);
+              }}
+              allowClear={false}
+              className="h-10 min-w-36"
+            />
+            <Button size="large" icon={<ArrowDownToLine size={16} />} onClick={exportReport} className="h-10" disabled={!isReady || Boolean(loadError)}>
+              Export report
+            </Button>
+            <Button size="large" type="primary" icon={<Plus size={16} />} onClick={openNewExpense} className="h-10">
+              Add expense
+            </Button>
+          </div>
+        </header>
+
+        {loadError && (
+          <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span>
+                {expensesError ? "Expenses could not be loaded." : "Money settings could not be loaded."}{" "}
+                {loadError instanceof Error ? loadError.message : "Please try again."}
+              </span>
+              <Button
+                size="large"
+                onClick={() => {
+                  if (expensesError) void refetch();
+                  if (moneySettingsQuery.isError) void moneySettingsQuery.refetch();
+                }}
+              >
+                Retry
+              </Button>
+            </div>
+          </div>
+        )}
+
+        <section aria-label={`Financial summary for ${monthLabel}`} className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <SummaryCard
+            icon={WalletCards}
+            label={`Total spending · ${monthLabel}`}
+            value={formatMoney(summary.spendingCents, locale)}
+            detail={comparisonDetail}
+            tone={percentChange !== null && percentChange > 0 ? "red" : "blue"}
+            loading={!isReady}
+          />
+          <SummaryCard
+            icon={Target}
+            label="Monthly budget"
+            value={formatMoney(summary.monthlyBudgetCents, locale)}
+            detail={(
+              <span>
+                Spent {formatMoney(summary.spendingCents, locale)} · Remaining {formatMoney(summary.remainingCents, locale)}
+              </span>
+            )}
+            tone="blue"
+            loading={!isReady}
+          />
+          <SummaryCard
+            icon={Banknote}
+            label="Remaining balance"
+            value={formatMoney(summary.remainingCents, locale)}
+            detail={
+              <div>
+                <div className="mb-1 flex justify-between gap-2">
+                  <span>{overBudget ? "Over budget" : "Budget used"}</span>
+                  <span className={`font-semibold ${overBudget ? "text-rose-600" : "text-slate-600"}`}>
+                    {Math.round(summary.budgetUsage * 100)}%
+                  </span>
+                </div>
+                <Progress
+                  percent={Math.min(100, Math.round(summary.budgetUsage * 100))}
+                  showInfo={false}
+                  size="small"
+                  strokeColor={overBudget ? "#e11d48" : "#2563eb"}
+                  trailColor="#e2e8f0"
+                />
+              </div>
+            }
+            tone={overBudget ? "red" : "green"}
+            loading={!isReady}
+          />
+          <SummaryCard
+            icon={Activity}
+            label="Daily average spending"
+            value={formatMoney(Math.round(summary.dailyAverageCents), locale)}
+            detail={averageDetail}
+            tone={averageChange !== null && averageChange > 0 ? "amber" : "green"}
+            loading={!isReady}
+          />
+        </section>
+
+        <SpendingAnalytics expenses={expenses} monthKey={monthKey} loading={!isReady} />
+
+        <section className="space-y-4">
+          <div className="flex flex-wrap items-end justify-between gap-2">
+            <div>
+              <h2 className="text-lg font-bold text-slate-900">Expense categories</h2>
+              <p className="mt-1 text-sm text-slate-500">
+                Monthly totals shown in USD equivalent; KHR converts at 1 USD = 4,000 KHR.
+              </p>
+            </div>
+            <span className="text-xs font-medium text-slate-500">{monthLabel}</span>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            {categorySpending.map((category) => {
+              const Icon = CATEGORY_ICONS[category.id];
+              const exceeded = category.amountCents > category.budgetCents;
+              return (
+                <article key={category.id} className="group min-w-0 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm shadow-slate-900/[0.025] transition duration-200 hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-md">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      <span className="flex size-9 shrink-0 items-center justify-center rounded-xl" style={{ backgroundColor: `${category.color}16`, color: category.color }}>
+                        <Icon size={17} aria-hidden="true" />
+                      </span>
+                      <h3 className="truncate text-sm font-semibold text-slate-800">{category.label}</h3>
+                    </div>
+                    {exceeded && <Tag color="red" className="!mr-0 rounded-full! text-[10px]!">Over budget</Tag>}
+                  </div>
+                  <div className="mt-4 flex items-baseline justify-between gap-2">
+                    <p className="truncate text-lg font-bold tabular-nums text-slate-900">{formatMoney(category.amountCents, locale)}</p>
+                    <span className="shrink-0 text-xs tabular-nums text-slate-500">{Math.round(category.share * 100)}%</span>
+                  </div>
+                  <p className="mt-0.5 text-xs text-slate-500">of {formatMoney(category.budgetCents, locale)} budget</p>
+                  <Progress
+                    className="mt-2"
+                    percent={Math.min(100, Math.round(category.budgetUsage * 100))}
+                    showInfo={false}
+                    size="small"
+                    strokeColor={exceeded ? "#e11d48" : category.color}
+                    trailColor="#f1f5f9"
+                  />
+                </article>
+              );
+            })}
+          </div>
+        </section>
+
+        <section className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm shadow-slate-900/[0.025]">
+          <div className="flex flex-col gap-4 border-b border-slate-100 bg-white px-4 py-4 sm:px-5 sm:py-5">
+            <div className="flex flex-wrap items-end justify-between gap-2">
+              <div>
+                <h2 className="text-lg font-bold text-slate-900">Recent transactions</h2>
+                <p className="mt-1 text-sm text-slate-500">{monthExpenses.length} expenses in {monthLabel}</p>
+              </div>
+              <Button size="large" type="primary" ghost icon={<Plus size={15} />} onClick={openNewExpense}>
+                Add expense
+              </Button>
+            </div>
+            <div className="grid gap-2 rounded-2xl border border-slate-200/70 bg-slate-50/70 p-3 sm:grid-cols-2 lg:grid-cols-[minmax(12rem,1fr)_12rem_18rem]">
+              <Input
+                size="large"
+                allowClear
+                prefix={<Search size={15} className="text-slate-400" />}
+                placeholder="Search expenses"
+                value={searchText}
+                onChange={(event) => setSearchText(event.target.value)}
+              />
+              <Select
+                size="large"
+                value={categoryFilter}
+                onChange={setCategoryFilter}
+                options={[
+                  { value: "all", label: "All categories" },
+                  ...EXPENSE_CATEGORIES.map(({ id, label }) => ({ value: id, label })),
+                ]}
+              />
+              <DatePicker.RangePicker
+                size="large"
+                className="w-full"
+                format="MMM D, YYYY"
+                placeholder={["Start date", "End date"]}
+                onChange={(_, dateStrings) =>
+                  setDateRange(dateStrings[0] && dateStrings[1] ? [dateStrings[0], dateStrings[1]] : null)
+                }
+              />
+            </div>
+          </div>
+          <Table<Expense>
+            rowKey="id"
+            columns={columns}
+            dataSource={filteredExpenses}
+            loading={!isReady}
+            scroll={{ x: 960 }}
+            pagination={{
+              pageSize: 8,
+              showSizeChanger: false,
+              showTotal: (total, range) => `${range[0]}-${range[1]} of ${total} expenses`,
+            }}
+            locale={{
+              emptyText: (
+                <Empty
+                  image={Empty.PRESENTED_IMAGE_SIMPLE}
+                  description={monthExpenses.length === 0
+                    ? "No expenses this month yet. Add one to start tracking."
+                    : "No expenses match these filters."}
+                >
+                  {monthExpenses.length === 0 && (
+                    <Button size="large" type="primary" icon={<Plus size={15} />} onClick={openNewExpense}>
+                      Add expense
+                    </Button>
+                  )}
+                </Empty>
+              ),
+            }}
+          />
+        </section>
+      </div>
+
+      <ExpenseModal
+        open={expenseModalOpen}
+        expense={editingExpense}
+        onClose={closeExpenseModal}
+        onSave={saveExpense}
+      />
+    </main>
+  );
+}
