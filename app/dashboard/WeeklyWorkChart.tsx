@@ -1,7 +1,9 @@
 "use client";
 
 import { useMemo } from "react";
-import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Bar } from "react-chartjs-2";
+import "chart.js/auto";
+import { Clock } from "lucide-react";
 import { useRecords } from "@/hooks/record.hook";
 import { useLanguage } from "@/i18n/LanguageProvider";
 import { APP_TZ } from "@/utils/datetime";
@@ -45,42 +47,99 @@ export default function WeeklyWorkChart() {
   const maximumHours = Math.max(4, Math.ceil(Math.max(...totals.map((day) => day.minutes / 60)) / 2) * 2);
 
   return (
-    <section className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm shadow-slate-900/[0.025]">
-      <div className="flex flex-wrap items-end justify-between gap-3 px-4 pb-1 pt-4 sm:px-5 sm:pt-5">
-        <div>
-          <h2 className="text-sm font-semibold text-slate-900">{t("Work hours")}</h2>
-          <p className="mt-1 text-xs text-slate-500">{t("Daily hours over the last 7 days")}</p>
+    <section className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm shadow-slate-900/2.5">
+      <div className="flex flex-wrap items-center justify-between gap-3 px-4 pb-2 pt-4 sm:px-5 sm:pt-5">
+        <div className="flex items-center gap-3">
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-linear-to-br from-indigo-50 to-violet-100 text-indigo-700 ring-1 ring-inset ring-indigo-100/80">
+            <Clock size={18} aria-hidden="true" />
+          </span>
+          <div>
+            <h2 className="text-sm font-semibold text-slate-900">{t("Work hours")}</h2>
+            <p className="mt-1 text-xs text-slate-500">{t("Daily hours over the last 7 days")}</p>
+          </div>
         </div>
-        <p className="text-right text-lg font-semibold tabular-nums tracking-tight text-slate-900">
-          {query.isLoading ? "—" : formatDuration(weeklyMinutes)}
-          <span className="ml-1.5 text-xs font-medium text-slate-500">{t("this week")}</span>
-        </p>
+        <div className="rounded-xl bg-indigo-50/80 px-3 py-2 text-right ring-1 ring-inset ring-indigo-100/80">
+          <p className="text-base font-bold tabular-nums tracking-tight text-indigo-950">
+            {query.isLoading ? "—" : formatDuration(weeklyMinutes)}
+          </p>
+          <p className="text-[10px] font-semibold uppercase tracking-wide text-indigo-600">{t("this week")}</p>
+        </div>
       </div>
 
       {query.isError ? (
         <p className="px-4 py-10 text-center text-sm text-slate-500">{t("Couldn't load weekly work hours.")}</p>
       ) : query.isLoading ? (
-        <div className="flex h-52 items-end gap-3 px-5 pb-7 pt-6" aria-label={t("Loading work hours chart")}>
+        <div className="flex h-56 items-end gap-3 px-5 pb-7 pt-6" aria-label={t("Loading work hours chart")}>
           {days.map(({ date }, index) => <div key={date} className="flex-1 animate-pulse rounded-t-lg bg-slate-100" style={{ height: `${38 + ((index * 31) % 49)}%` }} />)}
         </div>
       ) : (
-        <div className="h-48 px-2 pb-3 pt-2 sm:h-56 sm:px-4">
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={totals} margin={{ top: 10, right: 8, left: -12, bottom: 0 }}>
-              <CartesianGrid vertical={false} stroke="#e8edf3" strokeDasharray="3 5" />
-              <XAxis dataKey="label" axisLine={false} tickLine={false} tickMargin={10} tick={{ fill: "#64748b", fontSize: 11 }} />
-              <YAxis domain={[0, maximumHours]} tickCount={5} axisLine={false} tickLine={false} tickMargin={7} width={38} tick={{ fill: "#94a3b8", fontSize: 10 }} tickFormatter={(value: number) => `${value}h`} />
-              <Tooltip
-                cursor={{ fill: "rgba(99, 102, 241, 0.07)" }}
-                labelFormatter={(label) => String(label)}
-                formatter={(value) => [formatDuration(Math.round(Number(value) * 60)), t("Work hours")]}
-                contentStyle={{ border: "1px solid #e2e8f0", borderRadius: 14, boxShadow: "0 12px 28px rgba(15, 23, 42, 0.12)", fontSize: 12 }}
-              />
-              <Bar dataKey="hours" radius={[7, 7, 2, 2]} maxBarSize={34}>
-                {totals.map((day, index) => <Cell key={day.date} fill={index === totals.length - 1 ? "#4f46e5" : "#a5b4fc"} />)}
-              </Bar>
-            </BarChart>
-          </ResponsiveContainer>
+        <div className="h-52 px-2 pb-3 pt-2 sm:h-60 sm:px-4">
+          <Bar
+            role="img"
+            aria-label={t("Daily hours over the last 7 days")}
+            data={{
+              labels: totals.map((day) => day.label),
+              datasets: [{
+                data: totals.map((day) => day.hours),
+                backgroundColor: (context) => {
+                  const { ctx, chartArea } = context.chart;
+                  const isToday = context.dataIndex === totals.length - 1;
+                  if (!chartArea) return isToday ? "#4f46e5" : "#a5b4fc";
+                  const gradient = ctx.createLinearGradient(0, chartArea.top, 0, chartArea.bottom);
+                  gradient.addColorStop(0, isToday ? "#818cf8" : "#c7d2fe");
+                  gradient.addColorStop(1, isToday ? "#4f46e5" : "#818cf8");
+                  return gradient;
+                },
+                borderRadius: 9,
+                borderSkipped: false,
+                maxBarThickness: 38,
+              }],
+            }}
+            options={{
+              responsive: true,
+              maintainAspectRatio: false,
+              animation: { duration: 200 },
+              layout: { padding: { top: 10, right: 8, left: 0, bottom: 0 } },
+              plugins: {
+                legend: { display: false },
+                tooltip: {
+                  backgroundColor: "rgba(15, 23, 42, 0.94)",
+                  titleColor: "#fff",
+                  bodyColor: "#e2e8f0",
+                  cornerRadius: 12,
+                  padding: 11,
+                  displayColors: false,
+                  callbacks: {
+                    label: (context) => `${formatDuration(Math.round(Number(context.raw) * 60))} · ${t("Work hours")}`,
+                  },
+                },
+              },
+              scales: {
+                x: {
+                  grid: { display: false },
+                  border: { display: false },
+                  ticks: {
+                    color: (context) => context.index === totals.length - 1 ? "#4f46e5" : "#64748b",
+                    font: { size: 11 },
+                    padding: 10,
+                  },
+                },
+                y: {
+                  min: 0,
+                  max: maximumHours,
+                  grid: { color: "rgba(148, 163, 184, 0.16)", tickBorderDash: [4, 5], drawTicks: false },
+                  border: { display: false },
+                  ticks: {
+                    maxTicksLimit: 5,
+                    color: "#94a3b8",
+                    font: { size: 10 },
+                    padding: 9,
+                    callback: (value) => `${value}h`,
+                  },
+                },
+              },
+            }}
+          />
         </div>
       )}
     </section>

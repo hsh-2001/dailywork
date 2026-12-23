@@ -13,5 +13,13 @@
   "Movement": "Movement",
   "Water for the last seven days": "Water for the last seven days",
   "Eye breaks for the last seven days": "Eye breaks for the last seven days",
-  "Movement for the last seven days": "Movement for the last seven days"
+  "Movement for the last seven days": "Movement for the last seven days",
+  "Monthly bonus": "Monthly bonus",
+  "Bonus distribution for the last six months": "Bonus distribution for the last six months",
+  "Loading monthly bonus chart": "Loading monthly bonus chart",
+  "Couldn't load monthly bonus history.": "Couldn't load monthly bonus history.",
+  "No bonus recorded in the last six months.": "No bonus recorded in the last six months.",
+  "Set salary to see your monthly bonus history.": "Set salary to see your monthly bonus history.",
+  "Bonus amounts are hidden": "Bonus amounts are hidden",
+  "Show bonus amount to view monthly history": "Show bonus amount to view monthly history"
 }

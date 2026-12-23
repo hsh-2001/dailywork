@@ -684,5 +684,13 @@
   "Movement": "ចលនា",
   "Water for the last seven days": "ការទទួលទានទឹកក្នុងរយៈពេលប្រាំពីរថ្ងៃចុងក្រោយ",
   "Eye breaks for the last seven days": "ការសម្រាកភ្នែកក្នុងរយៈពេលប្រាំពីរថ្ងៃចុងក្រោយ",
-  "Movement for the last seven days": "ចលនាក្នុងរយៈពេលប្រាំពីរថ្ងៃចុងក្រោយ"
+  "Movement for the last seven days": "ចលនាក្នុងរយៈពេលប្រាំពីរថ្ងៃចុងក្រោយ",
+  "Monthly bonus": "ប្រាក់រង្វាន់ប្រចាំខែ",
+  "Bonus distribution for the last six months": "ការបែងចែកប្រាក់រង្វាន់ក្នុងរយៈពេលប្រាំមួយខែចុងក្រោយ",
+  "Loading monthly bonus chart": "កំពុងផ្ទុកក្រាហ្វប្រាក់រង្វាន់ប្រចាំខែ",
+  "Couldn't load monthly bonus history.": "មិនអាចផ្ទុកប្រវត្តិប្រាក់រង្វាន់ប្រចាំខែបានទេ។",
+  "No bonus recorded in the last six months.": "មិនមានកំណត់ត្រាប្រាក់រង្វាន់ក្នុងរយៈពេលប្រាំមួយខែចុងក្រោយទេ។",
+  "Set salary to see your monthly bonus history.": "កំណត់ប្រាក់ខែដើម្បីមើលប្រវត្តិប្រាក់រង្វាន់ប្រចាំខែ។",
+  "Bonus amounts are hidden": "ចំនួនប្រាក់រង្វាន់ត្រូវបានលាក់",
+  "Show bonus amount to view monthly history": "បង្ហាញចំនួនប្រាក់រង្វាន់ដើម្បីមើលប្រវត្តិប្រចាំខែ"
 }

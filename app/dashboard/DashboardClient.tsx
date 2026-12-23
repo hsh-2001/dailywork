@@ -27,6 +27,7 @@ import { useLanguage } from "@/i18n/LanguageProvider";
 import { useAuthSession } from "@/hooks/auth-session.hook";
 import WeeklyWorkChart from "@/app/dashboard/WeeklyWorkChart";
 import DailyTrackingChart from "@/app/dashboard/DailyTrackingChart";
+import MonthlyBonusChart from "@/app/dashboard/MonthlyBonusChart";
 
 function getCurrentMonthRange(language: "en" | "km") {
   const parts = new Intl.DateTimeFormat("en-US", {
@@ -163,6 +164,15 @@ export default function DashboardClient() {
           {isUseBonus && <WeeklyWorkChart />}
           <DailyTrackingChart />
         </div>
+
+        {isUseBonus && (
+          <div className="mb-5">
+            <MonthlyBonusChart
+              amountVisible={amountVisible}
+              onToggleAmountVisibility={() => setAmountVisible((visible) => !visible)}
+            />
+          </div>
+        )}
 
         <div className={`grid items-start gap-5 ${isUseBonus ? "lg:grid-cols-[minmax(0,1.5fr)_minmax(16rem,0.8fr)]" : ""}`}>
           {isUseBonus && <section className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm shadow-slate-900/[0.025]">
