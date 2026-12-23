@@ -160,7 +160,7 @@ export default function DashboardClient() {
           </article>
         </section>}
 
-        <div className={`mb-5 grid gap-5 ${isUseBonus ? "xl:grid-cols-2" : ""}`}>
+        <div className="mb-5 grid gap-5">
           {isUseBonus && <WeeklyWorkChart />}
           <DailyTrackingChart />
         </div>
