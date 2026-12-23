@@ -9,14 +9,9 @@ import { and, eq, inArray, isNull, lt, lte, or, sql } from "drizzle-orm";
 import { APP_TZ } from "@/utils/datetime";
 import { getRandomMovementReminder } from "@/utils/movement-reminder-messages";
 import { DEFAULT_EYE_REMINDER_MESSAGE } from "@/utils/eye-reminder-message";
+import { buildWaterReminderMessage } from "@/utils/water-reminder-message";
 import { invalidateUserDataCache } from "@/lib/temp-cache";
 
-type WaterReminderMessageSettings = {
-  telegramChatId: string | null;
-  intervalMinutes: number;
-  goalMl: number;
-  servingMl: number;
-};
 type TelegramReplyMarkup = {
   inline_keyboard: Array<Array<{ text: string; callback_data: string }>>;
 };
@@ -90,27 +85,6 @@ function isQuietTime(now: Date, quietHours: QuietHours, timeZone = APP_TZ) {
   return start < end
     ? localMinutes >= start && localMinutes < end
     : localMinutes >= start || localMinutes < end;
-}
-
-function formatReminderInterval(minutes: number) {
-  return minutes % 60 === 0
-    ? `${minutes / 60} hour${minutes === 60 ? "" : "s"}`
-    : `${minutes} minutes`;
-}
-
-function formatWaterReminder(settings: WaterReminderMessageSettings) {
-  const formatMl = (amount: number) => amount.toLocaleString("en-US");
-
-  return [
-    "💧 <b>ផឹកទឹក HYDRATION BREAK</b>",
-    "",
-    formatTelegramMessage("A quick reminder to pause and drink some water."),
-    "",
-    `🥤 <b>Drink now</b> · ${formatMl(settings.servingMl)} ml`,
-    `🎯 <b>Daily target</b> · ${formatMl(settings.goalMl)} ml`,
-    `⏰ <b>Next reminder</b> · in ${formatReminderInterval(settings.intervalMinutes)}`,
-    "",
-  ].join("\n");
 }
 
 function wellnessTrackingMarkup(
@@ -320,7 +294,7 @@ export async function runDueReminders(now = new Date()) {
           { text: "✅ Yes, log it", callback_data: `water:yes:${actionId}` },
           { text: "Cancel", callback_data: `water:no:${actionId}` },
         ]] };
-        const sent = await sendTelegramMessage(settings.telegramChatId, formatWaterReminder(settings), "Water reminder", markup);
+        const sent = await sendTelegramMessage(settings.telegramChatId, buildWaterReminderMessage(settings), "Water reminder", markup);
         if (!sent) {
           failedActions.push(actionId);
           failedSettings.push(settings);

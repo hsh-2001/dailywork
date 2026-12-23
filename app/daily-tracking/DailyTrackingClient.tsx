@@ -4,8 +4,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Alert, App, Button, Card, Col, InputNumber, Progress, Row, Select, Space, Statistic, Switch, Tabs, Tag, TimePicker, Typography } from "antd";
 import { CalendarDays, Check, Droplets, Eye, Minus, PersonStanding, Plus } from "lucide-react";
 import CustomSchedulesPanel from "./CustomSchedulesPanel";
+import { DEFAULT_EYE_REMINDER_MESSAGE } from "@/utils/eye-reminder-message";
+import { DEFAULT_MOVEMENT_REMINDER_MESSAGES } from "@/utils/movement-reminder-messages";
 import { translateNotificationMessage, useLanguage } from "@/i18n/LanguageProvider";
 import { trackingDayKey } from "@/utils/tracking-day";
+import { buildWaterReminderMessage } from "@/utils/water-reminder-message";
 import dayjs from "dayjs";
 
 const WATER_SETTINGS_KEY = "daily-work-water-settings";
@@ -360,6 +363,7 @@ export default function DailyTrackingClient() {
 
   const progress = Math.min(100, Math.round((amount / settings.goalMl) * 100));
   const { Title, Text } = Typography;
+  const waterReminderPreview = buildWaterReminderMessage(settings).replace(/<\/?b>/g, "");
   const waterSettingsPanel = (
     <Space orientation="vertical" size={16} className="w-full min-w-0" style={{ display: "flex" }}>
       <Card variant="borderless" className="w-full min-w-0 !shadow-none" style={{ borderRadius: 20 }} title={t("Water goals")}>
@@ -379,6 +383,10 @@ export default function DailyTrackingClient() {
             <Switch id="water-reminders-switch" checked={settings.enabled} onChange={(enabled) => saveSettings({ ...settings, enabled })} />
           </div>
           {settings.enabled && <div><Text strong>{t("Remind me every")}</Text><Select<number> aria-label={t("Reminder interval")} value={settings.intervalMinutes} onChange={(intervalMinutes) => saveSettings({ ...settings, intervalMinutes })} options={[1, 5, 10, 15, 20, 30, 45, 60, 90, 120].map((minute) => ({ value: minute, label: minute === 1 ? t("1 minute (testing)") : minute < 60 ? `${minute} ${t("minutes")}` : `${minute / 60} ${t(minute === 60 ? "hour" : "hours")}` }))} style={{ width: "100%", marginTop: 8 }} /></div>}
+          <div className="rounded-xl border border-sky-100 bg-sky-50/70 p-3">
+            <Text strong className="mb-2 block">{t("Telegram preview")}</Text>
+            <div className="whitespace-pre-wrap text-sm leading-6 text-slate-700">{waterReminderPreview}</div>
+          </div>
           {settingsSaveState === "error" ? <Alert type="warning" showIcon title={t("Settings could not sync")} description={t("Water reminder settings could not be saved.")} /> : settingsSaveState === "saving" ? <Text type="secondary" aria-live="polite">{t("Saving…")}</Text> : settingsSaveState === "saved" ? <Text type="success" aria-live="polite">{t("Settings saved")}</Text> : null}
         </Space>
       </Card>
@@ -394,6 +402,10 @@ export default function DailyTrackingClient() {
           <label className="flex flex-col gap-1.5 text-sm font-medium text-slate-700"><span>{t("Remind me every")}</span><Select<number> aria-label={t("Eye break reminder interval")} value={wellnessSettings.eyeReminderIntervalMinutes} onChange={(eyeReminderIntervalMinutes) => updateWellnessSettings({ eyeReminderIntervalMinutes })} options={[1, 20, 30, 45, 60, 90, 120].map((minutes) => ({ value: minutes, label: minutes === 1 ? t("1 minute (testing)") : `${minutes} ${t("minutes")}` }))} /></label>
           <Text type="secondary">{t("Telegram reminders use the destination and delivery switch set in Telegram settings.")}</Text>
         </>}
+        <div className="rounded-xl border border-sky-100 bg-sky-50/70 p-3">
+          <Text strong className="mb-2 block">{t("Telegram preview")}</Text>
+          <div className="whitespace-pre-wrap text-sm leading-6 text-slate-700">{DEFAULT_EYE_REMINDER_MESSAGE}</div>
+        </div>
       </Space>
     </Card>
   );
@@ -412,6 +424,15 @@ export default function DailyTrackingClient() {
           <label className="flex flex-col gap-1.5 text-sm font-medium text-slate-700"><span>{t("Remind me every")}</span><Select<number> aria-label={t("Movement reminder interval")} value={wellnessSettings.movementReminderIntervalMinutes} onChange={(movementReminderIntervalMinutes) => updateWellnessSettings({ movementReminderIntervalMinutes })} options={[1, 30, 45, 60, 90, 120, 180].map((minutes) => ({ value: minutes, label: minutes === 1 ? t("1 minute (testing)") : `${minutes} ${t("minutes")}` }))} /></label>
           <Text type="secondary">{t("Telegram reminders use the destination and delivery switch set in Telegram settings.")}</Text>
         </>}
+        <div className="rounded-xl border border-sky-100 bg-sky-50/70 p-3">
+          <Text strong className="mb-1 block">{t("Telegram preview")}</Text>
+          <Text type="secondary">{t("One of these fixed messages is selected randomly for each reminder.")}</Text>
+          <div className="mt-3 space-y-3">
+            {DEFAULT_MOVEMENT_REMINDER_MESSAGES.map((message) => (
+              <div key={message} className="whitespace-pre-wrap border-t border-sky-100 pt-3 text-sm leading-6 text-slate-700">{message}</div>
+            ))}
+          </div>
+        </div>
       </Space>
     </Card>
   );
