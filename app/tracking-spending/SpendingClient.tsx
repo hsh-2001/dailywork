@@ -52,14 +52,14 @@ import {
   getMonthKey,
   getMonthLabel,
   getMonthRange,
-  MONTHLY_BUDGET_CENTS,
+  getSpendingBudgetCents,
   type Expense,
   type ExpenseCategoryId,
   type ExpenseInput,
 } from "./spending-data";
 import { useLanguage } from "@/i18n/LanguageProvider";
 
-const CATEGORY_ICONS: Record<ExpenseCategoryId, LucideIcon> = {
+const CATEGORY_ICONS: Partial<Record<ExpenseCategoryId, LucideIcon>> = {
   food: Utensils,
   transportation: CarFront,
   shopping: ShoppingBag,
@@ -138,7 +138,7 @@ function SummaryCard({
 
 export default function SpendingClient() {
   const { message } = AntdApp.useApp();
-  const { language } = useLanguage();
+  const { language, t } = useLanguage();
   const locale = language === "km" ? "km-KH" : "en-US";
   const [monthKey, setMonthKey] = useState(getMonthKey());
   const [expenseModalOpen, setExpenseModalOpen] = useState(false);
@@ -157,8 +157,9 @@ export default function SpendingClient() {
     deleteExpense,
   } = useTrackingSpending(monthRange.dateFrom, monthRange.dateTo);
   const moneySettingsQuery = useMoneySettings();
+  const categories = moneySettingsQuery.data?.data.categories ?? EXPENSE_CATEGORIES;
   const monthlyBudgetCents =
-    moneySettingsQuery.data?.data.monthlyBudgetCents ?? MONTHLY_BUDGET_CENTS;
+    moneySettingsQuery.data?.data.monthlyBudgetCents ?? getSpendingBudgetCents(categories);
   const isReady = expensesReady && !moneySettingsQuery.isLoading;
   const loadError = expensesError ?? moneySettingsQuery.error;
 
@@ -171,13 +172,13 @@ export default function SpendingClient() {
     [expenses, monthKey, monthlyBudgetCents],
   );
   const categorySpending = useMemo(
-    () => calculateCategorySpending(expenses, monthKey, monthlyBudgetCents),
-    [expenses, monthKey, monthlyBudgetCents],
+    () => calculateCategorySpending(expenses, monthKey, categories),
+    [categories, expenses, monthKey],
   );
   const filteredExpenses = useMemo(() => {
     const query = searchText.trim().toLocaleLowerCase();
     return monthExpenses.filter((expense) => {
-      const categoryLabel = EXPENSE_CATEGORIES.find(({ id }) => id === expense.category)?.label ?? "";
+      const categoryLabel = categories.find(({ id }) => id === expense.category)?.label ?? "";
       const matchesSearch = !query ||
         expense.name.toLocaleLowerCase().includes(query) ||
         (expense.note ?? "").toLocaleLowerCase().includes(query) ||
@@ -187,7 +188,7 @@ export default function SpendingClient() {
         (expense.date >= dateRange[0] && expense.date <= dateRange[1]);
       return matchesSearch && matchesCategory && matchesDates;
     });
-  }, [categoryFilter, dateRange, monthExpenses, searchText]);
+  }, [categories, categoryFilter, dateRange, monthExpenses, searchText]);
   const monthLabel = getMonthLabel(monthKey, locale);
   const overBudget = summary.remainingCents < 0;
   const percentChange = summary.percentChange;
@@ -257,7 +258,7 @@ export default function SpendingClient() {
     const rows = monthExpenses.map((expense) => [
       expense.date,
       expense.name,
-      EXPENSE_CATEGORIES.find(({ id }) => id === expense.category)?.label ?? expense.category,
+      categories.find(({ id }) => id === expense.category)?.label ?? expense.category,
       expense.paymentMethod,
       (expense.amountCents / 100).toFixed(expense.currency === "USD" ? 2 : 0),
       expense.currency,
@@ -304,8 +305,8 @@ export default function SpendingClient() {
       key: "category",
       width: 170,
       render: (category: ExpenseCategoryId) => {
-        const definition = EXPENSE_CATEGORIES.find((item) => item.id === category);
-        const Icon = CATEGORY_ICONS[category];
+        const definition = categories.find((item) => item.id === category);
+        const Icon = CATEGORY_ICONS[category] ?? WalletCards;
         return (
           <span className="inline-flex items-center gap-2 whitespace-nowrap text-slate-600">
             <Icon size={15} style={{ color: definition?.color }} aria-hidden="true" />
@@ -507,7 +508,12 @@ export default function SpendingClient() {
           />
         </section>
 
-        <SpendingAnalytics expenses={expenses} monthKey={monthKey} loading={!isReady} />
+        <SpendingAnalytics
+          expenses={expenses}
+          categories={categories}
+          monthKey={monthKey}
+          loading={!isReady}
+        />
 
         <section className="space-y-4">
           <div className="flex flex-wrap items-end justify-between gap-2">
@@ -521,8 +527,8 @@ export default function SpendingClient() {
           </div>
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             {categorySpending.map((category) => {
-              const Icon = CATEGORY_ICONS[category.id];
-              const exceeded = category.amountCents > category.budgetCents;
+              const Icon = CATEGORY_ICONS[category.id] ?? WalletCards;
+              const exceeded = category.isActive && category.amountCents > category.budgetCents;
               return (
                 <article key={category.id} className="group min-w-0 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm shadow-slate-900/[0.025] transition duration-200 hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-md">
                   <div className="flex items-center justify-between gap-2">
@@ -532,21 +538,31 @@ export default function SpendingClient() {
                       </span>
                       <h3 className="truncate text-sm font-semibold text-slate-800">{category.label}</h3>
                     </div>
-                    {exceeded && <Tag color="red" className="!mr-0 rounded-full! text-[10px]!">Over budget</Tag>}
+                    {!category.isActive ? (
+                      <Tag className="!mr-0 rounded-full! text-[10px]!">{t("Archived")}</Tag>
+                    ) : exceeded && (
+                      <Tag color="red" className="!mr-0 rounded-full! text-[10px]!">Over budget</Tag>
+                    )}
                   </div>
                   <div className="mt-4 flex items-baseline justify-between gap-2">
                     <p className="truncate text-lg font-bold tabular-nums text-slate-900">{formatMoney(category.amountCents, locale)}</p>
                     <span className="shrink-0 text-xs tabular-nums text-slate-500">{Math.round(category.share * 100)}%</span>
                   </div>
-                  <p className="mt-0.5 text-xs text-slate-500">of {formatMoney(category.budgetCents, locale)} budget</p>
-                  <Progress
-                    className="mt-2"
-                    percent={Math.min(100, Math.round(category.budgetUsage * 100))}
-                    showInfo={false}
-                    size="small"
-                    strokeColor={exceeded ? "#e11d48" : category.color}
-                    trailColor="#f1f5f9"
-                  />
+                  <p className="mt-0.5 text-xs text-slate-500">
+                    {category.isActive
+                      ? `of ${formatMoney(category.budgetCents, locale)} budget`
+                      : t("Archived category")}
+                  </p>
+                  {category.isActive && (
+                    <Progress
+                      className="mt-2"
+                      percent={Math.min(100, Math.round(category.budgetUsage * 100))}
+                      showInfo={false}
+                      size="small"
+                      strokeColor={exceeded ? "#e11d48" : category.color}
+                      trailColor="#f1f5f9"
+                    />
+                  )}
                 </article>
               );
             })}
@@ -579,7 +595,7 @@ export default function SpendingClient() {
                 onChange={setCategoryFilter}
                 options={[
                   { value: "all", label: "All categories" },
-                  ...EXPENSE_CATEGORIES.map(({ id, label }) => ({ value: id, label })),
+                  ...categories.map(({ id, label }) => ({ value: id, label })),
                 ]}
               />
               <DatePicker.RangePicker
@@ -627,6 +643,7 @@ export default function SpendingClient() {
       <ExpenseModal
         open={expenseModalOpen}
         expense={editingExpense}
+        categories={categories}
         onClose={closeExpenseModal}
         onSave={saveExpense}
       />

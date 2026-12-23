@@ -1,9 +1,27 @@
 "use client";
 
 import { useState } from "react";
-import { Alert, App, Button, InputNumber } from "antd";
+import { Alert, App, Button, Input, InputNumber } from "antd";
+import { Archive, ArchiveRestore, Plus } from "lucide-react";
 import { useMoneySettings, useSaveMoneySettings } from "@/hooks/money-settings.hook";
 import { useLanguage } from "@/i18n/LanguageProvider";
+import {
+  EXPENSE_CATEGORIES,
+  getSpendingBudgetCents,
+  type SpendingCategory,
+} from "@/app/tracking-spending/spending-data";
+
+const MAX_CATEGORY_COUNT = 32;
+const CATEGORY_COLORS = EXPENSE_CATEGORIES.map(({ color }) => color);
+
+function formatBudget(cents: number, locale: string) {
+  return new Intl.NumberFormat(locale, {
+    style: "currency",
+    currency: "USD",
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(cents / 100);
+}
 
 export default function SpendingBudgetSettingsClient() {
   const { t } = useLanguage();
@@ -25,59 +43,189 @@ export default function SpendingBudgetSettingsClient() {
     );
   }
 
-  return <SpendingBudgetForm monthlyBudgetCents={settingsQuery.data.data.monthlyBudgetCents} />;
+  return (
+    <SpendingCategorySettingsForm
+      categories={settingsQuery.data.data.categories ?? EXPENSE_CATEGORIES}
+    />
+  );
 }
 
-function SpendingBudgetForm({ monthlyBudgetCents }: { monthlyBudgetCents: number }) {
-  const { t } = useLanguage();
+function SpendingCategorySettingsForm({ categories: initialCategories }: { categories: SpendingCategory[] }) {
+  const { t, language } = useLanguage();
   const { notification } = App.useApp();
   const saveSettings = useSaveMoneySettings();
-  const [budget, setBudget] = useState(monthlyBudgetCents / 100);
+  const [categories, setCategories] = useState(initialCategories);
 
-  const saveBudget = () => {
-    if (!Number.isFinite(budget) || budget < 0) {
-      notification.error({ title: t("Enter a valid monthly budget.") });
+  const activeCategories = categories.filter(({ isActive }) => isActive);
+  const archivedCategories = categories.filter(({ isActive }) => !isActive);
+  const monthlyBudgetCents = getSpendingBudgetCents(categories);
+  const updateCategory = (id: string, updates: Partial<SpendingCategory>) => {
+    setCategories((current) =>
+      current.map((category) => category.id === id ? { ...category, ...updates } : category),
+    );
+  };
+
+  const addCategory = () => {
+    if (categories.length >= MAX_CATEGORY_COUNT) {
+      notification.error({ title: t("You can have up to 32 spending categories.") });
       return;
     }
-    saveSettings.mutate(
-      { currency: "USD", monthlyBudgetCents: Math.round(budget * 100) },
+
+    const baseName = t("New category");
+    let label = baseName;
+    let suffix = 1;
+    while (categories.some((category) => category.label.toLocaleLowerCase() === label.toLocaleLowerCase())) {
+      label = `${baseName} ${suffix}`;
+      suffix += 1;
+    }
+
+    setCategories((current) => [
+      ...current,
       {
-        onSuccess: () => notification.success({ title: t("Monthly spending budget saved.") }),
-        onError: () => notification.error({ title: t("Unable to save monthly spending budget.") }),
+        id: crypto.randomUUID().replaceAll("-", ""),
+        label,
+        budgetCents: 0,
+        color: CATEGORY_COLORS[current.length % CATEGORY_COLORS.length],
+        isActive: true,
+      },
+    ]);
+  };
+
+  const archiveCategory = (category: SpendingCategory) => {
+    if (activeCategories.length <= 1) {
+      notification.error({ title: t("Keep at least one active category.") });
+      return;
+    }
+    updateCategory(category.id, { isActive: false });
+  };
+
+  const saveCategories = () => {
+    const normalizedCategories = categories.map((category) => ({
+      ...category,
+      label: category.label.trim(),
+    }));
+    const labels = normalizedCategories.map(({ label }) => label.toLocaleLowerCase());
+    const budget = getSpendingBudgetCents(normalizedCategories);
+
+    if (normalizedCategories.some(({ label }) => !label) || new Set(labels).size !== labels.length) {
+      notification.error({ title: t("Category names must be non-empty and unique.") });
+      return;
+    }
+    if (budget > 1_000_000_000) {
+      notification.error({ title: t("The active category budgets exceed the allowed monthly budget.") });
+      return;
+    }
+
+    saveSettings.mutate(
+      { currency: "USD", monthlyBudgetCents: budget, categories: normalizedCategories },
+      {
+        onSuccess: () => notification.success({ title: t("Spending categories saved.") }),
+        onError: () => notification.error({ title: t("Unable to save spending categories.") }),
       },
     );
   };
 
+  const renderCategory = (category: SpendingCategory, archived = false) => (
+    <li
+      key={category.id}
+      className="grid gap-3 rounded-2xl border border-slate-200/80 bg-white p-3 sm:grid-cols-[minmax(0,1fr)_12rem_auto] sm:items-center sm:p-4"
+    >
+      <Input
+        size="large"
+        aria-label={t("Category name")}
+        value={category.label}
+        maxLength={50}
+        disabled={archived}
+        onChange={(event) => updateCategory(category.id, { label: event.target.value })}
+      />
+      <InputNumber
+        size="large"
+        aria-label={`${category.label} ${t("Budget limit")}`}
+        min={0}
+        max={10_000_000}
+        precision={2}
+        step={25}
+        prefix="$"
+        value={category.budgetCents / 100}
+        disabled={archived}
+        onChange={(value) =>
+          updateCategory(category.id, { budgetCents: Math.round((value ?? 0) * 100) })
+        }
+        className="w-full!"
+      />
+      {archived ? (
+        <Button
+          size="large"
+          icon={<ArchiveRestore size={16} />}
+          onClick={() => updateCategory(category.id, { isActive: true })}
+        >
+          {t("Restore")}
+        </Button>
+      ) : (
+        <Button
+          size="large"
+          icon={<Archive size={16} />}
+          onClick={() => archiveCategory(category)}
+          disabled={activeCategories.length <= 1}
+        >
+          {t("Archive")}
+        </Button>
+      )}
+    </li>
+  );
+
   return (
     <div className="space-y-5 px-4 py-4 sm:px-5">
       <div>
-        <h2 className="text-sm font-semibold text-slate-900">{t("Monthly spending budget")}</h2>
+        <h2 className="text-sm font-semibold text-slate-900">{t("Spending categories")}</h2>
         <p className="mt-1 text-xs leading-5 text-slate-500">
-          {t("This budget is used for the monthly spending summary and category progress.")}
+          {t("Update category names and limits, add categories, or archive ones you no longer use.")}
         </p>
       </div>
-      <label className="block space-y-1.5 sm:max-w-md">
-        <span className="text-sm font-medium text-slate-700">{t("Monthly budget (USD)")}</span>
-        <InputNumber
-          aria-label={t("Monthly budget (USD)")}
-          min={0}
-          max={10_000_000}
-          precision={2}
-          step={100}
-          prefix="$"
-          value={budget}
-          onChange={(value) => setBudget(value ?? 0)}
-          className="w-full!"
-        />
-      </label>
-      <Button
-        type="primary"
-        onClick={saveBudget}
-        loading={saveSettings.isPending}
-        disabled={saveSettings.isPending}
-      >
-        {t("Save budget")}
-      </Button>
+
+      <div className="flex flex-wrap items-end justify-between gap-3 rounded-2xl border border-blue-100 bg-linear-to-br from-blue-50/80 to-indigo-50/50 p-4">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-wide text-blue-700">
+            {t("Monthly budget")}
+          </p>
+          <p className="mt-1 text-2xl font-bold tabular-nums tracking-tight text-slate-950">
+            {formatBudget(monthlyBudgetCents, language === "km" ? "km-KH" : "en-US")}
+          </p>
+        </div>
+        <p className="max-w-sm text-xs leading-5 text-slate-600">
+          {t("Monthly budget is the sum of active category budgets.")}
+        </p>
+      </div>
+
+      <ul className="space-y-2.5">
+        {activeCategories.map((category) => renderCategory(category))}
+      </ul>
+
+      {archivedCategories.length > 0 && (
+        <div className="space-y-2.5">
+          <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+            {t("Archived categories")}
+          </h3>
+          <ul className="space-y-2.5">
+            {archivedCategories.map((category) => renderCategory(category, true))}
+          </ul>
+        </div>
+      )}
+
+      <div className="flex flex-col-reverse gap-2 border-t border-slate-100 pt-4 sm:flex-row sm:justify-between">
+        <Button size="large" icon={<Plus size={16} />} onClick={addCategory}>
+          {t("Add category")}
+        </Button>
+        <Button
+          size="large"
+          type="primary"
+          onClick={saveCategories}
+          loading={saveSettings.isPending}
+          disabled={saveSettings.isPending}
+        >
+          {t("Save category settings")}
+        </Button>
+      </div>
     </div>
   );
 }

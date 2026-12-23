@@ -3,6 +3,7 @@ import { NextRequest } from "next/server";
 import db from "@/db/db";
 import { spendingExpensesTable } from "@/db/tables/spending_expenses";
 import { getCurrentAuthUser } from "@/lib/auth/current-user";
+import { getUserSpendingCategories } from "@/lib/spending-categories";
 import { ApiResponse } from "@/shares/types/apiResponse";
 import { isValidDate, parseExpenseInput, toExpenseResponse } from "./validation";
 
@@ -61,7 +62,11 @@ export async function POST(request: NextRequest) {
     } catch {
       return ApiResponse.failed("Request body must be valid JSON", "INVALID_INPUT", 400);
     }
-    const expense = parseExpenseInput(body);
+    const categories = await getUserSpendingCategories(user.id);
+    const activeCategoryIds = new Set(
+      categories.filter(({ isActive }) => isActive).map(({ id }) => id),
+    );
+    const expense = parseExpenseInput(body, activeCategoryIds);
     if (!expense) {
       return ApiResponse.failed("Expense details are invalid", "INVALID_INPUT", 400);
     }

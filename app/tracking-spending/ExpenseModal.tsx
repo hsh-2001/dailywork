@@ -6,14 +6,15 @@ import type { UploadChangeParam, UploadFile } from "antd/es/upload/interface";
 import dayjs, { type Dayjs } from "dayjs";
 import { Paperclip } from "lucide-react";
 import {
-  EXPENSE_CATEGORIES,
   PAYMENT_METHODS,
   type Expense,
   type ExpenseCategoryId,
   type ExpenseCurrency,
   type ExpenseInput,
   type PaymentMethod,
+  type SpendingCategory,
 } from "./spending-data";
+import { useLanguage } from "@/i18n/LanguageProvider";
 
 type ExpenseFormValues = {
   name: string;
@@ -43,14 +44,25 @@ function readReceipt(file: File) {
 type ExpenseModalProps = {
   open: boolean;
   expense: Expense | null;
+  categories: SpendingCategory[];
   onClose: () => void;
   onSave: (expense: ExpenseInput) => Promise<void>;
 };
 
-export default function ExpenseModal({ open, expense, onClose, onSave }: ExpenseModalProps) {
+export default function ExpenseModal({
+  open,
+  expense,
+  categories,
+  onClose,
+  onSave,
+}: ExpenseModalProps) {
   const { message } = AntdApp.useApp();
+  const { t } = useLanguage();
   const [form] = Form.useForm<ExpenseFormValues>();
   const currency = Form.useWatch("currency", form) ?? "USD";
+  const selectableCategories = categories.filter(
+    ({ id, isActive }) => isActive || id === expense?.category,
+  );
 
   useEffect(() => {
     if (!open) return;
@@ -59,7 +71,7 @@ export default function ExpenseModal({ open, expense, onClose, onSave }: Expense
       name: expense?.name ?? "",
       amount: expense ? expense.amountCents / 100 : undefined,
       currency: expense?.currency ?? "USD",
-      category: expense?.category ?? "food",
+      category: expense?.category ?? categories.find(({ isActive }) => isActive)?.id ?? "food",
       date: expense ? dayjs(expense.date) : dayjs(),
       paymentMethod: expense?.paymentMethod ?? "Debit card",
       note: expense?.note ?? "",
@@ -67,7 +79,7 @@ export default function ExpenseModal({ open, expense, onClose, onSave }: Expense
         ? [{ uid: "saved-receipt", name: expense.receiptName, status: "done" }]
         : [],
     });
-  }, [expense, form, open]);
+  }, [categories, expense, form, open]);
 
   const normalizeReceiptList = (event: UploadChangeParam) => event.fileList.slice(-1);
 
@@ -169,7 +181,10 @@ export default function ExpenseModal({ open, expense, onClose, onSave }: Expense
           <Form.Item name="category" label="Category" rules={[{ required: true }]}>
             <Select
               size="large"
-              options={EXPENSE_CATEGORIES.map(({ id, label }) => ({ value: id, label }))}
+              options={selectableCategories.map(({ id, label, isActive }) => ({
+                value: id,
+                label: isActive ? label : `${label} (${t("Archived")})`,
+              }))}
             />
           </Form.Item>
           <Form.Item name="date" label="Date" rules={[{ required: true, message: "Choose a date." }]}>

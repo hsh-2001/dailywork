@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import {
   check,
   integer,
+  jsonb,
   pgTable,
   numeric,
   primaryKey,
@@ -9,6 +10,7 @@ import {
   varchar,
 } from "drizzle-orm/pg-core";
 import { usersTable } from "@/db/tables/users";
+import type { SpendingCategory } from "@/shares/dtos/spending/spendingCategory";
 
 export const moneySettingsTable = pgTable(
   "money_settings",
@@ -29,6 +31,7 @@ export const moneySettingsTable = pgTable(
       .notNull()
       .default(0),
     monthlyBudgetCents: integer("monthly_budget_cents").notNull().default(0),
+    spendingCategories: jsonb("spending_categories").$type<SpendingCategory[]>(),
     updatedAt: timestamp("updated_at").notNull().defaultNow(),
   },
   (table) => [

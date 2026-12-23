@@ -1,6 +1,8 @@
 import type { Expense, ExpenseCategoryId, ExpenseCurrency, PaymentMethod } from "@/shares/dtos/spending/expense";
+import type { SpendingCategory } from "@/shares/dtos/spending/spendingCategory";
 
 export type { Expense, ExpenseCategoryId, ExpenseCurrency, ExpenseInput, PaymentMethod } from "@/shares/dtos/spending/expense";
+export type { SpendingCategory } from "@/shares/dtos/spending/spendingCategory";
 
 export const KHR_PER_USD = 4_000;
 
@@ -26,20 +28,15 @@ export function formatExpenseAmount(
   return `${new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }).format(amountCents / 100)} ៛`;
 }
 
-export const EXPENSE_CATEGORIES: {
-  id: ExpenseCategoryId;
-  label: string;
-  budgetCents: number;
-  color: string;
-}[] = [
-  { id: "food", label: "Food & Dining", budgetCents: 65_000, color: "#f59e0b" },
-  { id: "transportation", label: "Transportation", budgetCents: 30_000, color: "#0ea5e9" },
-  { id: "shopping", label: "Shopping", budgetCents: 45_000, color: "#8b5cf6" },
-  { id: "bills", label: "Bills & Utilities", budgetCents: 100_000, color: "#6366f1" },
-  { id: "entertainment", label: "Entertainment", budgetCents: 25_000, color: "#ec4899" },
-  { id: "healthcare", label: "Healthcare", budgetCents: 35_000, color: "#10b981" },
-  { id: "education", label: "Education", budgetCents: 35_000, color: "#14b8a6" },
-  { id: "other", label: "Other", budgetCents: 15_000, color: "#64748b" },
+export const EXPENSE_CATEGORIES: SpendingCategory[] = [
+  { id: "food", label: "Food & Dining", budgetCents: 65_000, color: "#f59e0b", isActive: true },
+  { id: "transportation", label: "Transportation", budgetCents: 30_000, color: "#0ea5e9", isActive: true },
+  { id: "shopping", label: "Shopping", budgetCents: 45_000, color: "#8b5cf6", isActive: true },
+  { id: "bills", label: "Bills & Utilities", budgetCents: 100_000, color: "#6366f1", isActive: true },
+  { id: "entertainment", label: "Entertainment", budgetCents: 25_000, color: "#ec4899", isActive: true },
+  { id: "healthcare", label: "Healthcare", budgetCents: 35_000, color: "#10b981", isActive: true },
+  { id: "education", label: "Education", budgetCents: 35_000, color: "#14b8a6", isActive: true },
+  { id: "other", label: "Other", budgetCents: 15_000, color: "#64748b", isActive: true },
 ];
 
 export const PAYMENT_METHODS: PaymentMethod[] = [
@@ -51,9 +48,27 @@ export const PAYMENT_METHODS: PaymentMethod[] = [
 ];
 
 export const MONTHLY_BUDGET_CENTS = EXPENSE_CATEGORIES.reduce(
-  (total, category) => total + category.budgetCents,
+  (total, category) => total + (category.isActive ? category.budgetCents : 0),
   0,
 );
+
+export function getSpendingBudgetCents(categories: SpendingCategory[]) {
+  return categories.reduce(
+    (total, category) => total + (category.isActive ? category.budgetCents : 0),
+    0,
+  );
+}
+
+export function getDefaultSpendingCategories(monthlyBudgetCents = MONTHLY_BUDGET_CENTS) {
+  const scale = monthlyBudgetCents / MONTHLY_BUDGET_CENTS;
+  const categories = EXPENSE_CATEGORIES.map((category) => ({
+    ...category,
+    budgetCents: Math.round(category.budgetCents * scale),
+  }));
+  const allocated = categories.reduce((total, category) => total + category.budgetCents, 0);
+  categories[categories.length - 1].budgetCents += monthlyBudgetCents - allocated;
+  return categories;
+}
 
 export function getMonthKey(date = new Date()) {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
@@ -116,7 +131,7 @@ export function calculateDailySeries(expenses: Expense[], monthKey: string) {
 export function calculateCategorySpending(
   expenses: Expense[],
   monthKey: string,
-  monthlyBudgetCents = MONTHLY_BUDGET_CENTS,
+  categories: SpendingCategory[] = EXPENSE_CATEGORIES,
 ) {
   const totals = new Map<ExpenseCategoryId, number>();
   for (const expense of expenses) {
@@ -127,18 +142,26 @@ export function calculateCategorySpending(
     );
   }
   const totalSpending = Array.from(totals.values()).reduce((total, amount) => total + amount, 0);
-  const budgetScale = monthlyBudgetCents / MONTHLY_BUDGET_CENTS;
-  return EXPENSE_CATEGORIES.map((category) => {
+  return categories
+    .filter((category) => category.isActive || (totals.get(category.id) ?? 0) > 0)
+    .map((category) => {
     const amountCents = totals.get(category.id) ?? 0;
-    const budgetCents = Math.round(category.budgetCents * budgetScale);
+    const budgetCents = category.isActive ? category.budgetCents : 0;
     return {
       ...category,
       budgetCents,
       amountCents,
       share: totalSpending > 0 ? amountCents / totalSpending : 0,
-      budgetUsage: budgetCents > 0 ? amountCents / budgetCents : amountCents > 0 ? 1 : 0,
+      budgetUsage: !category.isActive
+        ? 0
+        : budgetCents > 0
+          ? amountCents / budgetCents
+          : amountCents > 0
+            ? 1
+            : 0,
     };
-  }).sort((left, right) => right.amountCents - left.amountCents);
+  })
+    .sort((left, right) => right.amountCents - left.amountCents);
 }
 
 export function calculateSummary(

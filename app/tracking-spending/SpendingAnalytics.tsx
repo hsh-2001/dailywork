@@ -10,10 +10,12 @@ import {
   calculateMonthlySeries,
   getMonthLabel,
   type Expense,
+  type SpendingCategory,
 } from "./spending-data";
 
 type SpendingAnalyticsProps = {
   expenses: Expense[];
+  categories: SpendingCategory[];
   monthKey: string;
   loading: boolean;
 };
@@ -26,7 +28,12 @@ const formatMoney = (cents: number, locale: string) =>
     maximumFractionDigits: 2,
   }).format(cents / 100);
 
-export default function SpendingAnalytics({ expenses, monthKey, loading }: SpendingAnalyticsProps) {
+export default function SpendingAnalytics({
+  expenses,
+  categories,
+  monthKey,
+  loading,
+}: SpendingAnalyticsProps) {
   const { language } = useLanguage();
   const locale = language === "km" ? "km-KH" : "en-US";
   const dailySeries = useMemo(
@@ -38,8 +45,9 @@ export default function SpendingAnalytics({ expenses, monthKey, loading }: Spend
     [expenses, monthKey],
   );
   const categorySeries = useMemo(
-    () => calculateCategorySpending(expenses, monthKey).filter(({ amountCents }) => amountCents > 0),
-    [expenses, monthKey],
+    () => calculateCategorySpending(expenses, monthKey, categories)
+      .filter(({ amountCents }) => amountCents > 0),
+    [categories, expenses, monthKey],
   );
   const monthLabel = getMonthLabel(monthKey, locale);
   const formatTooltip = (value: number) => formatMoney(value, locale);

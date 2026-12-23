@@ -1,29 +1,23 @@
-import { and, eq } from "drizzle-orm";
 import { NextRequest } from "next/server";
 import db from "@/db/db";
 import { moneySettingsTable } from "@/db/tables/money_settings";
-import { MONTHLY_BUDGET_CENTS } from "@/app/tracking-spending/spending-data";
 import { getCurrentAuthUser } from "@/lib/auth/current-user";
 import { invalidateUserDataCache } from "@/lib/temp-cache";
 import { ApiResponse } from "@/shares/types/apiResponse";
 import type { MoneySetting } from "@/shares/dtos/money-settings/moneySetting";
+import { getSpendingBudgetCents } from "@/app/tracking-spending/spending-data";
+import { getUserSpendingCategories, parseSpendingCategories } from "@/lib/spending-categories";
 
 export async function GET() {
   try {
     const user = await getCurrentAuthUser();
     if (!user) return ApiResponse.failed("Authentication required", "UNAUTHORIZED", 401);
 
-    const [savedSetting] = await db
-      .select({ monthlyBudgetCents: moneySettingsTable.monthlyBudgetCents })
-      .from(moneySettingsTable)
-      .where(and(
-        eq(moneySettingsTable.userId, user.id),
-        eq(moneySettingsTable.currency, "USD"),
-      ))
-      .limit(1);
+    const categories = await getUserSpendingCategories(user.id);
     const setting: MoneySetting = {
       currency: "USD",
-      monthlyBudgetCents: savedSetting?.monthlyBudgetCents ?? MONTHLY_BUDGET_CENTS,
+      monthlyBudgetCents: getSpendingBudgetCents(categories),
+      categories,
     };
     return ApiResponse.success(setting, "Money settings retrieved successfully");
   } catch (error) {
@@ -43,38 +37,49 @@ export async function PUT(request: NextRequest) {
     } catch {
       return ApiResponse.failed("Request body must be valid JSON", "INVALID_INPUT", 400);
     }
-    if (
-      typeof body !== "object" ||
-      body === null ||
-      Array.isArray(body) ||
-      !("monthlyBudgetCents" in body) ||
-      typeof body.monthlyBudgetCents !== "number" ||
-      !Number.isInteger(body.monthlyBudgetCents) ||
-      body.monthlyBudgetCents < 0 ||
-      body.monthlyBudgetCents > 1_000_000_000
-    ) {
+    if (typeof body !== "object" || body === null || Array.isArray(body)) {
       return ApiResponse.failed(
-        "Monthly budget must be a non-negative amount in cents.",
+        "Money settings are invalid.",
         "INVALID_INPUT",
         400,
       );
     }
+    const settings = body as Record<string, unknown>;
+    const categories = parseSpendingCategories(settings.categories);
+    if (!categories || ("currency" in settings && settings.currency !== "USD")) {
+      return ApiResponse.failed("Spending categories are invalid.", "INVALID_INPUT", 400);
+    }
+    const existingCategories = await getUserSpendingCategories(user.id);
+    const submittedIds = new Set(categories.map(({ id }) => id));
+    if (existingCategories.some(({ id }) => !submittedIds.has(id))) {
+      return ApiResponse.failed(
+        "Existing categories must be archived rather than removed.",
+        "INVALID_INPUT",
+        400,
+      );
+    }
+    const monthlyBudgetCents = getSpendingBudgetCents(categories);
 
     const [savedSetting] = await db
       .insert(moneySettingsTable)
       .values({
         userId: user.id,
         currency: "USD",
-        monthlyBudgetCents: body.monthlyBudgetCents,
+        monthlyBudgetCents,
+        spendingCategories: categories,
       })
       .onConflictDoUpdate({
         target: [moneySettingsTable.userId, moneySettingsTable.currency],
         set: {
-          monthlyBudgetCents: body.monthlyBudgetCents,
+          monthlyBudgetCents,
+          spendingCategories: categories,
           updatedAt: new Date(),
         },
       })
-      .returning({ monthlyBudgetCents: moneySettingsTable.monthlyBudgetCents });
+      .returning({
+        monthlyBudgetCents: moneySettingsTable.monthlyBudgetCents,
+        spendingCategories: moneySettingsTable.spendingCategories,
+      });
 
     await Promise.all([
       invalidateUserDataCache(user.id, "salary-settings"),
@@ -83,6 +88,7 @@ export async function PUT(request: NextRequest) {
     return ApiResponse.success({
       currency: "USD",
       monthlyBudgetCents: savedSetting.monthlyBudgetCents,
+      categories: savedSetting.spendingCategories ?? categories,
     }, "Money settings saved successfully");
   } catch (error) {
     console.error("Error saving money settings:", error);

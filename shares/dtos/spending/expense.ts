@@ -1,12 +1,4 @@
-export type ExpenseCategoryId =
-  | "food"
-  | "transportation"
-  | "shopping"
-  | "bills"
-  | "entertainment"
-  | "healthcare"
-  | "education"
-  | "other";
+export type ExpenseCategoryId = string;
 
 export type PaymentMethod =
   | "Credit card"

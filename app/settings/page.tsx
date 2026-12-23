@@ -94,9 +94,9 @@ export default function SettingsPage() {
                 <WalletCards size={18} aria-hidden="true" />
               </span>
               <span>
-                <span className="block text-sm font-medium text-slate-800">{t("Spending budget")}</span>
+                <span className="block text-sm font-medium text-slate-800">{t("Spending categories")}</span>
                 <span className="mt-0.5 block text-xs text-slate-500 sm:text-sm">
-                  {t("Set your monthly spending budget.")}
+                  {t("Manage spending categories and budgets.")}
                 </span>
               </span>
             </span>

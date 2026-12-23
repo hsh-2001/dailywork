@@ -3,6 +3,7 @@ import { NextRequest } from "next/server";
 import db from "@/db/db";
 import { spendingExpensesTable } from "@/db/tables/spending_expenses";
 import { getCurrentAuthUser } from "@/lib/auth/current-user";
+import { getUserSpendingCategories } from "@/lib/spending-categories";
 import { ApiResponse } from "@/shares/types/apiResponse";
 import { parseExpenseInput, toExpenseResponse } from "../validation";
 
@@ -21,13 +22,25 @@ export async function PUT(request: NextRequest) {
     const id = getExpenseId(request);
     if (!id) return ApiResponse.failed("Invalid expense ID", "INVALID_INPUT", 400);
 
+    const [existing] = await db
+      .select({ category: spendingExpensesTable.category })
+      .from(spendingExpensesTable)
+      .where(and(eq(spendingExpensesTable.id, id), eq(spendingExpensesTable.userId, user.id)))
+      .limit(1);
+    if (!existing) return ApiResponse.failed("Expense not found", "NOT_FOUND", 404);
+
     let body: unknown;
     try {
       body = await request.json();
     } catch {
       return ApiResponse.failed("Request body must be valid JSON", "INVALID_INPUT", 400);
     }
-    const expense = parseExpenseInput(body);
+    const categories = await getUserSpendingCategories(user.id);
+    const allowedCategoryIds = new Set(
+      categories.filter(({ isActive }) => isActive).map(({ id }) => id),
+    );
+    allowedCategoryIds.add(existing.category);
+    const expense = parseExpenseInput(body, allowedCategoryIds);
     if (!expense) {
       return ApiResponse.failed("Expense details are invalid", "INVALID_INPUT", 400);
     }

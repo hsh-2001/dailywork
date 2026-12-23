@@ -1,13 +1,15 @@
-import { EXPENSE_CATEGORIES, PAYMENT_METHODS } from "@/app/tracking-spending/spending-data";
 import type { Expense, ExpenseCurrency, ExpenseInput } from "@/shares/dtos/spending/expense";
+import { PAYMENT_METHODS } from "@/app/tracking-spending/spending-data";
 import { spendingExpensesTable } from "@/db/tables/spending_expenses";
 
-const categoryIds = new Set<string>(EXPENSE_CATEGORIES.map(({ id }) => id));
 const paymentMethods = new Set<string>(PAYMENT_METHODS);
 const currencies = new Set(["USD", "KHR"]);
 
-function isExpenseCategory(value: string): value is ExpenseInput["category"] {
-  return categoryIds.has(value);
+function isExpenseCategory(
+  value: string,
+  allowedCategoryIds: ReadonlySet<string>,
+): value is ExpenseInput["category"] {
+  return /^[a-z0-9-]{1,32}$/i.test(value) && allowedCategoryIds.has(value);
 }
 
 function isPaymentMethod(value: string): value is ExpenseInput["paymentMethod"] {
@@ -29,7 +31,10 @@ function isValidReceiptDataUrl(value: string) {
     /^data:(?:image\/(?:png|jpeg|webp)|application\/pdf);base64,[A-Za-z0-9+/]+={0,2}$/.test(value);
 }
 
-export function parseExpenseInput(value: unknown): ExpenseInput | null {
+export function parseExpenseInput(
+  value: unknown,
+  allowedCategoryIds: ReadonlySet<string>,
+): ExpenseInput | null {
   if (typeof value !== "object" || value === null || Array.isArray(value)) return null;
   const body = value as Record<string, unknown>;
   const name = typeof body.name === "string" ? body.name.trim() : "";
@@ -50,7 +55,7 @@ export function parseExpenseInput(value: unknown): ExpenseInput | null {
     !isExpenseCurrency(currency) ||
     (currency === "KHR" && body.amountCents % 100 !== 0) ||
     typeof body.category !== "string" ||
-    !isExpenseCategory(body.category) ||
+    !isExpenseCategory(body.category, allowedCategoryIds) ||
     !isValidDate(date) ||
     typeof body.paymentMethod !== "string" ||
     !isPaymentMethod(body.paymentMethod) ||
@@ -93,7 +98,7 @@ export function toExpenseResponse(
   if (!isExpenseCurrency(row.currency)) {
     throw new Error("Stored expense has an invalid currency.");
   }
-  if (!isExpenseCategory(row.category) || !isPaymentMethod(row.paymentMethod)) {
+  if (!/^[a-z0-9-]{1,32}$/i.test(row.category) || !isPaymentMethod(row.paymentMethod)) {
     throw new Error("Stored expense has an invalid category or payment method.");
   }
   if (row.status !== "PAID") throw new Error("Stored expense has an invalid status.");
