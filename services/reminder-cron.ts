@@ -16,7 +16,6 @@ type WaterReminderMessageSettings = {
   intervalMinutes: number;
   goalMl: number;
   servingMl: number;
-  reminderMessage: string;
 };
 type TelegramReplyMarkup = {
   inline_keyboard: Array<Array<{ text: string; callback_data: string }>>;
@@ -99,52 +98,13 @@ function formatReminderInterval(minutes: number) {
     : `${minutes} minutes`;
 }
 
-function getDailyTrackingUrl() {
-  let trackingUrl =
-    process.env.DAILY_TRACKING_URL ||
-    "https://dailywork-one.pages.dev/daily-tracking/";
-  try {
-    const parsedUrl = new URL(trackingUrl);
-    if (
-      parsedUrl.protocol !== "https:" ||
-      parsedUrl.username ||
-      parsedUrl.password
-    ) {
-      throw new Error(
-        "DAILY_TRACKING_URL must be an HTTPS URL without embedded credentials",
-      );
-    }
-    trackingUrl = parsedUrl.toString();
-  } catch (error) {
-    console.error(
-      "Invalid DAILY_TRACKING_URL; using the default Daily Tracking page",
-      error,
-    );
-    trackingUrl = "https://dailywork-one.pages.dev/daily-tracking/";
-  }
-  return trackingUrl;
-}
-
 function formatWaterReminder(settings: WaterReminderMessageSettings) {
   const formatMl = (amount: number) => amount.toLocaleString("en-US");
-  const trackingUrl = getDailyTrackingUrl();
-
-  const messageTemplate = settings.reminderMessage;
-  if (/\{(?:servingMl|goalMl|interval|trackingUrl)\}/.test(messageTemplate)) {
-    return formatTelegramMessage(messageTemplate)
-      .replaceAll("{servingMl}", formatMl(settings.servingMl))
-      .replaceAll("{goalMl}", formatMl(settings.goalMl))
-      .replaceAll(
-        "{interval}",
-        formatReminderInterval(settings.intervalMinutes),
-      )
-      .replaceAll("{trackingUrl}", escapeTelegramHtml(trackingUrl));
-  }
 
   return [
     "💧 <b>ផឹកទឹក HYDRATION BREAK</b>",
     "",
-    formatTelegramMessage(settings.reminderMessage),
+    formatTelegramMessage("A quick reminder to pause and drink some water."),
     "",
     `🥤 <b>Drink now</b> · ${formatMl(settings.servingMl)} ml`,
     `🎯 <b>Daily target</b> · ${formatMl(settings.goalMl)} ml`,
@@ -284,7 +244,6 @@ export async function runDueReminders(now = new Date()) {
       intervalMinutes: waterReminderSettingsTable.intervalMinutes,
       goalMl: waterReminderSettingsTable.goalMl,
       servingMl: waterReminderSettingsTable.servingMl,
-      reminderMessage: waterReminderSettingsTable.reminderMessage,
       nextReminderAt: waterReminderSettingsTable.nextReminderAt,
     })
     .from(waterReminderSettingsTable)
@@ -391,7 +350,6 @@ export async function runDueReminders(now = new Date()) {
       quietHoursStart: waterReminderSettingsTable.quietHoursStart,
       quietHoursEnd: waterReminderSettingsTable.quietHoursEnd,
       intervalMinutes: healthReminderSettingsTable.eyeReminderIntervalMinutes,
-      reminderMessage: healthReminderSettingsTable.eyeReminderMessage,
       nextReminderAt: healthReminderSettingsTable.nextEyeReminderAt,
     })
     .from(healthReminderSettingsTable)
@@ -433,10 +391,7 @@ export async function runDueReminders(now = new Date()) {
   }
   const eyeFailed: typeof eyeToClaim = [];
   for (const [index, settings] of claimedEyes.entries()) {
-    const text = formatTelegramMessage(
-      settings.reminderMessage ||
-        DEFAULT_EYE_REMINDER_MESSAGE,
-    );
+    const text = formatTelegramMessage(DEFAULT_EYE_REMINDER_MESSAGE);
     const replyMarkup = eyeActionsInserted ? wellnessTrackingMarkup(eyeActions[index].id, "eye", 1) : undefined;
     const sent = await sendTelegramMessage(
       settings.telegramChatId,
@@ -466,8 +421,6 @@ export async function runDueReminders(now = new Date()) {
       intervalMinutes:
         healthReminderSettingsTable.movementReminderIntervalMinutes,
       movementQuickAddMinutes: healthReminderSettingsTable.movementQuickAddMinutes,
-      reminderMessage: healthReminderSettingsTable.movementReminderMessage,
-      actionMessages: healthReminderSettingsTable.movementReminderActions,
       nextReminderAt: healthReminderSettingsTable.nextMovementReminderAt,
     })
     .from(healthReminderSettingsTable)
@@ -509,10 +462,7 @@ export async function runDueReminders(now = new Date()) {
   }
   const movementFailed: typeof movementToClaim = [];
   for (const [index, settings] of claimedMovements.entries()) {
-    const movementMessage = getRandomMovementReminder(
-      settings.reminderMessage,
-      settings.actionMessages,
-    );
+    const movementMessage = getRandomMovementReminder();
     const text = formatTelegramMessage(movementMessage);
     const replyMarkup = movementActionsInserted ? wellnessTrackingMarkup(movementActions[index].id, "movement", settings.movementQuickAddMinutes) : undefined;
     const sent = await sendTelegramMessage(

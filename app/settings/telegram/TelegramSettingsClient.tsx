@@ -17,7 +17,6 @@ type WaterSettings = {
   intervalMinutes: number;
   goalMl: number;
   servingMl: number;
-  reminderMessage: string;
 };
 
 const defaults: WaterSettings = {
@@ -31,7 +30,6 @@ const defaults: WaterSettings = {
   intervalMinutes: 60,
   goalMl: 2000,
   servingMl: 250,
-  reminderMessage: "A quick reminder to pause and drink some water.",
 };
 
 export default function TelegramSettingsClient() {

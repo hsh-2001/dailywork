@@ -1,12 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Alert, App, Button, Card, Col, Input, InputNumber, Progress, Row, Select, Space, Statistic, Switch, Tabs, Tag, TimePicker, Typography } from "antd";
-import { CalendarDays, Check, Droplets, Eye, Minus, PersonStanding, Pencil, Plus, Shuffle, Trash2 } from "lucide-react";
-import { DEFAULT_MOVEMENT_REMINDER_ACTIONS, RANDOM_MOVEMENT_REMINDER, SELECTED_MOVEMENT_REMINDERS_PREFIX, buildMovementReminderMessage, getSelectedMovementActionIndices, normalizeMovementReminderActions, type MovementReminderAction } from "@/utils/movement-reminder-messages";
-import { DEFAULT_EYE_REMINDER_MESSAGE } from "@/utils/eye-reminder-message";
+import { Alert, App, Button, Card, Col, InputNumber, Progress, Row, Select, Space, Statistic, Switch, Tabs, Tag, TimePicker, Typography } from "antd";
+import { CalendarDays, Check, Droplets, Eye, Minus, PersonStanding, Plus } from "lucide-react";
 import CustomSchedulesPanel from "./CustomSchedulesPanel";
-import TelegramMessageInput from "@/components/TelegramMessageInput";
 import { translateNotificationMessage, useLanguage } from "@/i18n/LanguageProvider";
 import { trackingDayKey } from "@/utils/tracking-day";
 import dayjs from "dayjs";
@@ -18,7 +15,7 @@ const WELLNESS_SETTINGS_KEY = "daily-work-wellness-settings";
 const TRACKING_TAB_KEY = "daily-work-tracking-tab";
 const toClockValue = (value: string) => dayjs(`2000-01-01T${value}:00`);
 
-type Settings = { enabled: boolean; intervalMinutes: number; goalMl: number; servingMl: number; telegramEnabled: boolean; telegramChatId: string; reminderMessage: string; dailyResetAt: string };
+type Settings = { enabled: boolean; intervalMinutes: number; goalMl: number; servingMl: number; telegramEnabled: boolean; telegramChatId: string; dailyResetAt: string };
 type Progress = { date: string; amountMl: number };
 type WellnessProgress = { eyeDate: string; eyeBreaks: number; movementDate: string; movementMinutes: number };
 type TrackingTab = "water" | "eyes" | "body" | "other";
@@ -32,13 +29,10 @@ type WellnessSettings = {
   movementDailyResetAt: string;
   eyeRemindersEnabled: boolean;
   eyeReminderIntervalMinutes: number;
-  eyeReminderMessage: string;
   movementRemindersEnabled: boolean;
   movementReminderIntervalMinutes: number;
-  movementReminderMessage: string;
-  movementReminderActions: MovementReminderAction[];
 };
-const DEFAULT_SETTINGS: Settings = { enabled: false, intervalMinutes: 60, goalMl: 2000, servingMl: 250, telegramEnabled: false, telegramChatId: "", reminderMessage: "A quick reminder to pause and drink some water.", dailyResetAt: "00:00" };
+const DEFAULT_SETTINGS: Settings = { enabled: false, intervalMinutes: 60, goalMl: 2000, servingMl: 250, telegramEnabled: false, telegramChatId: "", dailyResetAt: "00:00" };
 const DEFAULT_WELLNESS_PROGRESS: WellnessProgress = { eyeDate: "", eyeBreaks: 0, movementDate: "", movementMinutes: 0 };
 const DEFAULT_WELLNESS_SETTINGS: WellnessSettings = {
   eyeBreakGoal: 8,
@@ -50,15 +44,9 @@ const DEFAULT_WELLNESS_SETTINGS: WellnessSettings = {
   movementDailyResetAt: "00:00",
   eyeRemindersEnabled: false,
   eyeReminderIntervalMinutes: 20,
-  eyeReminderMessage: DEFAULT_EYE_REMINDER_MESSAGE,
   movementRemindersEnabled: false,
   movementReminderIntervalMinutes: 60,
-  movementReminderMessage: DEFAULT_MOVEMENT_REMINDER_ACTIONS[0].message,
-  movementReminderActions: DEFAULT_MOVEMENT_REMINDER_ACTIONS,
 };
-function getMovementActionsToEdit(message: string, actionCount: number) {
-  return getSelectedMovementActionIndices(message, actionCount);
-}
 
 function readJson<T>(key: string, fallback: T): T {
   try { return JSON.parse(localStorage.getItem(key) ?? "null") ?? fallback; }
@@ -75,7 +63,6 @@ export default function DailyTrackingClient() {
   const [activeTab, setActiveTab] = useState<TrackingTab>("water");
   const [settingsSaveState, setSettingsSaveState] = useState<"ready" | "saving" | "saved" | "error">("ready");
   const [settingsLoaded, setSettingsLoaded] = useState(false);
-  const [editingMovementActionIndex, setEditingMovementActionIndex] = useState<number | null>(null);
   const settingsEditedDuringLoad = useRef(false);
 
   const persistSettings = (waterSettings: Settings, healthSettings: WellnessSettings) => {
@@ -94,12 +81,25 @@ export default function DailyTrackingClient() {
 
   useEffect(() => {
     const savedTab = localStorage.getItem(TRACKING_TAB_KEY);
-    const localSaved = readJson<Partial<Settings> | null>(WATER_SETTINGS_KEY, null);
+    const localSaved = readJson<(Partial<Settings> & { reminderMessage?: string }) | null>(WATER_SETTINGS_KEY, null);
+    if (localSaved && delete localSaved.reminderMessage) {
+      localStorage.setItem(WATER_SETTINGS_KEY, JSON.stringify(localSaved));
+    }
     const localSettings = { ...DEFAULT_SETTINGS, ...localSaved };
     const progress = readJson<Progress>(WATER_PROGRESS_KEY, { date: "", amountMl: 0 });
     const savedWellness = readJson<Partial<WellnessProgress> & { date?: string }>(WELLNESS_PROGRESS_KEY, {});
-    const localWellnessSettings = { ...DEFAULT_WELLNESS_SETTINGS, ...readJson<Partial<WellnessSettings>>(WELLNESS_SETTINGS_KEY, {}) };
-    localWellnessSettings.movementReminderActions = normalizeMovementReminderActions(localWellnessSettings.movementReminderActions);
+    const savedWellnessSettings = readJson<Partial<WellnessSettings> & {
+      eyeReminderMessage?: string;
+      movementReminderMessage?: string;
+      movementReminderActions?: unknown;
+    }>(WELLNESS_SETTINGS_KEY, {});
+    const removedLegacyEyeMessage = delete savedWellnessSettings.eyeReminderMessage;
+    const removedLegacyMovementMessage = delete savedWellnessSettings.movementReminderMessage;
+    const removedLegacyMovementActions = delete savedWellnessSettings.movementReminderActions;
+    if (removedLegacyEyeMessage || removedLegacyMovementMessage || removedLegacyMovementActions) {
+      localStorage.setItem(WELLNESS_SETTINGS_KEY, JSON.stringify(savedWellnessSettings));
+    }
+    const localWellnessSettings = { ...DEFAULT_WELLNESS_SETTINGS, ...savedWellnessSettings };
     void Promise.resolve().then(() => {
       if (savedTab === "water" || savedTab === "eyes" || savedTab === "body" || savedTab === "other") setActiveTab(savedTab);
       if (localSaved) setSettings(localSettings);
@@ -134,11 +134,8 @@ export default function DailyTrackingClient() {
             movementDailyResetAt: remote.movementDailyResetAt,
             eyeRemindersEnabled: remote.eyeRemindersEnabled,
             eyeReminderIntervalMinutes: remote.eyeReminderIntervalMinutes,
-            eyeReminderMessage: remote.eyeReminderMessage,
             movementRemindersEnabled: remote.movementRemindersEnabled,
             movementReminderIntervalMinutes: remote.movementReminderIntervalMinutes,
-            movementReminderMessage: remote.movementReminderMessage,
-            movementReminderActions: normalizeMovementReminderActions(remote.movementReminderActions),
           });
           localStorage.setItem(WATER_SETTINGS_KEY, JSON.stringify(remote));
           localStorage.setItem(WELLNESS_SETTINGS_KEY, JSON.stringify({
@@ -151,11 +148,8 @@ export default function DailyTrackingClient() {
             movementDailyResetAt: remote.movementDailyResetAt,
             eyeRemindersEnabled: remote.eyeRemindersEnabled,
             eyeReminderIntervalMinutes: remote.eyeReminderIntervalMinutes,
-            eyeReminderMessage: remote.eyeReminderMessage,
             movementRemindersEnabled: remote.movementRemindersEnabled,
             movementReminderIntervalMinutes: remote.movementReminderIntervalMinutes,
-            movementReminderMessage: remote.movementReminderMessage,
-            movementReminderActions: normalizeMovementReminderActions(remote.movementReminderActions),
           }));
           setSettingsSaveState("saved");
         } else if (localSaved) {
@@ -364,44 +358,6 @@ export default function DailyTrackingClient() {
     persistSettings(settings, next);
   };
 
-  const movementActions = normalizeMovementReminderActions(wellnessSettings.movementReminderActions);
-  const selectedMovementActions = getMovementActionsToEdit(
-    wellnessSettings.movementReminderMessage,
-    movementActions.length,
-  );
-  const randomizeAllMovementActions = wellnessSettings.movementReminderMessage === RANDOM_MOVEMENT_REMINDER;
-
-  const addMovementAction = () => {
-    if (movementActions.length >= 20) return;
-    const nextActions = [...movementActions];
-    const newIndex = nextActions.length;
-    const title = "✨ NEW MOVEMENT ACTION";
-    const description = "Describe a short movement or stretch break.";
-    nextActions.push({ title, description, message: `${title}\n\n${description}` });
-    const nextSelection = randomizeAllMovementActions
-      ? RANDOM_MOVEMENT_REMINDER
-      : `${SELECTED_MOVEMENT_REMINDERS_PREFIX}${JSON.stringify([...selectedMovementActions, newIndex])}`;
-    setEditingMovementActionIndex(newIndex);
-    updateWellnessSettings({ movementReminderActions: nextActions, movementReminderMessage: nextSelection });
-  };
-
-  const removeMovementAction = (index: number) => {
-    if (movementActions.length <= 1) return;
-    const nextActions = movementActions.filter((_, actionIndex) => actionIndex !== index);
-    const nextIndices = selectedMovementActions
-      .filter((selectedIndex) => selectedIndex !== index)
-      .map((selectedIndex) => selectedIndex > index ? selectedIndex - 1 : selectedIndex);
-    const nextSelection = randomizeAllMovementActions
-      ? RANDOM_MOVEMENT_REMINDER
-      : nextIndices.length
-        ? `${SELECTED_MOVEMENT_REMINDERS_PREFIX}${JSON.stringify(nextIndices)}`
-        : wellnessSettings.movementReminderMessage;
-    setEditingMovementActionIndex((current) => current === index
-      ? null
-      : current !== null && current > index ? current - 1 : current);
-    updateWellnessSettings({ movementReminderActions: nextActions, movementReminderMessage: nextSelection });
-  };
-
   const progress = Math.min(100, Math.round((amount / settings.goalMl) * 100));
   const { Title, Text } = Typography;
   const waterSettingsPanel = (
@@ -423,16 +379,6 @@ export default function DailyTrackingClient() {
             <Switch id="water-reminders-switch" checked={settings.enabled} onChange={(enabled) => saveSettings({ ...settings, enabled })} />
           </div>
           {settings.enabled && <div><Text strong>{t("Remind me every")}</Text><Select<number> aria-label={t("Reminder interval")} value={settings.intervalMinutes} onChange={(intervalMinutes) => saveSettings({ ...settings, intervalMinutes })} options={[1, 5, 10, 15, 20, 30, 45, 60, 90, 120].map((minute) => ({ value: minute, label: minute === 1 ? t("1 minute (testing)") : minute < 60 ? `${minute} ${t("minutes")}` : `${minute / 60} ${t(minute === 60 ? "hour" : "hours")}` }))} style={{ width: "100%", marginTop: 8 }} /></div>}
-          <TelegramMessageInput
-            label={t("Full water reminder message")}
-            ariaLabel="Full water reminder message"
-            rows={8}
-            maxLength={500}
-            value={settings.reminderMessage}
-            onChange={(reminderMessage) => setSettings({ ...settings, reminderMessage })}
-            onBlur={() => saveSettings(settings)}
-            placeholder={t("Write the complete message to send on Telegram")}
-          />
           {settingsSaveState === "error" ? <Alert type="warning" showIcon title={t("Settings could not sync")} description={t("Water reminder settings could not be saved.")} /> : settingsSaveState === "saving" ? <Text type="secondary" aria-live="polite">{t("Saving…")}</Text> : settingsSaveState === "saved" ? <Text type="success" aria-live="polite">{t("Settings saved")}</Text> : null}
         </Space>
       </Card>
@@ -446,7 +392,6 @@ export default function DailyTrackingClient() {
         <div className="flex items-center justify-between gap-4"><div><Text strong>{t("Scheduled eye reminders")}</Text><div><Text type="secondary">{t("20-20-20 eye rest routine")}</Text></div></div><Switch aria-label={t("Enable eye break reminders")} checked={wellnessSettings.eyeRemindersEnabled} onChange={(eyeRemindersEnabled) => updateWellnessSettings({ eyeRemindersEnabled })} /></div>
         {wellnessSettings.eyeRemindersEnabled && <>
           <label className="flex flex-col gap-1.5 text-sm font-medium text-slate-700"><span>{t("Remind me every")}</span><Select<number> aria-label={t("Eye break reminder interval")} value={wellnessSettings.eyeReminderIntervalMinutes} onChange={(eyeReminderIntervalMinutes) => updateWellnessSettings({ eyeReminderIntervalMinutes })} options={[1, 20, 30, 45, 60, 90, 120].map((minutes) => ({ value: minutes, label: minutes === 1 ? t("1 minute (testing)") : `${minutes} ${t("minutes")}` }))} /></label>
-          <TelegramMessageInput label={t("Full reminder message")} ariaLabel={t("Full eye break reminder message")} rows={7} value={wellnessSettings.eyeReminderMessage} onChange={(eyeReminderMessage) => updateWellnessSettings({ eyeReminderMessage })} placeholder={t("Write the complete eye reminder")} />
           <Text type="secondary">{t("Telegram reminders use the destination and delivery switch set in Telegram settings.")}</Text>
         </>}
       </Space>
@@ -465,80 +410,6 @@ export default function DailyTrackingClient() {
         <div className="flex items-center justify-between gap-4"><div><Text strong>{t("Scheduled movement reminders")}</Text><div><Text type="secondary">{t("A prompt to stand, stretch, or walk")}</Text></div></div><Switch aria-label={t("Enable movement reminders")} checked={wellnessSettings.movementRemindersEnabled} onChange={(movementRemindersEnabled) => updateWellnessSettings({ movementRemindersEnabled })} /></div>
         {wellnessSettings.movementRemindersEnabled && <>
           <label className="flex flex-col gap-1.5 text-sm font-medium text-slate-700"><span>{t("Remind me every")}</span><Select<number> aria-label={t("Movement reminder interval")} value={wellnessSettings.movementReminderIntervalMinutes} onChange={(movementReminderIntervalMinutes) => updateWellnessSettings({ movementReminderIntervalMinutes })} options={[1, 30, 45, 60, 90, 120, 180].map((minutes) => ({ value: minutes, label: minutes === 1 ? t("1 minute (testing)") : `${minutes} ${t("minutes")}` }))} /></label>
-          <div className="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-linear-to-br from-slate-50 via-white to-sky-50/70 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
-            <div className="min-w-0">
-              <Text strong className="block text-base">{t("Movement prompts")}</Text>
-              <Text type="secondary">{t("Pick what you’d like to do during a break.")}</Text>
-            </div>
-            <div className="flex flex-wrap items-center gap-2 sm:justify-end">
-              <Tag color={selectedMovementActions.length ? "blue" : "default"} className="m-0 rounded-full px-3 py-1.5">
-                {selectedMovementActions.length} of {movementActions.length} selected
-              </Tag>
-              <Button type={randomizeAllMovementActions ? "primary" : "default"} shape="round" icon={<Shuffle size={16} />} onClick={() => updateWellnessSettings({ movementReminderMessage: RANDOM_MOVEMENT_REMINDER })}>{t("Randomize all")}</Button>
-            </div>
-          </div>
-          <div className="flex items-center gap-2 text-sm text-slate-500">
-            <Shuffle size={15} aria-hidden="true" />
-            <span>{t(selectedMovementActions.length > 1 ? "A selected action will be chosen randomly each time." : "Select one action to repeat, or choose several for variety.")}</span>
-          </div>
-          <div className="grid grid-cols-1 items-start gap-3 sm:grid-cols-2" aria-label={t("Movement reminder actions")}>
-            {movementActions.map((action, index) => {
-              const selected = selectedMovementActions.includes(index);
-              return (
-                <div key={index} className={`group relative h-fit self-start rounded-2xl border p-3.5 transition-all duration-200 sm:p-4 ${selected ? "border-sky-300 bg-gradient-to-br from-sky-50 to-white ring-1 ring-sky-100" : "border-slate-200/80 bg-white hover:-translate-y-0.5 hover:border-slate-300"}`}>
-                  <div className="absolute right-2 top-2 z-10 flex items-center gap-1">
-                    {selected && <Button htmlType="button" type="text" size="small" icon={<Pencil size={15} />} aria-label={`Edit ${action.title}`} title={`Edit ${action.title}`} onClick={() => setEditingMovementActionIndex((current) => current === index ? null : index)} />}
-                    <Button htmlType="button" type="text" danger size="small" icon={<Trash2 size={15} />} aria-label={`Remove ${action.title}`} title={`Remove ${action.title}`} onClick={() => removeMovementAction(index)} disabled={movementActions.length <= 1} />
-                  </div>
-                  <button type="button" aria-pressed={selected} className="flex w-full items-start gap-3 rounded-xl pr-16 text-left outline-none focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-2" onClick={() => {
-                    const nextIndices = !selected
-                      ? [...new Set([...selectedMovementActions, index])].sort((a, b) => a - b)
-                      : selectedMovementActions.filter((selectedIndex) => selectedIndex !== index);
-                    if (selected && editingMovementActionIndex === index) setEditingMovementActionIndex(null);
-                    updateWellnessSettings({ movementReminderMessage: nextIndices.length
-                      ? `${SELECTED_MOVEMENT_REMINDERS_PREFIX}${JSON.stringify(nextIndices)}`
-                      : "" });
-                  }}>
-                    <span className={`mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full border transition-colors ${selected ? "border-sky-600 bg-sky-600 text-white" : "border-slate-300 bg-white text-transparent group-hover:border-slate-400"}`}>
-                      <Check size={12} strokeWidth={3} aria-hidden="true" />
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block font-semibold leading-6 text-slate-800">{action.title || "Untitled action"}</span>
-                      <span className="mt-1 block text-sm leading-6 text-slate-600">{action.description}</span>
-                    </span>
-                  </button>
-                  {selected && editingMovementActionIndex === index && <div className="mt-3 space-y-3 border-t border-slate-200/80 pt-3">
-                    <label className="mt-3 flex flex-col gap-1.5 text-sm font-medium text-slate-700"><span>{t("Action title")}</span><Input value={action.title} maxLength={100} onChange={(event) => {
-                      const movementReminderActions = [...movementActions];
-                      movementReminderActions[index] = {
-                        ...action,
-                        title: event.target.value,
-                        message: buildMovementReminderMessage(event.target.value, action.description),
-                      };
-                      updateWellnessSettings({ movementReminderActions });
-                    }} /></label>
-                    <label className="mt-3 flex flex-col gap-1.5 text-sm font-medium text-slate-700"><span>{t("Description")}</span><Input.TextArea value={action.description} maxLength={300} rows={2} onChange={(event) => {
-                      const movementReminderActions = [...movementActions];
-                      movementReminderActions[index] = {
-                        ...action,
-                        description: event.target.value,
-                        message: buildMovementReminderMessage(action.title, event.target.value),
-                      };
-                      updateWellnessSettings({ movementReminderActions });
-                    }} /></label>
-                    <div className="mt-3 rounded-xl border border-sky-100 bg-sky-50/70 p-3">
-                      <Text type="secondary" className="mb-1 block">{t("Telegram preview")}</Text>
-                      <div className="whitespace-pre-wrap text-sm leading-6 text-slate-700" aria-label={`Telegram message preview for ${action.title}`}>
-                        {buildMovementReminderMessage(action.title, action.description)}
-                      </div>
-                    </div>
-                  </div>}
-                </div>
-              );
-            })}
-          </div>
-          <Button htmlType="button" type="dashed" block icon={<Plus size={16} />} onClick={addMovementAction} disabled={movementActions.length >= 20}>{t("Add movement action")}</Button>
-          {selectedMovementActions.length === 0 && <TelegramMessageInput label={t("Custom reminder message")} ariaLabel={t("Custom movement reminder message")} value={wellnessSettings.movementReminderMessage} onChange={(movementReminderMessage) => updateWellnessSettings({ movementReminderMessage })} />}
           <Text type="secondary">{t("Telegram reminders use the destination and delivery switch set in Telegram settings.")}</Text>
         </>}
       </Space>
