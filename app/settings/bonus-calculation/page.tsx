@@ -21,10 +21,10 @@ export default function BonusCalculationSettingsPage() {
             {t("Your workspace")}
           </p>
           <h1 className="mt-0.5 text-xl font-medium tracking-tight text-slate-950 sm:text-2xl">
-            {t("Bonus calculation")}
+            {t("OT budget calculation")}
           </h1>
           <p className="mt-0.5 max-w-2xl text-xs text-slate-500 sm:text-sm">
-            {t("Set the defaults used to calculate estimates from your work logs.")}
+            {t("Set the defaults used to calculate estimates from your OT Records.")}
           </p>
         </div>
 

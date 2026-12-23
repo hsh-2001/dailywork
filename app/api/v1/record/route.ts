@@ -40,7 +40,7 @@ export async function GET(req: NextRequest) {
     }
     if ((bookingStatus && !["PENDING", "BOOKED", "CANCELLED"].includes(bookingStatus)) ||
       (submitStatus && !["NOT_SUBMITTED", "SUBMITTED", "APPROVED", "REJECTED"].includes(submitStatus))) {
-      return ApiResponse.failed("Invalid work log status filter", "INVALID_INPUT", 400);
+      return ApiResponse.failed("Invalid OT Record status filter", "INVALID_INPUT", 400);
     }
 
     const recordFilters = {
@@ -93,7 +93,7 @@ export async function POST(req: NextRequest) {
 
     if (!workDate || !startTime || !endTime) {
       return ApiResponse.failed(
-        "Work date, start time and end time are required to save a work log",
+        "Work date, start time and end time are required to save an OT Record",
         "INVALID_INPUT",
         400,
       );
@@ -110,7 +110,7 @@ export async function POST(req: NextRequest) {
       return ApiResponse.failed("Invalid booking or submit status", "INVALID_INPUT", 400);
     }
     if (!["NORMAL", "NORMAL_HOLIDAY", "SPECIAL_DAY"].includes(dayType)) {
-      return ApiResponse.failed("Invalid work log day type", "INVALID_INPUT", 400);
+      return ApiResponse.failed("Invalid OT Record day type", "INVALID_INPUT", 400);
     }
 
     const start = new Date(startTime);

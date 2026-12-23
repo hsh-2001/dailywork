@@ -29,7 +29,7 @@ export const isDuplicateWorkDateError = (error: unknown): boolean => {
 
 export const duplicateWorkDateResponse = () =>
   ApiResponse.failed(
-    "A work log already exists for this date.",
+    "An OT Record already exists for this date.",
     "DUPLICATE_WORK_DATE",
     409,
   );

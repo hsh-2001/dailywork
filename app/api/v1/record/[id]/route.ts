@@ -78,7 +78,7 @@ export async function PUT(req: NextRequest) {
       return ApiResponse.failed("Invalid booking or submit status", "INVALID_INPUT", 400);
     }
     if (!["NORMAL", "NORMAL_HOLIDAY", "SPECIAL_DAY"].includes(dayType)) {
-      return ApiResponse.failed("Invalid work log day type", "INVALID_INPUT", 400);
+      return ApiResponse.failed("Invalid OT Record day type", "INVALID_INPUT", 400);
     }
 
     const start = new Date(startTime);

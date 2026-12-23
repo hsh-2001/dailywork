@@ -141,11 +141,11 @@ export default function OTRecordClient() {
       {
         onSuccess: () => {
           clearSelection();
-          notification.success({ title: t("Selected work log statuses updated") });
+          notification.success({ title: t("Selected OT Record statuses updated") });
         },
         onError: () => {
           notification.error({
-            title: t("Couldn't update work log statuses. Please try again."),
+            title: t("Couldn't update OT Record statuses. Please try again."),
           });
         },
       },
@@ -162,10 +162,10 @@ export default function OTRecordClient() {
       });
       if (!response.ok) {
         const result = await response.json().catch(() => null);
-        throw new Error(result?.message ?? t("Unable to export work logs."));
+        throw new Error(result?.message ?? t("Unable to export OT Records."));
       }
       if (sendToTelegram) {
-        notification.success({ title: t("Filtered work log PDF sent to Telegram.") });
+        notification.success({ title: t("Filtered OT Record PDF sent to Telegram.") });
         setIsExportDialogOpen(false);
         return;
       }
@@ -175,12 +175,12 @@ export default function OTRecordClient() {
       link.href = url;
       const contentDisposition = response.headers.get("Content-Disposition");
       const filename = contentDisposition?.match(/filename="?([^";]+)"?/i)?.[1];
-      link.download = filename || "ot-work-log.pdf";
+      link.download = filename || "ot-record.pdf";
       link.click();
       URL.revokeObjectURL(url);
       setIsExportDialogOpen(false);
     } catch (error) {
-      notification.error({ title: error instanceof Error ? error.message : t("Unable to export work logs.") });
+      notification.error({ title: error instanceof Error ? error.message : t("Unable to export OT Records.") });
     } finally {
       setIsExporting(false);
     }
@@ -205,7 +205,7 @@ export default function OTRecordClient() {
         <header className="mb-3 flex items-center justify-between gap-3">
           <div>
             <h1 className="text-xl font-medium tracking-tight text-slate-950 sm:text-2xl">
-              {t("Work logs")}
+              {t("OT Records")}
             </h1>
             <p className="mt-0.5 text-xs text-slate-500 sm:text-sm">
               {t("Track overtime by date and project.")}
@@ -229,11 +229,11 @@ export default function OTRecordClient() {
                 type="primary"
                 icon={<Plus size={16} />}
                 size="middle"
-                aria-label={t("Add work log")}
-                title={t("Add work log")}
+                aria-label={t("Add OT Record")}
+                title={t("Add OT Record")}
                 className="h-10! rounded-xl! px-3! sm:px-4!"
               >
-                {t("Add work log")}
+                {t("Add OT Record")}
               </Button>
             </Link>
           </div>
@@ -252,10 +252,10 @@ export default function OTRecordClient() {
             }
           />
         ) : (
-          <section aria-labelledby="work-log-list-title" className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+          <section aria-labelledby="ot-record-list-title" className="overflow-hidden rounded-xl border border-slate-200 bg-white">
             <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-3.5 py-2 sm:px-5">
               <div>
-                <h2 id="work-log-list-title" className="flex items-center gap-2 text-[13px] font-semibold text-slate-900">
+                <h2 id="ot-record-list-title" className="flex items-center gap-2 text-[13px] font-semibold text-slate-900">
                   <ClipboardList size={15} className="text-slate-600" aria-hidden="true" />
                   {t("All entries")}
                 </h2>
@@ -277,14 +277,14 @@ export default function OTRecordClient() {
               <button
                 type="button"
                 aria-expanded={isFilterOpen}
-                aria-controls="work-log-filters"
-                aria-label={`${t(isFilterOpen ? "Hide" : "Show")} ${t("work log filters")}`}
+                aria-controls="ot-record-filters"
+                aria-label={`${t(isFilterOpen ? "Hide" : "Show")} ${t("OT Record filters")}`}
                 onClick={() => setIsFilterOpen((isOpen) => !isOpen)}
                 className={`flex w-full items-center justify-between text-left text-xs font-semibold text-slate-700 ${isFilterOpen ? "mb-3" : ""}`}
               >
                 <span className="flex items-center gap-1.5">
                   <Filter size={14} className="text-slate-500" aria-hidden="true" />
-                  {t("Filter work logs")}
+                  {t("Filter OT Records")}
                   {activeFilterCount > 0 && (
                     <span className="rounded-full bg-slate-200 px-1.5 py-0.5 text-[10px] font-semibold leading-none text-slate-800" aria-label={`${activeFilterCount} ${t("active filters")}`}>
                       {activeFilterCount} {t("active")}
@@ -317,7 +317,7 @@ export default function OTRecordClient() {
                 </div>
               )}
               <div
-                id="work-log-filters"
+                id="ot-record-filters"
                 hidden={!isFilterOpen}
                 className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-[repeat(5,minmax(0,1fr))_auto] lg:items-end"
               >
@@ -476,7 +476,7 @@ export default function OTRecordClient() {
                       <button
                         type="button"
                         onClick={() => setSelectedWeekday(day.day)}
-                        aria-label={`${t("Show")} ${t(day.day)} ${t("work log details")}`}
+                        aria-label={`${t("Show")} ${t(day.day)} ${t("OT Record details")}`}
                         className="w-full rounded-md border border-slate-200 bg-white px-2 py-1.5 text-left transition hover:border-slate-400 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-slate-500"
                       >
                       <div className="flex items-center justify-between gap-1">
@@ -509,7 +509,7 @@ export default function OTRecordClient() {
                     indeterminate={selectedIds.length > 0 && !allCurrentPageSelected}
                     onChange={(event) => selectCurrentPage(event.target.checked)}
                     disabled={isUpdatingStatuses}
-                    aria-label={t("Select all work logs on this page")}
+                    aria-label={t("Select all OT Records on this page")}
                   >
                     {t("Select page")}
                   </Checkbox>
@@ -561,7 +561,7 @@ export default function OTRecordClient() {
             )}
 
             <div aria-busy={isFetching && !isLoading}>
-              <Spin spinning={isFetching && !isLoading} description={t("Loading work logs...")} delay={150}>
+              <Spin spinning={isFetching && !isLoading} description={t("Loading OT Records...")} delay={150}>
                 <RecordList
                   data={data?.data ?? []}
                   selectedIds={selectedIds}
@@ -581,7 +581,7 @@ export default function OTRecordClient() {
                   }}
                   onDelete={(id: number) => {
                     modal.confirm({
-                      title: t("Delete work log?"),
+                      title: t("Delete OT Record?"),
                       content: t("This can't be undone."),
                       okText: t("Delete"),
                       cancelText: t("Cancel"),
@@ -592,7 +592,7 @@ export default function OTRecordClient() {
                         } catch (error) {
                           console.error("Error deleting record:", error);
                           notification.error({
-                            title: t("Couldn't delete work log. Please try again."),
+                            title: t("Couldn't delete OT Record. Please try again."),
                           });
                           throw error;
                         }
@@ -606,7 +606,7 @@ export default function OTRecordClient() {
         )}
       </div>
       <Modal
-        title={t("Export OT work log")}
+        title={t("Export OT Records")}
         open={isExportDialogOpen}
         onCancel={() => setIsExportDialogOpen(false)}
         footer={null}
@@ -617,7 +617,7 @@ export default function OTRecordClient() {
       >
         <div className="space-y-4 py-2">
           <p className="text-sm text-slate-600">
-            {t("Choose how to export {count} work log entries matching your filters.").replace("{count}", String(total))}
+            {t("Choose how to export {count} OT Record entries matching your filters.").replace("{count}", String(total))}
           </p>
           <div className="grid gap-2 sm:grid-cols-2">
             <Button block icon={<Download size={15} />} loading={isExporting} disabled={isExporting} onClick={() => exportWorkLogs(false)}>
@@ -632,7 +632,7 @@ export default function OTRecordClient() {
       <Modal
         title={
           <div>
-            <h2 className="text-base font-semibold text-slate-900">{t(selectedWeekday ?? "")} {t("work logs")}</h2>
+            <h2 className="text-base font-semibold text-slate-900">{t(selectedWeekday ?? "")} {t("OT Records")}</h2>
             <p className="mt-0.5 text-xs font-normal text-slate-500">{t("Daily entries matching your current filters")}</p>
           </div>
         }
@@ -645,12 +645,12 @@ export default function OTRecordClient() {
         {weekdayRecordsQuery.isFetching ? (
           <div role="status" className="flex flex-col items-center py-10 text-center">
             <LoaderCircle size={22} className="animate-spin text-slate-500" aria-hidden="true" />
-            <p className="mt-2 text-sm font-medium text-slate-700">{t("Loading work log details…")}</p>
+            <p className="mt-2 text-sm font-medium text-slate-700">{t("Loading OT Record details…")}</p>
             <p className="mt-1 text-xs text-slate-500">{t("Gathering entries for {weekday}.").replace("{weekday}", t(selectedWeekday ?? ""))}</p>
           </div>
         ) : weekdayRecordsQuery.isError ? (
           <div className="py-4">
-            <Alert type="error" showIcon message={t("Unable to load work log details.")} />
+            <Alert type="error" showIcon message={t("Unable to load OT Record details.")} />
             <Button className="mt-3" onClick={() => weekdayRecordsQuery.refetch()}>{t("Try again")}</Button>
           </div>
         ) : selectedWeekdayRecords.length ? (
@@ -679,10 +679,10 @@ export default function OTRecordClient() {
             ))}
           </ul>
         ) : (
-          <p className="py-6 text-center text-sm text-slate-500">{t("No {weekday} work logs match the current filters.").replace("{weekday}", t(selectedWeekday?.toLowerCase() ?? ""))}</p>
+          <p className="py-6 text-center text-sm text-slate-500">{t("No {weekday} OT Records match the current filters.").replace("{weekday}", t(selectedWeekday?.toLowerCase() ?? ""))}</p>
         )}
         {(weekdayRecordsQuery.data?.pagination.total ?? 0) > 100 && (
-          <p className="mt-3 rounded-lg bg-slate-100 px-3 py-2 text-xs text-slate-700">{t("Showing up to 100 matching work logs.")}</p>
+          <p className="mt-3 rounded-lg bg-slate-100 px-3 py-2 text-xs text-slate-700">{t("Showing up to 100 matching OT Records.")}</p>
         )}
       </Modal>
     </main>

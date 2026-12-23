@@ -25,7 +25,7 @@ function formatRecordNotification(
     ? "In progress"
     : `${Math.floor(record.totalMinutes / 60)}h ${record.totalMinutes % 60}m`;
   const lines = [
-    `<b>OVERTIME WORK LOG ${action === "created" ? "CREATED" : "UPDATED"}</b>`,
+    `<b>OT RECORD ${action === "created" ? "CREATED" : "UPDATED"}</b>`,
     "",
     `<b>Date:</b> ${escapeTelegramHtml(dayjs(record.workDate).format("ddd, MMM D, YYYY"))}`,
     `<b>Time:</b> ${escapeTelegramHtml(formatTime(record.startTime.toISOString()))} - ${record.endTime ? escapeTelegramHtml(formatTime(record.endTime.toISOString())) : "<i>In progress</i>"}`,

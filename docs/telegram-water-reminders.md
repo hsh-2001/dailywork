@@ -1,10 +1,10 @@
 # Set up Telegram water reminders
 
-This guide covers the one-time Telegram service setup and the settings each user needs to configure their own destination. The saved destination is used for work log notifications, water log entries, and water reminders.
+This guide covers the one-time Telegram service setup and the settings each user needs to configure their own destination. The saved destination is used for OT Record notifications, water log entries, and water reminders.
 
 ## For the app administrator
 
-The backend Worker sends Telegram messages through an API Center service. That service must expose `POST /telegram/send`, accept the bearer credential configured as `TELEGRAM_API_TOKEN`, and pass Telegram's optional `reply_markup` field through to the Bot API `sendMessage` method so water reminder buttons are displayed. To send OT work log PDFs, it must also expose `POST /telegram/send-document`, accept authenticated `multipart/form-data` fields `chatId`, `document` (PDF), and optional `caption`, then pass the upload to Telegram's Bot API `sendDocument` method.
+The backend Worker sends Telegram messages through an API Center service. That service must expose `POST /telegram/send`, accept the bearer credential configured as `TELEGRAM_API_TOKEN`, and pass Telegram's optional `reply_markup` field through to the Bot API `sendMessage` method so water reminder buttons are displayed. To send OT Record PDFs, it must also expose `POST /telegram/send-document`, accept authenticated `multipart/form-data` fields `chatId`, `document` (PDF), and optional `caption`, then pass the upload to Telegram's Bot API `sendDocument` method.
 
 1. Configure the Telegram bot and its Telegram Bot API token in your API Center service.
 2. Set these values on the `daily-work` Cloudflare Worker:

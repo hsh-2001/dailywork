@@ -35,7 +35,7 @@ const formatTotal = (value: number | null) => {
 function LoadingRecords() {
   const { t } = useLanguage();
   return (
-    <div aria-label={t("Loading work logs")} className="divide-y divide-slate-100">
+    <div aria-label={t("Loading OT Records")} className="divide-y divide-slate-100">
       {[0, 1, 2].map((item) => (
         <div
           key={item}
@@ -97,7 +97,7 @@ export default function RecordList({
               <li
                 key={record.id}
                 tabIndex={0}
-                aria-label={`${t("View work log details for")} ${record.workDate}`}
+                aria-label={`${t("View OT Record details for")} ${record.workDate}`}
                 onClick={(event) => {
                   if ((event.target as HTMLElement).closest("button, input, a, [role='checkbox']")) return;
                   onView(record);
@@ -112,7 +112,7 @@ export default function RecordList({
                 className="group flex cursor-pointer items-start gap-2 px-3.5 py-2.5 transition-colors hover:bg-slate-50/70 focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-slate-500 sm:gap-3 sm:px-5 md:py-3"
               >
                 <Checkbox
-                  aria-label={`Select work log from ${record.workDate}`}
+                  aria-label={`Select OT Record from ${record.workDate}`}
                   checked={selectedIds.includes(record.id)}
                   onChange={(event) => toggleRecordSelection(record.id, event.target.checked)}
                   disabled={selectionDisabled}
@@ -123,7 +123,7 @@ export default function RecordList({
                   <div className="flex min-h-9 items-center justify-between gap-2">
                     <div className="flex min-w-0 items-center gap-2">
                       <Checkbox
-                        aria-label={`Select work log from ${record.workDate}`}
+                        aria-label={`Select OT Record from ${record.workDate}`}
                         checked={selectedIds.includes(record.id)}
                         onChange={(event) => toggleRecordSelection(record.id, event.target.checked)}
                         disabled={selectionDisabled}
@@ -149,9 +149,9 @@ export default function RecordList({
                         size="small"
                         variant="text"
                         icon={<Pencil size={16} />}
-                        aria-label={`Edit work log from ${record.workDate}`}
+                        aria-label={`Edit OT Record from ${record.workDate}`}
                         onClick={() => onEdit(record.id)}
-                        title={t("Edit work log")}
+                        title={t("Edit OT Record")}
                         className="!h-8 !w-8 !min-w-8 !border-0 !bg-transparent !p-0 !text-slate-500 !shadow-none hover:!bg-transparent hover:!text-slate-900"
                       />
                       <Button
@@ -159,7 +159,7 @@ export default function RecordList({
                         color="danger"
                         variant="text"
                         icon={<Trash2 size={14} />}
-                        aria-label={`Delete work log from ${record.workDate}`}
+                        aria-label={`Delete OT Record from ${record.workDate}`}
                         onClick={() => onDelete(record.id)}
                         className="!h-8 !min-w-8"
                       />
@@ -223,9 +223,9 @@ export default function RecordList({
                         size="small"
                         variant="text"
                         icon={<Pencil size={16} />}
-                        aria-label={`Edit work log from ${record.workDate}`}
+                        aria-label={`Edit OT Record from ${record.workDate}`}
                         onClick={() => onEdit(record.id)}
-                        title={t("Edit work log")}
+                        title={t("Edit OT Record")}
                         className="!h-8 !w-8 !min-w-8 !border-0 !bg-transparent !p-0 !text-slate-500 !shadow-none hover:!bg-transparent hover:!text-slate-900"
                       />
                       <Button
@@ -233,7 +233,7 @@ export default function RecordList({
                         color="danger"
                         variant="text"
                         icon={<Trash2 size={14} />}
-                        aria-label={`Delete work log from ${record.workDate}`}
+                        aria-label={`Delete OT Record from ${record.workDate}`}
                         onClick={() => onDelete(record.id)}
                         className="!h-8 !min-w-8"
                       />
@@ -248,10 +248,10 @@ export default function RecordList({
 
           <div className="flex flex-col gap-2 border-t border-slate-100 px-3.5 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:py-3">
             <p className="text-xs text-slate-500" aria-live="polite">
-              {t("Showing")} {firstItem}–{lastItem} {t("of")} {total} {t("work logs")}
+              {t("Showing")} {firstItem}–{lastItem} {t("of")} {total} {t("OT Records")}
             </p>
             {isMobile ? (
-              <nav aria-label={t("Work log pages")} className="flex items-center justify-between gap-3">
+              <nav aria-label={t("OT Record pages")} className="flex items-center justify-between gap-3">
                 <Button
                   aria-label={t("Previous page")}
                   icon={<ChevronLeft size={16} />}
@@ -288,12 +288,12 @@ export default function RecordList({
           <span className="mx-auto flex size-12 items-center justify-center rounded-xl bg-slate-100 text-slate-500">
             <CalendarDays size={22} aria-hidden="true" />
           </span>
-          <h3 className="mt-4 text-sm font-semibold text-slate-900">{t("No work logs yet")}</h3>
+          <h3 className="mt-4 text-sm font-semibold text-slate-900">{t("No OT Records yet")}</h3>
           <p className="mx-auto mt-1 max-w-sm text-sm leading-6 text-slate-500">
             {t("Add your first entry to keep your hours and project details together.")}
           </p>
           <Link href="/ot-record/add" className="mt-4 inline-flex min-h-10 items-center gap-2 rounded-lg bg-slate-800 px-4 text-sm font-semibold text-white transition-colors hover:bg-slate-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-500">
-            {t("Add work log")} <ArrowRight size={15} aria-hidden="true" />
+            {t("Add OT Record")} <ArrowRight size={15} aria-hidden="true" />
           </Link>
         </div>
       )}

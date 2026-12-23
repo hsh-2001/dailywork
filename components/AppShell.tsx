@@ -16,9 +16,9 @@ import {
 
 const navigation = [
   { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
-  { label: "Work logs", href: "/ot-record", icon: ClipboardList },
+  { label: "OT Records", href: "/ot-record", icon: ClipboardList },
   { label: "Daily Tracking", href: "/daily-tracking", icon: Droplets },
-  { label: "Bonus", href: "/reports", icon: ChartNoAxesCombined },
+  { label: "OT budget", href: "/reports", icon: ChartNoAxesCombined },
   { label: "Settings", href: "/settings", icon: Settings },
 ];
 

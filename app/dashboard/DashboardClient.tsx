@@ -65,8 +65,8 @@ const shortcuts = [
     icon: FolderKanban,
   },
   {
-    title: "Bonus",
-    description: "Review time and estimate overtime bonus hours",
+    title: "OT budget",
+    description: "Review OT hours and your monthly OT budget estimate",
     href: "/reports",
     icon: ChartNoAxesCombined,
   },
@@ -120,16 +120,16 @@ export default function DashboardClient() {
               <h1 className="mt-1 text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl">{t("Dashboard")}</h1>
             </div>
             {isUseBonus && <Link href="/ot-record/add" className="shrink-0">
-              <Button type="primary" icon={<Plus size={16} />} className="h-10! rounded-xl! px-4! text-sm!">{t("Add work log")}</Button>
+              <Button type="primary" icon={<Plus size={16} />} className="h-10! rounded-xl! px-4! text-sm!">{t("Add OT Record")}</Button>
             </Link>}
           </div>
-          <p className="mt-2 text-sm text-slate-500">{t(isUseBonus ? "Recent work and monthly bonus estimate." : "Your Daily Work workspace.")}</p>
+          <p className="mt-2 text-sm text-slate-500">{t(isUseBonus ? "Recent work and monthly OT budget estimate." : "Your Daily Work workspace.")}</p>
         </header>
 
         {isUseBonus && isError && (
           <div className="mb-5 flex flex-col gap-3 rounded-xl border border-red-200 bg-white px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-sm text-red-700">
-              {t("Couldn&apos;t load your latest work logs.")}
+              {t("Couldn&apos;t load your latest OT Records.")}
             </p>
             <Button size="small" danger onClick={() => refetch()}>
               {t("Try again")}
@@ -142,16 +142,16 @@ export default function DashboardClient() {
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2.5">
                 <span className="flex size-9 items-center justify-center rounded-lg bg-slate-100 text-slate-600"><ChartNoAxesCombined size={17} aria-hidden="true" /></span>
-                <p className="text-xs font-medium text-slate-500">{t("Bonus")} · {month.label}</p>
+                <p className="text-xs font-medium text-slate-500">{t("OT budget")} · {month.label}</p>
               </div>
-              <button type="button" aria-label={t(amountVisible ? "Hide bonus amount" : "Show bonus amount")} aria-pressed={amountVisible} onClick={() => setAmountVisible((visible) => !visible)} className="flex size-9 shrink-0 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-500">
+              <button type="button" aria-label={t(amountVisible ? "Hide OT budget amount" : "Show OT budget amount")} aria-pressed={amountVisible} onClick={() => setAmountVisible((visible) => !visible)} className="flex size-9 shrink-0 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-500">
                 {amountVisible ? <EyeOff size={16} aria-hidden="true" /> : <Eye size={16} aria-hidden="true" />}
               </button>
             </div>
             {bonusLoading ? <Skeleton.Input active size="small" className="mt-3!" /> : <p className="mt-3 truncate text-lg font-semibold tabular-nums text-slate-950">{bonusQuery.isError || salaryQuery.isError || calculationQuery.isError ? t("Unavailable") : !salary || salary.monthlySalary <= 0 ? <Link href="/settings/salary" className="text-sm text-slate-600 underline underline-offset-2">{t("Set salary")}</Link> : amountVisible ? formatBonusMoney(netBonus, "USD") : "••••••"}</p>}
           </article>
           <article className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm shadow-slate-900/[0.025] sm:p-5">
-            <p className="text-xs font-medium text-slate-500">{t("Work logs")}</p>
+            <p className="text-xs font-medium text-slate-500">{t("OT Records")}</p>
             {isLoading ? <Skeleton.Input active size="small" className="mt-2!" /> : <p className="mt-2 text-xl font-semibold tabular-nums text-slate-950">{recordCount}<span className="ml-1 text-xs font-normal text-slate-500">{t("total")}</span></p>}
           </article>
           <article className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm shadow-slate-900/[0.025] sm:p-5">
@@ -179,7 +179,7 @@ export default function DashboardClient() {
             <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-4 py-4 sm:px-5">
               <div>
                 <h2 className="text-sm font-semibold text-slate-900">
-                  {t("Recent work logs")}
+                  {t("Recent OT Records")}
                 </h2>
                 <p className="mt-0.5 text-xs text-slate-500">
                   {t("Your latest entries")}
@@ -194,7 +194,7 @@ export default function DashboardClient() {
               </Link>
             </div>
             {isLoading ? (
-              <ul aria-label={t("Loading work logs")} className="divide-y divide-slate-100">
+              <ul aria-label={t("Loading OT Records")} className="divide-y divide-slate-100">
                 {[0, 1, 2].map((item) => (
                   <li key={item} className="px-4 py-4 sm:px-5">
                     <Skeleton active title={false} paragraph={{ rows: 1 }} />
@@ -213,7 +213,7 @@ export default function DashboardClient() {
                     </span>
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-medium text-slate-800">
-                        {(record.projects?.length ? record.projects.join(", ") : record.project) || record.task || t("Work log")}
+                        {(record.projects?.length ? record.projects.join(", ") : record.project) || record.task || t("OT Record")}
                       </p>
                       <p className="mt-0.5 text-xs text-slate-500">
                         {record.workDate} · {formatTime(record.startTime)}–
@@ -233,7 +233,7 @@ export default function DashboardClient() {
             ) : (
               <div className="px-5 py-10 text-center">
                 <p className="text-sm font-medium text-slate-800">
-                  {t("No work logs yet")}
+                  {t("No OT Records yet")}
                 </p>
                 <p className="mt-1 text-sm text-slate-500">
                   {t("Add your first entry to start tracking your work.")}
@@ -242,7 +242,7 @@ export default function DashboardClient() {
                   href="/ot-record/add"
                   className="mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-slate-700 hover:text-slate-950"
                 >
-                  {t("Add work log")} <ArrowRight size={15} aria-hidden="true" />
+                  {t("Add OT Record")} <ArrowRight size={15} aria-hidden="true" />
                 </Link>
               </div>
             )}

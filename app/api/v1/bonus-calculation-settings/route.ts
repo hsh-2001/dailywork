@@ -47,11 +47,11 @@ export async function GET() {
       return saved ?? defaults;
     });
 
-    return ApiResponse.success(settings, "Bonus calculation settings retrieved successfully");
+    return ApiResponse.success(settings, "OT budget calculation settings retrieved successfully");
   } catch (error) {
     console.error("Error fetching bonus calculation settings:", error);
     return ApiResponse.failed(
-      "Failed to retrieve bonus calculation settings",
+      "Failed to retrieve OT budget calculation settings",
       "DB_ERROR",
       500,
     );
@@ -68,7 +68,7 @@ export async function PUT(req: NextRequest) {
     const body: unknown = await req.json();
     if (typeof body !== "object" || body === null || Array.isArray(body)) {
       return ApiResponse.failed(
-        "Bonus calculation settings are required",
+        "OT budget calculation settings are required",
         "INVALID_INPUT",
         400,
       );
@@ -179,11 +179,11 @@ export async function PUT(req: NextRequest) {
       });
 
     await invalidateUserDataCache(user.id, "bonus-settings");
-    return ApiResponse.success(settings, "Bonus calculation settings saved successfully");
+    return ApiResponse.success(settings, "OT budget calculation settings saved successfully");
   } catch (error) {
     console.error("Error saving bonus calculation settings:", error);
     return ApiResponse.failed(
-      "Failed to save bonus calculation settings",
+      "Failed to save OT budget calculation settings",
       "DB_ERROR",
       500,
     );

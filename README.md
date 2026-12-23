@@ -28,9 +28,9 @@ The backend Worker name and runtime settings are in `wrangler.jsonc`; it is name
 
 Cloudflare's OpenNext adapter supports the app's Neon PostgreSQL connection through the serverless driver.
 
-## Bonus preference
+## OT budget preference
 
-The `users.is_use_bonus` column controls whether a user sees overtime work logs, projects, and bonus features. It defaults to `true` to preserve the existing experience. An administrator can enable or disable the feature by updating this column directly in the database. When it is off, the app hides the Work logs, Projects, and Bonus navigation items, redirects visits to those routes to the dashboard, hides work log and project settings, hides dashboard work log summaries and charts, and hides bonus estimates, bonus settings, and the Bonus report. The column is included in the authenticated session response. Apply `drizzle/0050_user_bonus_preference.sql` when deploying this feature.
+The `users.is_use_bonus` column controls whether a user sees OT Records, projects, and OT budget features. It defaults to `true` to preserve the existing experience. An administrator can enable or disable the feature by updating this column directly in the database. When it is off, the app hides the OT Records, Projects, and OT budget navigation items, redirects visits to those routes to the dashboard, hides OT Record and project settings, hides dashboard OT Record summaries and charts, and hides OT budget estimates, OT budget settings, and the OT budget report. The column is included in the authenticated session response. Apply `drizzle/0050_user_bonus_preference.sql` when deploying this feature.
 
 ## Deploy a static frontend to Cloudflare Pages
 

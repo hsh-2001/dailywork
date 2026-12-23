@@ -20,5 +20,5 @@ export default function RecordBonusEstimate({ record }: { record: IRecordRespons
   });
   if (!record.endTime || result.multiplied <= 0) return null;
   const minutes = Math.round(result.multiplied);
-  return <p className="mt-1 text-[11px] font-medium text-emerald-700">{t("Bonus credit")}: {Math.floor(minutes / 60)}h {minutes % 60}m</p>;
+  return <p className="mt-1 text-[11px] font-medium text-emerald-700">{t("OT budget credit")}: {Math.floor(minutes / 60)}h {minutes % 60}m</p>;
 }

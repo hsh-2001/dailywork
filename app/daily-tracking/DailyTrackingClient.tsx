@@ -613,7 +613,7 @@ export default function DailyTrackingClient() {
     { key: "water" as const, label: "Water", icon: Droplets },
     { key: "eyes" as const, label: "Eye care", icon: Eye },
     { key: "body" as const, label: "Movement", icon: PersonStanding },
-    { key: "other" as const, label: "Other", icon: CalendarDays },
+    { key: "other" as const, label: "Other Schedule", icon: CalendarDays },
   ];
 
   return (

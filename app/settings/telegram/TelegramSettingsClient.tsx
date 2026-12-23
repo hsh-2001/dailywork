@@ -141,7 +141,7 @@ export default function TelegramSettingsClient() {
           placeholder={t("@yourgroup or -1001234567890")}
         />
         <p className="text-xs text-slate-500">
-          {t("This destination is used for work log notifications, water reminders, eye-break reminders, movement reminders, and logged drinks. Add the bot to the group and allow it to send messages. Leave blank to use the app’s default Telegram destination, if configured.")}
+          {t("This destination is used for OT Record notifications, water reminders, eye-break reminders, movement reminders, and logged drinks. Add the bot to the group and allow it to send messages. Leave blank to use the app’s default Telegram destination, if configured.")}
         </p>
       </div>
 
@@ -153,7 +153,7 @@ export default function TelegramSettingsClient() {
         <div className="flex items-center justify-between gap-4">
           <div>
             <label htmlFor="telegram-delivery-switch" className="text-sm font-medium text-slate-800">{t("Send notifications to Telegram")}</label>
-            <p className="mt-0.5 text-xs text-slate-500">{t("Work logs, drink logs, and scheduled reminders.")}</p>
+            <p className="mt-0.5 text-xs text-slate-500">{t("OT Records, drink logs, and scheduled reminders.")}</p>
           </div>
           <Switch
             id="telegram-delivery-switch"

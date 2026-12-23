@@ -108,7 +108,7 @@ export default function ProjectsPage() {
               {t("Projects")}
             </h1>
             <p className="mt-0.5 max-w-2xl text-xs text-slate-500 sm:text-sm">
-              {t("Manage projects available in your work logs.")}
+              {t("Manage projects available in your OT Records.")}
             </p>
           </div>
           <Button
@@ -204,7 +204,7 @@ export default function ProjectsPage() {
                   {t("No projects yet")}
                 </p>
                 <p className="mt-1 text-sm text-slate-500">
-                  {t("Add a project to select it in a work log.")}
+                  {t("Add a project to select it in an OT Record.")}
                 </p>
                 <Button
                   type="primary"

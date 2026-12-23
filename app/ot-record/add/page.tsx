@@ -118,7 +118,7 @@ function AddRecordPageContent() {
       };
 
       if (!values.endTime) {
-        setSubmitError("Select an end time to save this work log.");
+        setSubmitError("Select an end time to save this OT Record.");
         return;
       }
 
@@ -134,13 +134,13 @@ function AddRecordPageContent() {
         isAxiosError<{ errorCode?: string; message?: string }>(error) &&
         error.response?.data.errorCode === "DUPLICATE_WORK_DATE"
       ) {
-        setSubmitError(error.response.data.message ?? "A work log already exists for this date.");
+        setSubmitError(error.response.data.message ?? "An OT Record already exists for this date.");
         return;
       }
       if (isAxiosError<{ errorCode?: string; message?: string }>(error)) {
         const { errorCode, message } = error.response?.data ?? {};
         if (errorCode === "DB_ERROR") {
-          setSubmitError("Couldn't save the work log. Check that the latest database migration has been applied, then try again.");
+          setSubmitError("Couldn't save the OT Record. Check that the latest database migration has been applied, then try again.");
           return;
         }
         if (message) {
@@ -159,13 +159,13 @@ function AddRecordPageContent() {
           href="/ot-record"
           className="mb-2 inline-flex min-h-8 items-center gap-2 text-sm font-medium text-slate-500 transition-colors hover:text-slate-900 focus-visible:rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-500"
         >
-          <ArrowLeft size={16} aria-hidden="true" /> {t("Work logs")}
+          <ArrowLeft size={16} aria-hidden="true" /> {t("OT Records")}
         </Link>
 
         <header className="mb-3">
-          <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-500">{t("Work logs")}</p>
+          <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-500">{t("OT Records")}</p>
           <h1 className="mt-0.5 text-xl font-medium tracking-tight text-slate-950 sm:text-2xl">
-            {t(record ? "Edit work log" : "Add work log")}
+            {t(record ? "Edit OT Record" : "Add OT Record")}
           </h1>
           <p className="mt-0.5 text-xs text-slate-500 sm:text-sm">
             {t("Enter your work hours and add any useful details.")}
@@ -208,7 +208,7 @@ function AddRecordPageContent() {
             <Alert
               type="error"
               showIcon
-              message={t("This work log link is invalid.")}
+              message={t("This OT Record link is invalid.")}
             />
           )}
         </section>

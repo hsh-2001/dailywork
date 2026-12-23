@@ -36,7 +36,7 @@ export default function OTRecordDetailClient({ recordParam }: { recordParam: str
     <main className="min-h-screen bg-slate-50">
       <div className="mx-auto w-full max-w-3xl px-4 py-5 sm:px-6 sm:py-8">
         <Link href="/ot-record" className="inline-flex min-h-10 items-center gap-2 text-sm font-medium text-slate-600 hover:text-slate-950">
-          <ArrowLeft size={16} aria-hidden="true" /> {t("Back to work logs")}
+          <ArrowLeft size={16} aria-hidden="true" /> {t("Back to OT Records")}
         </Link>
 
         {!record ? (
@@ -44,27 +44,27 @@ export default function OTRecordDetailClient({ recordParam }: { recordParam: str
             className="mt-5"
             type="error"
             showIcon
-            title={t("Couldn't load work log")}
-            description={t("Open a work log from the list to view its details.")}
+            title={t("Couldn't load OT Record")}
+            description={t("Open an OT Record from the list to view its details.")}
           />
         ) : (
           <article className="mt-4 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
             <header className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 px-5 py-5 sm:px-7">
               <div>
-                <p className="text-xs font-medium text-slate-500">{t("Work log details")}</p>
+                <p className="text-xs font-medium text-slate-500">{t("OT Record details")}</p>
                 <h1 className="mt-1 text-xl font-semibold tracking-tight text-slate-950">{record.workDate}</h1>
                 <div className="mt-2"><RecordStatusBadges bookingStatus={record.bookingStatus} submitStatus={record.submitStatus} /></div>
               </div>
               <Button icon={<Pencil size={15} />} onClick={() => {
                 const query = new URLSearchParams({ record: JSON.stringify(record) });
                 router.push(`/ot-record/add?${query.toString()}`);
-              }}>{t("Edit work log")}</Button>
+              }}>{t("Edit OT Record")}</Button>
             </header>
 
             <div className="grid gap-x-8 sm:grid-cols-2">
               <Detail label={t("Hours")} value={`${formatTime(record.startTime)} – ${record.endTime ? formatTime(record.endTime) : t("In progress")}`} />
               <Detail label={t("Total time")} value={formatTotal(record.totalMinutes)} prominent />
-              <div className="border-b border-slate-100 px-5 py-4 sm:px-7"><p className="text-xs font-medium text-slate-500">{t("Bonus credit")}</p><RecordBonusEstimate record={record} /></div>
+              <div className="border-b border-slate-100 px-5 py-4 sm:px-7"><p className="text-xs font-medium text-slate-500">{t("OT budget credit")}</p><RecordBonusEstimate record={record} /></div>
               <Detail label={t("Projects")} value={record.projects?.length ? record.projects.join(", ") : record.project || "—"} />
               <Detail label={t("Task")} value={record.task || "—"} />
               <Detail label={t("Day type")} value={t(getRecordDayType(record) === "specialDay" ? "Special day" : getRecordDayType(record) === "normalHoliday" ? "Normal holiday" : getRecordDayType(record) === "weekend" ? "Weekend" : "Normal day")} />

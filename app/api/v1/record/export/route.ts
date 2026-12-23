@@ -64,7 +64,7 @@ const filterDescription = (filters: Filters) => [
   filters.project && `Project: ${filters.project}`,
   filters.bookingStatus && `Booking: ${filters.bookingStatus.replaceAll("_", " ")}`,
   filters.submitStatus && `Submission: ${filters.submitStatus.replaceAll("_", " ")}`,
-].filter(Boolean).join("   |   ") || "All work logs";
+].filter(Boolean).join("   |   ") || "All OT Records";
 
 function exportFilename(filters: Filters) {
   const dateRange = filters.dateFrom && filters.dateTo
@@ -74,7 +74,7 @@ function exportFilename(filters: Filters) {
       : filters.dateTo
         ? `to-${filters.dateTo}`
         : null;
-  return `ot-work-log${dateRange ? `-${dateRange}` : ""}.pdf`;
+  return `ot-record${dateRange ? `-${dateRange}` : ""}.pdf`;
 }
 
 function statusStyle(value: string) {
@@ -85,8 +85,8 @@ function statusStyle(value: string) {
 
 async function makePdf(records: IRecordResponse[], filters: Filters) {
   const pdf = await PDFDocument.create();
-  pdf.setTitle("OT Work Log");
-  pdf.setSubject("Filtered overtime work log export");
+  pdf.setTitle("OT Record");
+  pdf.setSubject("Filtered OT Record export");
   pdf.setCreator("Daily Work");
   pdf.setProducer("Daily Work");
   const regular = await pdf.embedFont(StandardFonts.Helvetica);
@@ -148,7 +148,7 @@ async function makePdf(records: IRecordResponse[], filters: Filters) {
       page.drawRectangle({ x: 0, y: height - 92, width, height: 92, color: colors.navy });
       page.drawRectangle({ x: margin, y: height - 59, width: 31, height: 31, color: colors.blue });
       page.drawText("DW", { x: margin + 5, y: height - 49, size: 11, font: bold, color: colors.paper });
-      page.drawText("OVERTIME WORK LOG", { x: margin + 43, y: height - 43, size: 17, font: bold, color: colors.paper });
+      page.drawText("OT RECORD", { x: margin + 43, y: height - 43, size: 17, font: bold, color: colors.paper });
       page.drawText("Filtered hours and work entries", { x: margin + 43, y: height - 63, size: 9, font: regular, color: rgb(0.81, 0.85, 0.90) });
       page.drawText(`${records.length} ${records.length === 1 ? "ENTRY" : "ENTRIES"}`, { x: width - 154, y: height - 40, size: 8, font: bold, color: rgb(0.81, 0.85, 0.90) });
       page.drawText(`PAGE 1 OF ${rowsPerPages.length}`, { x: width - 154, y: height - 59, size: 8, font: bold, color: colors.paper });
@@ -173,7 +173,7 @@ async function makePdf(records: IRecordResponse[], filters: Filters) {
     } else {
       tableTop = height - 82;
       page.drawRectangle({ x: 0, y: height - 58, width, height: 58, color: colors.navy });
-      page.drawText("OT WORK LOG  |  CONTINUED", { x: margin, y: height - 36, size: 11, font: bold, color: colors.paper });
+      page.drawText("OT RECORD  |  CONTINUED", { x: margin, y: height - 36, size: 11, font: bold, color: colors.paper });
       page.drawText(`${records.length} ENTRIES  |  PAGE ${pageIndex + 1} OF ${rowsPerPages.length}`, { x: width - 230, y: height - 36, size: 8, font: bold, color: rgb(0.81, 0.85, 0.90) });
     }
     page.drawRectangle({ x: margin, y: tableTop - tableHeaderHeight, width: tableWidth, height: tableHeaderHeight, color: colors.paleBlue });
@@ -214,7 +214,7 @@ async function makePdf(records: IRecordResponse[], filters: Filters) {
       top = bottom;
     });
     page.drawLine({ start: { x: margin, y: 31 }, end: { x: pageSize[0] - margin, y: 31 }, thickness: 0.7, color: colors.line });
-    page.drawText("Daily Work  |  OT Work Log", { x: margin, y: 17, size: 7, font: regular, color: colors.muted });
+    page.drawText("Daily Work  |  OT Record", { x: margin, y: 17, size: 7, font: regular, color: colors.muted });
     page.drawText(`${records.length.toLocaleString("en-US")} entries  |  ${duration(totalMinutes)} total`, { x: pageSize[0] - margin - 170, y: 17, size: 7, font: regular, color: colors.muted });
   });
   return pdf.save();
@@ -233,7 +233,7 @@ export async function POST(request: NextRequest) {
       (filters.dateFrom && filters.dateTo && filters.dateFrom > filters.dateTo) ||
       (filters.bookingStatus && !["PENDING", "BOOKED", "CANCELLED"].includes(filters.bookingStatus)) ||
       (filters.submitStatus && !["NOT_SUBMITTED", "SUBMITTED", "APPROVED", "REJECTED"].includes(filters.submitStatus))) {
-      return ApiResponse.failed("Invalid work log filters", "INVALID_INPUT", 400);
+      return ApiResponse.failed("Invalid OT Record filters", "INVALID_INPUT", 400);
     }
     const applied = {
       dateFrom: filters.dateFrom,
@@ -269,7 +269,7 @@ export async function POST(request: NextRequest) {
       const form = new FormData();
       form.set("chatId", chatId);
       form.set("document", new Blob([pdfBuffer], { type: "application/pdf" }), filename);
-      form.set("caption", `OT work log PDF (${records.length} filtered entries)`);
+      form.set("caption", `OT Record PDF (${records.length} filtered entries)`);
       const telegramResponse = await fetch(endpoint, {
         method: "POST",
         headers: { Authorization: `Bearer ${apiToken}` },
@@ -278,7 +278,7 @@ export async function POST(request: NextRequest) {
       });
       const result = await telegramResponse.json().catch(() => null) as { ok?: boolean; error?: string; details?: string } | null;
       if (!telegramResponse.ok || !result?.ok) {
-        console.error("Unable to send OT work log PDF through API Center", { status: telegramResponse.status, error: result?.error, details: result?.details });
+        console.error("Unable to send OT Record PDF through API Center", { status: telegramResponse.status, error: result?.error, details: result?.details });
         const detail = result?.details || result?.error;
         return ApiResponse.failed(detail ? `Telegram could not send the PDF: ${detail}` : "Telegram could not send the PDF. Check the bot and destination settings.", "TELEGRAM_SEND_FAILED", 502);
       }
@@ -286,7 +286,7 @@ export async function POST(request: NextRequest) {
     }
     return new Response(pdfBuffer, { headers: { "Content-Type": "application/pdf", "Content-Disposition": `attachment; filename="${filename}"`, "Cache-Control": "private, no-store" } });
   } catch (error) {
-    console.error("Unable to export OT work logs", error);
-    return ApiResponse.failed("Unable to export work logs", "EXPORT_FAILED", 500);
+    console.error("Unable to export OT Records", error);
+    return ApiResponse.failed("Unable to export OT Records", "EXPORT_FAILED", 500);
   }
 }

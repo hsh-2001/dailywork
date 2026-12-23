@@ -5,9 +5,9 @@ import { useLanguage } from "@/i18n/LanguageProvider";
 import { ArrowRight, Bell, ChartNoAxesCombined, ClipboardList, Droplets, FolderKanban, HeartPulse } from "lucide-react";
 
 const features = [
-  { title: "Work logs", description: "Record daily work hours and review recent entries from one clear workspace.", icon: ClipboardList, color: "bg-indigo-50 text-indigo-600" },
+  { title: "OT Records", description: "Record daily overtime hours and review recent entries from one clear workspace.", icon: ClipboardList, color: "bg-indigo-50 text-indigo-600" },
   { title: "Projects", description: "Keep project details organized alongside the work connected to them.", icon: FolderKanban, color: "bg-violet-50 text-violet-600" },
-  { title: "Overtime estimates", description: "Review overtime and bonus estimates using your salary and calculation settings.", icon: ChartNoAxesCombined, color: "bg-emerald-50 text-emerald-600" },
+  { title: "OT budget estimates", description: "Review OT hours and your OT budget estimates using salary and calculation settings.", icon: ChartNoAxesCombined, color: "bg-emerald-50 text-emerald-600" },
   { title: "Daily tracking", description: "Track water intake, eye breaks, and movement goals through the day.", icon: Droplets, color: "bg-sky-50 text-sky-600" },
   { title: "Wellness reminders", description: "Set adjustable water, eye-rest, and movement prompts, with optional Telegram delivery.", icon: Bell, color: "bg-amber-50 text-amber-600" },
   { title: "Personal routines", description: "Choose reminder schedules and quiet hours that fit your workday.", icon: HeartPulse, color: "bg-rose-50 text-rose-600" },

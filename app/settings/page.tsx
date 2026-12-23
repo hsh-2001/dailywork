@@ -95,7 +95,7 @@ export default function SettingsPage() {
               <span>
                 <span className="block text-sm font-medium text-slate-800">{t("Telegram")}</span>
                 <span className="mt-0.5 block text-xs text-slate-500 sm:text-sm">
-                  {t("Choose where work logs and health reminders are sent.")}
+                  {t("Choose where OT Record notifications and health reminders are sent.")}
                 </span>
               </span>
             </span>
@@ -112,7 +112,7 @@ export default function SettingsPage() {
               <span>
                 <span className="block text-sm font-medium text-slate-800">{t("Salary & tax")}</span>
                 <span className="mt-0.5 block text-xs text-slate-500 sm:text-sm">
-                  {t("Set default salary and overtime tax for bonus estimates.")}
+                  {t("Set default salary and overtime tax for OT budget estimates.")}
                 </span>
               </span>
             </span>
@@ -127,7 +127,7 @@ export default function SettingsPage() {
                 <Calculator size={18} aria-hidden="true" />
               </span>
               <span>
-                <span className="block text-sm font-medium text-slate-800">{t("Bonus calculation")}</span>
+                <span className="block text-sm font-medium text-slate-800">{t("OT budget calculation")}</span>
                 <span className="mt-0.5 block text-xs text-slate-500 sm:text-sm">
                   {t("Set workdays, hours, weekday, holiday, and special-day rates.")}
                 </span>
@@ -146,7 +146,7 @@ export default function SettingsPage() {
               <span>
                 <span className="block text-sm font-medium text-slate-800">{t("Projects")}</span>
                 <span className="mt-0.5 block text-xs text-slate-500 sm:text-sm">
-                  {t("Create and update the projects available in work logs.")}
+                  {t("Create and update the projects available in OT Records.")}
                 </span>
               </span>
             </span>

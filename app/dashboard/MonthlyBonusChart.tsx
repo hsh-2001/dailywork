@@ -132,8 +132,8 @@ export default function MonthlyBonusChart({
             <ChartNoAxesCombined size={18} aria-hidden="true" />
           </span>
           <div>
-            <h2 className="text-sm font-semibold text-slate-900">{t("Monthly bonus")}</h2>
-            <p className="mt-1 text-xs text-slate-500">{t("Bonus distribution for the last six months")}</p>
+            <h2 className="text-sm font-semibold text-slate-900">{t("Monthly OT budget")}</h2>
+            <p className="mt-1 text-xs text-slate-500">{t("OT budget distribution for the last six months")}</p>
           </div>
         </div>
         <div className="flex items-center gap-2">
@@ -148,7 +148,7 @@ export default function MonthlyBonusChart({
           </p>
           <button
             type="button"
-            aria-label={t(amountVisible ? "Hide bonus amount" : "Show bonus amount")}
+            aria-label={t(amountVisible ? "Hide OT budget amount" : "Show OT budget amount")}
             aria-pressed={amountVisible}
             onClick={onToggleAmountVisibility}
             className="flex size-9 shrink-0 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-500"
@@ -163,33 +163,33 @@ export default function MonthlyBonusChart({
       {!amountVisible ? (
         <div className="mx-4 mb-4 flex min-h-64 flex-col items-center justify-center rounded-xl border border-dashed border-slate-200 bg-slate-50/70 px-4 text-center sm:mx-5 sm:mb-5">
           <Eye size={22} className="text-slate-400" aria-hidden="true" />
-          <p className="mt-2 text-sm font-medium text-slate-700">{t("Bonus amounts are hidden")}</p>
-          <p className="mt-1 max-w-xs text-xs leading-5 text-slate-500">{t("Show bonus amount to view monthly history")}</p>
+          <p className="mt-2 text-sm font-medium text-slate-700">{t("OT budget amounts are hidden")}</p>
+          <p className="mt-1 max-w-xs text-xs leading-5 text-slate-500">{t("Show OT budget amount to view monthly history")}</p>
         </div>
       ) : isError ? (
-        <p className="px-4 py-10 text-center text-sm text-slate-500">{t("Couldn't load monthly bonus history.")}</p>
+        <p className="px-4 py-10 text-center text-sm text-slate-500">{t("Couldn't load monthly OT budget history.")}</p>
       ) : isLoading ? (
         <div className="grid gap-6 px-4 pb-5 sm:px-5 lg:grid-cols-[minmax(16rem,0.85fr)_minmax(0,1.15fr)] lg:items-center">
-          <div className="mx-auto size-56 animate-pulse rounded-full bg-slate-100" aria-label={t("Loading monthly bonus chart")} />
+          <div className="mx-auto size-56 animate-pulse rounded-full bg-slate-100" aria-label={t("Loading monthly OT budget chart")} />
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3">
             {range.months.map(({ key }) => <div key={key} className="h-16 animate-pulse rounded-xl bg-slate-100" />)}
           </div>
         </div>
       ) : !salary || salary.monthlySalary <= 0 ? (
         <div className="flex min-h-64 flex-col items-center justify-center px-4 text-center">
-          <p className="text-sm text-slate-600">{t("Set salary to see your monthly bonus history.")}</p>
+          <p className="text-sm text-slate-600">{t("Set salary to see your monthly OT budget history.")}</p>
           <Link href="/settings/salary" className="mt-2 text-sm font-semibold text-indigo-700 underline underline-offset-2">
             {t("Set salary")}
           </Link>
         </div>
       ) : totalBonus <= 0 ? (
-        <p className="px-4 py-10 text-center text-sm text-slate-500">{t("No bonus recorded in the last six months.")}</p>
+        <p className="px-4 py-10 text-center text-sm text-slate-500">{t("No OT budget recorded in the last six months.")}</p>
       ) : (
         <div className="grid items-center gap-5 border-t border-slate-100 px-4 py-4 sm:px-5 sm:py-5 lg:grid-cols-[minmax(16rem,0.85fr)_minmax(0,1.15fr)]">
           <div className="mx-auto h-56 w-full max-w-72">
             <Pie
               role="img"
-              aria-label={t("Bonus distribution for the last six months")}
+              aria-label={t("OT budget distribution for the last six months")}
               data={{
                 labels: monthlyAmounts.map((month) => month.label),
                 datasets: [{
@@ -224,7 +224,7 @@ export default function MonthlyBonusChart({
               }}
             />
           </div>
-          <ul aria-label={t("Bonus distribution for the last six months")} className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3">
+          <ul aria-label={t("OT budget distribution for the last six months")} className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3">
             {monthlyAmounts.map((month, index) => (
               <li key={month.key} className="min-w-0 rounded-xl border border-slate-100 bg-slate-50/70 px-3 py-2.5">
                 <div className="flex items-center gap-2">

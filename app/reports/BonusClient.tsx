@@ -88,7 +88,7 @@ export default function BonusClient() {
   const { t, language } = useLanguage();
   const session = useAuthSession();
   if (session.data?.isUseBonus === false) {
-    return <main className="min-h-screen bg-slate-50 px-4 py-8"><div className="mx-auto max-w-3xl rounded-xl border border-slate-200 bg-white p-5"><h1 className="text-lg font-semibold text-slate-900">{t("Bonus features are turned off")}</h1><p className="mt-1 text-sm text-slate-600">{t("Turn on bonus features in Settings to view this report.")}</p><Link href="/settings" className="mt-4 inline-flex text-sm font-medium text-indigo-700 underline">{t("Open settings")}</Link></div></main>;
+    return <main className="min-h-screen bg-slate-50 px-4 py-8"><div className="mx-auto max-w-3xl rounded-xl border border-slate-200 bg-white p-5"><h1 className="text-lg font-semibold text-slate-900">{t("OT budget features are turned off")}</h1><p className="mt-1 text-sm text-slate-600">{t("Turn on OT budget features in Settings to view this report.")}</p><Link href="/settings" className="mt-4 inline-flex text-sm font-medium text-indigo-700 underline">{t("Open settings")}</Link></div></main>;
   }
   const screens = Grid.useBreakpoint();
   const isMobile = screens.md === false;
@@ -236,7 +236,7 @@ export default function BonusClient() {
               {t("Work summary")}
             </p>
             <h1 className="text-2xl font-medium tracking-tight text-slate-950 sm:text-3xl">
-              {t("Bonus calculator")}
+              {t("OT budget calculator")}
             </h1>
             <p className="mt-1 text-sm text-slate-500">
               {t("Estimate overtime pay from your logged hours.")}
@@ -247,7 +247,7 @@ export default function BonusClient() {
               href="/ot-record"
               className="inline-flex h-10 w-fit shrink-0 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-sm font-medium text-slate-700 transition hover:border-slate-300 hover:bg-slate-50"
             >
-              {t("Work logs")} <ArrowUpRight size={15} aria-hidden="true" />
+              {t("OT Records")} <ArrowUpRight size={15} aria-hidden="true" />
             </Link>
           </div>
         </header>
@@ -257,7 +257,7 @@ export default function BonusClient() {
             className="mb-5"
             type="error"
             showIcon
-            message={t("Couldn’t load work logs")}
+            message={t("Couldn’t load OT Records")}
             description={t("Check your connection and try again.")}
             action={
               <Button
@@ -465,7 +465,7 @@ export default function BonusClient() {
                     {t("Daily breakdown")}
                   </h2>
                   <p className="mt-0.5 text-xs text-slate-500">
-                    {t("Review hours and estimated pay for each work log.")}
+                    {t("Review hours and estimated pay for each OT Record.")}
                   </p>
                 </div>
                 {isFetching && !isLoading && (
@@ -596,7 +596,7 @@ export default function BonusClient() {
               <>
                 <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50/70 px-4 py-2.5 text-[11px] font-semibold uppercase tracking-wide text-slate-500 sm:px-5">
                   <span>
-                    {records.length} {t(records.length === 1 ? "work log" : "work logs")}
+                    {records.length} {t(records.length === 1 ? "OT Record" : "OT Records")}
                   </span>
                   <span className="pr-0.5">{t("Estimated pay")}</span>
                 </div>
@@ -620,7 +620,7 @@ export default function BonusClient() {
             ) : (
               <div className="px-5 py-16 text-center">
                 <p className="text-sm font-semibold text-slate-800">
-                  No work logs in this range
+                  {t("No OT Records in this range")}
                 </p>
                 <p className="mx-auto mt-1 max-w-xs text-sm text-slate-500">
                   Try another period or clear the status filters.
@@ -642,7 +642,7 @@ export default function BonusClient() {
                     href="/ot-record/add"
                     className="inline-flex h-9 items-center rounded-lg bg-slate-900 px-3 text-sm font-medium text-white hover:bg-slate-700"
                   >
-                    {t("Add work log")}
+                    {t("Add OT Record")}
                   </Link>
                 </div>
               </div>
@@ -1005,7 +1005,7 @@ function LogRow({
           {weekdayShort(record.workDate, language)}, {prettyDate(record.workDate, language)}
         </p>
         <p className="mt-1 truncate text-sm font-semibold text-slate-900">
-          {(record.projects?.length ? record.projects.join(", ") : record.project) || record.task || "Work log"}
+          {(record.projects?.length ? record.projects.join(", ") : record.project) || record.task || "OT Record"}
         </p>
         <p className="mt-0.5 text-xs tabular-nums text-slate-500">
           {formatTime(record.startTime)} –{" "}

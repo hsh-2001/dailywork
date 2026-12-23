@@ -16,7 +16,7 @@ export default function BonusCalculationSettingsClient() {
   const session = useAuthSession();
   const settingsQuery = useBonusCalculationSettings(session.data?.isUseBonus === true);
   if (session.data?.isUseBonus === false) {
-    return <p className="px-4 py-6 text-sm text-slate-600">{t("Enable bonus features in Settings to manage bonus calculation.")}</p>;
+    return <p className="px-4 py-6 text-sm text-slate-600">{t("Enable OT budget features in Settings to manage OT budget calculation.")}</p>;
   }
   if (settingsQuery.isLoading) {
     return (
@@ -82,8 +82,8 @@ function SettingsForm({ settings }: { settings: BonusCalculationSettings }) {
       ...values,
       khrPerUsd: settings.khrPerUsd,
     }, {
-      onSuccess: () => notification.success({ title: t("Bonus calculation settings saved.") }),
-      onError: () => notification.error({ title: t("Unable to save bonus calculation settings.") }),
+      onSuccess: () => notification.success({ title: t("OT budget calculation settings saved.") }),
+      onError: () => notification.error({ title: t("Unable to save OT budget calculation settings.") }),
     });
   };
 
@@ -149,7 +149,7 @@ function SettingsForm({ settings }: { settings: BonusCalculationSettings }) {
           />
         </div>
         <p className="mt-4 rounded-lg bg-slate-50 px-3 py-2.5 text-xs leading-5 text-slate-600">
-          {t("Add “normal holiday” or “special day” to a work log remark to apply its rate.")}
+          {t("Add “normal holiday” or “special day” to an OT Record remark to apply its rate.")}
           {" "}{t("Special day takes priority if both phrases are present.")}
         </p>
       </section>

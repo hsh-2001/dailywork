@@ -135,7 +135,7 @@ export default function CustomSchedulesPanel() {
   const { notification } = App.useApp();
   const { t } = useLanguage();
   const screens = Grid.useBreakpoint();
-  // Match the OT work log: use wheel pickers only after the mobile breakpoint is known.
+  // Match the OT Record: use wheel pickers only after the mobile breakpoint is known.
   const isMobile = screens.md === false;
   const [schedules, setSchedules] = useState<CustomSchedule[]>([]);
   const [loading, setLoading] = useState(true);

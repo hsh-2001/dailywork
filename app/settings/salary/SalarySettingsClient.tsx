@@ -19,7 +19,7 @@ export default function SalarySettingsClient() {
   const session = useAuthSession();
   const settingsQuery = useSalarySettings(session.data?.isUseBonus === true);
   if (session.data?.isUseBonus === false) {
-    return <p className="px-4 py-6 text-sm text-slate-600">{t("Enable bonus features in Settings to manage salary and tax defaults.")}</p>;
+    return <p className="px-4 py-6 text-sm text-slate-600">{t("Enable OT budget features in Settings to manage salary and tax defaults.")}</p>;
   }
   if (settingsQuery.isLoading) {
     return <p className="px-4 py-6 text-sm text-slate-500 sm:px-5">{t("Loading salary settings…")}</p>;
@@ -128,7 +128,7 @@ function SalarySettingsForm({ settings }: { settings: SalarySettings }) {
             </span>
           </Space.Compact>
           <span className="block text-xs leading-5 text-slate-500">
-            {t("Applied to estimated overtime pay in the bonus calculator.")}
+            {t("Applied to estimated overtime pay in the OT budget calculator.")}
           </span>
         </label>
       </div>
@@ -207,7 +207,7 @@ function ExchangeRateSettingsForm() {
             </span>
           </Space.Compact>
           <span className="block text-xs leading-5 text-slate-500">
-            {t("Used to convert the current salary when changing currency in the bonus calculator.")}
+            {t("Used to convert the current salary when changing currency in the OT budget calculator.")}
           </span>
         </label>
       </div>

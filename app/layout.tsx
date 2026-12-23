@@ -79,7 +79,7 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary",
     title: "Daily Work — Work Hours and Wellness Tracker",
-    description: "Work logs, overtime estimates, project tracking, and daily wellness reminders in one personal workspace.",
+    description: "OT Records, overtime estimates, project tracking, and daily wellness reminders in one personal workspace.",
     images: ["/daily-work-icon.png"],
   },
   robots: { index: false, follow: false },
