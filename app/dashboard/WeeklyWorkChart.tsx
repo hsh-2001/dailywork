@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import { Bar } from "react-chartjs-2";
+import { Line } from "react-chartjs-2";
 import "chart.js/auto";
 import { Clock } from "lucide-react";
 import { useRecords } from "@/hooks/record.hook";
@@ -47,7 +47,7 @@ export default function WeeklyWorkChart() {
   const maximumHours = Math.max(4, Math.ceil(Math.max(...totals.map((day) => day.minutes / 60)) / 2) * 2);
 
   return (
-    <section className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm shadow-slate-900/2.5">
+    <section className="flex h-full flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm shadow-slate-900/2.5">
       <div className="flex flex-wrap items-center justify-between gap-3 px-4 pb-2 pt-4 sm:px-5 sm:pt-5">
         <div className="flex items-center gap-3">
           <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-linear-to-br from-indigo-50 to-violet-100 text-indigo-700 ring-1 ring-inset ring-indigo-100/80">
@@ -73,8 +73,8 @@ export default function WeeklyWorkChart() {
           {days.map(({ date }, index) => <div key={date} className="flex-1 animate-pulse rounded-t-lg bg-slate-100" style={{ height: `${38 + ((index * 31) % 49)}%` }} />)}
         </div>
       ) : (
-        <div className="h-52 px-2 pb-3 pt-2 sm:h-60 sm:px-4">
-          <Bar
+        <div className="relative min-h-56 flex-1 px-2 pb-3 pt-2 sm:px-4">
+          <Line
             role="img"
             aria-label={t("Daily hours over the last 7 days")}
             data={{
@@ -83,23 +83,30 @@ export default function WeeklyWorkChart() {
                 data: totals.map((day) => day.hours),
                 backgroundColor: (context) => {
                   const { ctx, chartArea } = context.chart;
-                  const isToday = context.dataIndex === totals.length - 1;
-                  if (!chartArea) return isToday ? "#4f46e5" : "#a5b4fc";
+                  if (!chartArea) return "rgba(99, 102, 241, 0.12)";
                   const gradient = ctx.createLinearGradient(0, chartArea.top, 0, chartArea.bottom);
-                  gradient.addColorStop(0, isToday ? "#818cf8" : "#c7d2fe");
-                  gradient.addColorStop(1, isToday ? "#4f46e5" : "#818cf8");
+                  gradient.addColorStop(0, "rgba(99, 102, 241, 0.24)");
+                  gradient.addColorStop(1, "rgba(99, 102, 241, 0.015)");
                   return gradient;
                 },
-                borderRadius: 9,
-                borderSkipped: false,
-                maxBarThickness: 38,
+                borderColor: "#6366f1",
+                borderWidth: 3,
+                fill: true,
+                tension: 0.35,
+                pointRadius: (context) => context.dataIndex === totals.length - 1 ? 5 : 3,
+                pointHoverRadius: 7,
+                pointHitRadius: 10,
+                pointBackgroundColor: (context) => context.dataIndex === totals.length - 1 ? "#4f46e5" : "#fff",
+                pointBorderColor: (context) => context.dataIndex === totals.length - 1 ? "#4f46e5" : "#818cf8",
+                pointBorderWidth: 2,
               }],
             }}
             options={{
               responsive: true,
               maintainAspectRatio: false,
-              animation: { duration: 200 },
-              layout: { padding: { top: 10, right: 8, left: 0, bottom: 0 } },
+              animation: { duration: 650, easing: "easeOutQuart" },
+              interaction: { mode: "index", intersect: false },
+              layout: { padding: { top: 14, right: 8, left: 0, bottom: 0 } },
               plugins: {
                 legend: { display: false },
                 tooltip: {

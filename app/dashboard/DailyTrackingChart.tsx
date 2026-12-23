@@ -3,7 +3,7 @@
 import { useDailyTrackingSummary } from "@/hooks/daily-tracking-summary.hook";
 import { useLanguage } from "@/i18n/LanguageProvider";
 import { Activity, Droplets, Eye } from "lucide-react";
-import { Bar } from "react-chartjs-2";
+import { Line } from "react-chartjs-2";
 import "chart.js/auto";
 
 const formatNumber = (value: number) => new Intl.NumberFormat().format(value);
@@ -61,82 +61,92 @@ export default function DailyTrackingChart() {
       {query.isError ? (
         <p className="px-4 py-8 text-center text-sm text-slate-500">{t("Couldn't load daily tracking history.")}</p>
       ) : query.isLoading ? (
-        <div className="space-y-3 px-4 pb-5 sm:px-5" aria-label={t("Loading daily tracking chart")}>
-          {metrics.map(({ key }) => <div key={key} className="h-28 animate-pulse rounded-xl bg-slate-100" />)}
+        <div className="space-y-3 px-4 pb-4 sm:px-5" aria-label={t("Loading daily tracking chart")}>
+          {metrics.map(({ key }) => <div key={key} className="h-24 animate-pulse rounded-2xl bg-slate-100" />)}
         </div>
       ) : (
         <div className="space-y-3 px-4 pb-4 sm:px-5 sm:pb-5">
           {metrics.map((metric) => {
             const total = days.reduce((sum, day) => sum + metric.value(day), 0);
-            const maxValue = Math.max(1, ...days.map(metric.value)) * 1.15;
+            const maxValue = Math.max(1, ...days.map(metric.value)) * 1.2;
             const Icon = metric.icon;
             return (
-              <div key={metric.key} className="rounded-xl border border-slate-100 bg-slate-50/70 px-3 pb-2 pt-3 sm:px-3.5">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex min-w-0 items-center gap-2">
-                    <span className="flex size-7 shrink-0 items-center justify-center rounded-lg" style={{ backgroundColor: metric.tint, color: metric.color }}>
-                      <Icon size={15} aria-hidden="true" />
+              <article key={metric.key} className="grid grid-cols-[minmax(0,7rem)_minmax(0,1fr)] items-center gap-3 rounded-2xl border border-slate-100 bg-linear-to-br from-white to-slate-50/80 p-3 shadow-sm shadow-slate-900/[0.025] sm:grid-cols-[minmax(0,8rem)_minmax(0,1fr)] sm:gap-4 sm:p-4">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2">
+                    <span className="flex size-8 shrink-0 items-center justify-center rounded-xl ring-1 ring-inset ring-white/80" style={{ backgroundColor: metric.tint, color: metric.color }}>
+                      <Icon size={17} strokeWidth={2.2} aria-hidden="true" />
                     </span>
-                    <p className="truncate text-xs font-semibold text-slate-700">{t(metric.label)}</p>
+                    <p className="text-sm font-semibold leading-tight text-slate-700">{t(metric.label)}</p>
                   </div>
-                  <p className="shrink-0 text-sm font-bold tabular-nums tracking-tight text-slate-900">
-                    {formatNumber(total)}{metric.unit && <span className="ml-1 text-[10px] font-medium tracking-normal text-slate-500">{metric.unit}</span>}
+                  <p className="mt-2 text-lg font-bold tabular-nums tracking-tight text-slate-900">
+                    {formatNumber(total)}{metric.unit && <span className="ml-1 text-xs font-semibold tracking-normal text-slate-500">{metric.unit}</span>}
                   </p>
                 </div>
-                <div className="mt-1 h-12 w-full">
-                  <Bar
-                    role="img"
-                    aria-label={`${t(metric.label)}: ${formatNumber(total)} ${metric.unit}`}
-                    data={{
-                      labels: days.map((day) => weekday(day.date)),
-                      datasets: [{
-                        data: days.map(metric.value),
-                        backgroundColor: (context) => {
-                          const { ctx, chartArea } = context.chart;
-                          if (!chartArea) return metric.color;
-                          const gradient = ctx.createLinearGradient(0, chartArea.top, 0, chartArea.bottom);
-                          gradient.addColorStop(0, `${metric.color}88`);
-                          gradient.addColorStop(1, metric.color);
-                          return gradient;
-                        },
-                        borderRadius: 6,
-                        borderSkipped: false,
-                        maxBarThickness: 22,
-                      }],
-                    }}
-                    options={{
-                      responsive: true,
-                      maintainAspectRatio: false,
-                      animation: { duration: 350, easing: "easeOutQuart" },
-                      layout: { padding: { top: 3, right: 2, left: 2, bottom: 0 } },
-                      plugins: {
-                        legend: { display: false },
-                        tooltip: {
-                          backgroundColor: "rgba(15, 23, 42, 0.94)",
-                          titleColor: "#fff",
-                          bodyColor: "#e2e8f0",
-                          cornerRadius: 10,
-                          padding: 10,
-                          displayColors: false,
-                          yAlign: "bottom",
-                          callbacks: {
-                            label: (context) => `${formatNumber(Number(context.raw))}${metric.unit ? ` ${metric.unit}` : ""} · ${t(metric.label)}`,
+                <div className="min-w-0">
+                  <div className="h-14 w-full">
+                    <Line
+                      role="img"
+                      aria-label={`${t(metric.label)}: ${formatNumber(total)} ${metric.unit}`}
+                      data={{
+                        labels: days.map((day) => weekday(day.date)),
+                        datasets: [{
+                          data: days.map(metric.value),
+                          backgroundColor: (context) => {
+                            const { ctx, chartArea } = context.chart;
+                            if (!chartArea) return `${metric.color}22`;
+                            const gradient = ctx.createLinearGradient(0, chartArea.top, 0, chartArea.bottom);
+                            gradient.addColorStop(0, `${metric.color}38`);
+                            gradient.addColorStop(1, `${metric.color}03`);
+                            return gradient;
+                          },
+                          borderColor: metric.color,
+                          borderWidth: 2.5,
+                          fill: true,
+                          tension: 0.38,
+                          pointRadius: (context) => context.dataIndex === days.length - 1 ? 3.5 : 0,
+                          pointHoverRadius: 4,
+                          pointHitRadius: 8,
+                          pointBackgroundColor: metric.color,
+                          pointBorderColor: "#fff",
+                          pointBorderWidth: 2,
+                        }],
+                      }}
+                      options={{
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        animation: { duration: 450, easing: "easeOutQuart" },
+                        interaction: { mode: "index", intersect: false },
+                        layout: { padding: { top: 4, right: 2, left: 2, bottom: 0 } },
+                        plugins: {
+                          legend: { display: false },
+                          tooltip: {
+                            backgroundColor: "rgba(15, 23, 42, 0.94)",
+                            titleColor: "#fff",
+                            bodyColor: "#e2e8f0",
+                            cornerRadius: 10,
+                            padding: 10,
+                            displayColors: false,
+                            yAlign: "bottom",
+                            callbacks: {
+                              label: (context) => `${formatNumber(Number(context.raw))}${metric.unit ? ` ${metric.unit}` : ""} · ${t(metric.label)}`,
+                            },
                           },
                         },
-                      },
-                      scales: {
-                        x: { display: false, grid: { display: false }, border: { display: false } },
-                        y: { display: false, min: 0, max: maxValue, grid: { display: false }, border: { display: false } },
-                      },
-                    }}
-                  />
+                        scales: {
+                          x: { display: false, grid: { display: false }, border: { display: false } },
+                          y: { display: false, min: 0, max: maxValue, grid: { display: false }, border: { display: false } },
+                        },
+                      }}
+                    />
+                  </div>
+                  <div className="mt-1 grid grid-cols-7 gap-x-1" aria-hidden="true">
+                    {days.map((day, index) => <span key={day.date} className={`min-w-0 text-center text-[9px] leading-4 sm:text-[10px] ${index === days.length - 1 ? "font-semibold text-indigo-700" : "text-slate-400"}`}>{weekday(day.date)}</span>)}
+                  </div>
                 </div>
-              </div>
+              </article>
             );
           })}
-          <div className="grid grid-cols-7 px-3 pt-0.5 sm:px-3.5" aria-hidden="true">
-            {days.map((day, index) => <span key={day.date} className={`text-center text-[9px] sm:text-[10px] ${index === days.length - 1 ? "font-semibold text-indigo-700" : "text-slate-400"}`}>{weekday(day.date)}</span>)}
-          </div>
         </div>
       )}
     </section>
