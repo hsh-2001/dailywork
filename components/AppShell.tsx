@@ -231,21 +231,13 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       <nav
         aria-label={t("Quick navigation")}
         aria-hidden={keyboardOpen || isPublicRoute}
-        className={`${keyboardOpen || isPublicRoute ? "hidden" : "fixed inset-x-0 bottom-0 z-20 px-2.5 pt-2.5 pb-[calc(env(safe-area-inset-bottom)+0.35rem)]"} mobile-navbar lg:hidden`}
+        className={`${keyboardOpen || isPublicRoute ? "hidden" : "fixed inset-x-0 bottom-0 z-20 px-3 pt-2.5 pb-[calc(env(safe-area-inset-bottom)+0.5rem)]"} mobile-navbar lg:hidden`}
       >
-        <ul className="relative mx-auto grid max-w-md rounded-[1.35rem] border border-white/80 bg-white/90 p-1.5 shadow-[0_10px_32px_rgba(31,41,55,0.14)] ring-1 ring-slate-200/70 backdrop-blur-2xl" style={{ gridTemplateColumns: `repeat(${visibleNavigation.length}, minmax(0, 1fr))` }}>
-          <span
-            aria-hidden="true"
-            className="pointer-events-none absolute bottom-1.5 left-1.5 top-1.5 z-0 rounded-2xl border border-indigo-100/90 bg-indigo-50 shadow-[0_2px_8px_rgba(82,102,216,0.08)] transition-transform duration-300 ease-out motion-reduce:transition-none"
-            style={{
-              width: `calc((100% - 0.5rem) / ${visibleNavigation.length})`,
-              transform: `translateX(${activeQuickIndex * 100}%)`,
-            }}
-          />
+        <ul className="mx-auto grid w-full items-center rounded-full border border-slate-200/90 bg-slate-100/85 p-1.5 shadow-[0_4px_18px_rgba(31,41,55,0.08)] ring-1 ring-white/80 backdrop-blur-2xl" style={{ gridTemplateColumns: `repeat(${visibleNavigation.length}, minmax(0, 1fr))` }}>
           {visibleNavigation.map(({ label, href, icon: Icon }) => {
             const active = isRouteActive(pathname, href);
             return (
-              <li key={href} className="relative z-10">
+              <li key={href} className="min-w-0">
                 <Link
                   href={href}
                   aria-current={active ? "page" : undefined}
@@ -254,13 +246,14 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                   onClick={(event) => {
                     if (active) event.preventDefault();
                   }}
-                  className={`relative z-10 flex min-h-12 min-w-0 flex-col items-center justify-center gap-0.5 rounded-2xl border border-transparent px-0.5 text-center transition-transform duration-200 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-indigo-500 motion-reduce:transition-none ${active ? "cursor-default" : "hover:bg-slate-100/70 active:scale-95 motion-reduce:active:scale-100"}`}
-                  style={{ color: active ? "#5266d8" : "#64748b" }}
+                  className={`flex min-h-12 min-w-0 flex-col items-center justify-center gap-0.5 rounded-full border px-0.5 text-center transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-indigo-500 motion-reduce:transition-none ${
+                    active
+                      ? "cursor-default border-white bg-white text-slate-700 shadow-[0_2px_5px_rgba(31,41,55,0.14)]"
+                      : "border-transparent text-slate-600 hover:bg-white/70 hover:text-slate-900 active:bg-white"
+                  }`}
                 >
-                  <span className={`flex size-6 items-center justify-center transition-transform duration-200 motion-reduce:transition-none ${active ? "-translate-y-0.5" : ""}`}>
-                    <Icon size={19} strokeWidth={active ? 2.2 : 1.8} aria-hidden="true" />
-                  </span>
-                  <span className={`max-w-full truncate text-[9px] leading-tight min-[390px]:text-[10px] ${active ? "font-bold" : "font-medium"}`}>{t(label)}</span>
+                  <Icon size={18} strokeWidth={active ? 2.2 : 1.8} aria-hidden="true" />
+                  <span className="max-w-full truncate text-[9px] leading-tight min-[390px]:text-[10px]">{t(label)}</span>
                 </Link>
               </li>
             );
