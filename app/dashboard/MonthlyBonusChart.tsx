@@ -12,6 +12,7 @@ import recordService from "@/services/record.service";
 import { calculateRecordBonus, formatBonusMoney } from "@/utils/bonus-estimate";
 import { APP_TZ } from "@/utils/datetime";
 import { useLanguage } from "@/i18n/LanguageProvider";
+import ChartSkeleton from "@/components/ChartSkeleton";
 
 const PAGE_SIZE = 100;
 const MONTH_COLORS = ["#4f46e5", "#0ea5e9", "#10b981", "#f59e0b", "#f43f5e", "#8b5cf6"];
@@ -169,10 +170,16 @@ export default function MonthlyBonusChart({
       ) : isError ? (
         <p className="px-4 py-10 text-center text-sm text-slate-500">{t("Couldn't load monthly OT budget history.")}</p>
       ) : isLoading ? (
-        <div className="grid gap-6 px-4 pb-5 sm:px-5 lg:grid-cols-[minmax(16rem,0.85fr)_minmax(0,1.15fr)] lg:items-center">
-          <div className="mx-auto size-56 animate-pulse rounded-full bg-slate-100" aria-label={t("Loading monthly OT budget chart")} />
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3">
-            {range.months.map(({ key }) => <div key={key} className="h-16 animate-pulse rounded-xl bg-slate-100" />)}
+        <div className="grid gap-5 border-t border-slate-100 px-4 py-4 sm:px-5 sm:py-5 lg:grid-cols-[minmax(16rem,0.85fr)_minmax(0,1.15fr)] lg:items-center">
+          <ChartSkeleton variant="donut" className="h-56" label={t("Loading monthly OT budget chart")} />
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3" aria-hidden="true">
+            {range.months.map(({ key }) => (
+              <div key={key} className="animate-pulse rounded-xl border border-slate-100 bg-slate-50/70 px-3 py-2.5">
+                <div className="flex items-center gap-2"><span className="size-2.5 rounded-full bg-slate-200" /><span className="h-2 w-16 rounded bg-slate-200" /></div>
+                <div className="mt-3 h-4 w-24 max-w-full rounded bg-slate-200" />
+                <div className="mt-2 h-2 w-10 rounded bg-slate-100" />
+              </div>
+            ))}
           </div>
         </div>
       ) : !salary || salary.monthlySalary <= 0 ? (

@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import { Bar, Doughnut, Line } from "react-chartjs-2";
 import "chart.js/auto";
 import { useLanguage } from "@/i18n/LanguageProvider";
+import ChartSkeleton from "@/components/ChartSkeleton";
 import {
   calculateCategorySpending,
   calculateDailySeries,
@@ -73,7 +74,7 @@ export default function SpendingAnalytics({
             <p className="mt-1 text-xs text-slate-500">Expense totals by day for {monthLabel}</p>
           </div>
           {loading ? (
-            <div className="h-56 animate-pulse rounded-xl bg-slate-100 sm:h-64" aria-label="Loading daily spending chart" />
+            <ChartSkeleton variant="line" className="h-56 rounded-xl sm:h-64" label="Loading daily spending chart" />
           ) : <div className="h-56 sm:h-64">
             <Line
               role="img"
@@ -135,7 +136,7 @@ export default function SpendingAnalytics({
             <p className="mt-1 text-xs text-slate-500">Six-month comparison ending {monthLabel}</p>
           </div>
           {loading ? (
-            <div className="h-56 animate-pulse rounded-xl bg-slate-100" aria-label="Loading monthly spending chart" />
+            <ChartSkeleton variant="bar" className="h-56 rounded-xl" label="Loading monthly spending chart" />
           ) : <div className="h-56">
             <Bar
               role="img"
@@ -187,7 +188,7 @@ export default function SpendingAnalytics({
             <p className="mt-1 text-xs text-slate-500">Where your money went this month</p>
           </div>
           {loading ? (
-            <div className="h-56 animate-pulse rounded-xl bg-slate-100" aria-label="Loading category spending chart" />
+            <ChartSkeleton variant="donut" withLegend className="h-56 rounded-xl" label="Loading category spending chart" />
           ) : categorySeries.length === 0 ? (
             <div className="flex h-56 items-center justify-center text-sm text-slate-400">
               No expenses in this month yet.

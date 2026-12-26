@@ -8,6 +8,7 @@ import "chart.js/auto";
 import { ArrowUpRight, WalletCards } from "lucide-react";
 import { useTrackingSpending } from "@/hooks/tracking-spending.hook";
 import { useLanguage } from "@/i18n/LanguageProvider";
+import ChartSkeleton from "@/components/ChartSkeleton";
 import {
   calculateMonthSpending,
   calculateMonthlySeries,
@@ -83,7 +84,7 @@ export default function SpendingDashboardChart({ monthKey }: SpendingDashboardCh
         </div>
       ) : !isReady ? (
         <div className="border-t border-slate-100 px-4 py-5 sm:px-5">
-          <div className="h-72 animate-pulse rounded-xl bg-slate-100" aria-label={t("Loading spending chart")} />
+          <ChartSkeleton variant="line" className="h-72 rounded-xl" label={t("Loading spending chart")} />
         </div>
       ) : expenses.length === 0 ? (
         <div className="flex min-h-56 flex-col items-center justify-center border-t border-slate-100 px-4 py-8 text-center">

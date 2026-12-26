@@ -4,6 +4,7 @@ import { useDailyTrackingSummary } from "@/hooks/daily-tracking-summary.hook";
 import { useLanguage } from "@/i18n/LanguageProvider";
 import { Activity, Droplets, Eye } from "lucide-react";
 import { Line } from "react-chartjs-2";
+import ChartSkeleton from "@/components/ChartSkeleton";
 import "chart.js/auto";
 
 const formatNumber = (value: number) => new Intl.NumberFormat().format(value);
@@ -12,6 +13,11 @@ export default function DailyTrackingChart() {
   const { t, language } = useLanguage();
   const query = useDailyTrackingSummary();
   const days = query.data?.data ?? [];
+  const waterDays = (query.data?.waterDays ?? []).map((day) => ({
+    ...day,
+    eyeBreaks: 0,
+    movementMinutes: 0,
+  }));
   const metrics = [
     {
       key: "waterMl",
@@ -61,14 +67,26 @@ export default function DailyTrackingChart() {
       {query.isError ? (
         <p className="px-4 py-8 text-center text-sm text-slate-500">{t("Couldn't load daily tracking history.")}</p>
       ) : query.isLoading ? (
-        <div className="space-y-3 px-4 pb-4 sm:px-5" aria-label={t("Loading daily tracking chart")}>
-          {metrics.map(({ key }) => <div key={key} className="h-24 animate-pulse rounded-2xl bg-slate-100" />)}
+        <div className="space-y-3 px-4 pb-4 sm:px-5" role="status" aria-label={t("Loading daily tracking chart")}>
+          {metrics.map(({ key, label, color, tint, icon: Icon }) => (
+            <div key={key} className="grid h-24 grid-cols-[minmax(0,7rem)_minmax(0,1fr)] items-center gap-3 rounded-2xl border border-slate-100 bg-slate-50/60 p-3 sm:grid-cols-[minmax(0,8rem)_minmax(0,1fr)] sm:gap-4 sm:p-4">
+              <div className="animate-pulse">
+                <div className="flex items-center gap-2">
+                  <span className="flex size-8 shrink-0 items-center justify-center rounded-xl" style={{ backgroundColor: tint, color }}><Icon size={17} aria-hidden="true" /></span>
+                  <span className="h-3 w-16 rounded bg-slate-200" />
+                </div>
+                <span className="mt-3 block h-5 w-20 rounded bg-slate-200" />
+              </div>
+              <ChartSkeleton variant="line" className="h-full min-w-0" label={t(`Loading ${label} chart`)} />
+            </div>
+          ))}
         </div>
       ) : (
         <div className="space-y-3 px-4 pb-4 sm:px-5 sm:pb-5">
           {metrics.map((metric) => {
-            const total = days.reduce((sum, day) => sum + metric.value(day), 0);
-            const maxValue = Math.max(1, ...days.map(metric.value)) * 1.2;
+            const metricDays = metric.key === "waterMl" ? waterDays : days;
+            const total = metricDays.reduce((sum, day) => sum + metric.value(day), 0);
+            const maxValue = Math.max(1, ...metricDays.map(metric.value)) * 1.2;
             const Icon = metric.icon;
             return (
               <article key={metric.key} className="grid grid-cols-[minmax(0,7rem)_minmax(0,1fr)] items-center gap-3 rounded-2xl border border-slate-100 bg-linear-to-br from-white to-slate-50/80 p-3 shadow-sm shadow-slate-900/[0.025] sm:grid-cols-[minmax(0,8rem)_minmax(0,1fr)] sm:gap-4 sm:p-4">
@@ -89,9 +107,9 @@ export default function DailyTrackingChart() {
                       role="img"
                       aria-label={`${t(metric.label)}: ${formatNumber(total)} ${metric.unit}`}
                       data={{
-                        labels: days.map((day) => weekday(day.date)),
+                        labels: metricDays.map((day) => weekday(day.date)),
                         datasets: [{
-                          data: days.map(metric.value),
+                          data: metricDays.map(metric.value),
                           backgroundColor: (context) => {
                             const { ctx, chartArea } = context.chart;
                             if (!chartArea) return `${metric.color}22`;
@@ -104,7 +122,7 @@ export default function DailyTrackingChart() {
                           borderWidth: 2.5,
                           fill: true,
                           tension: 0.38,
-                          pointRadius: (context) => context.dataIndex === days.length - 1 ? 3.5 : 0,
+                          pointRadius: (context) => context.dataIndex === metricDays.length - 1 ? 3.5 : 0,
                           pointHoverRadius: 4,
                           pointHitRadius: 8,
                           pointBackgroundColor: metric.color,
@@ -141,7 +159,7 @@ export default function DailyTrackingChart() {
                     />
                   </div>
                   <div className="mt-1 grid grid-cols-7 gap-x-1" aria-hidden="true">
-                    {days.map((day, index) => <span key={day.date} className={`min-w-0 text-center text-[9px] leading-4 sm:text-[10px] ${index === days.length - 1 ? "font-semibold text-indigo-700" : "text-slate-400"}`}>{weekday(day.date)}</span>)}
+                    {metricDays.map((day, index) => <span key={day.date} className={`min-w-0 text-center text-[9px] leading-4 sm:text-[10px] ${index === metricDays.length - 1 ? "font-semibold text-indigo-700" : "text-slate-400"}`}>{weekday(day.date)}</span>)}
                   </div>
                 </div>
               </article>

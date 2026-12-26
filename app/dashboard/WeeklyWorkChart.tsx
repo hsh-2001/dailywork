@@ -8,6 +8,7 @@ import { Select } from "antd";
 import { useRecords } from "@/hooks/record.hook";
 import { useLanguage } from "@/i18n/LanguageProvider";
 import { APP_TZ } from "@/utils/datetime";
+import ChartSkeleton from "@/components/ChartSkeleton";
 
 type WorkChartRange = "past7Days" | "past2Weeks" | "thisMonth" | "lastMonth";
 
@@ -117,9 +118,7 @@ export default function WeeklyWorkChart() {
       {query.isError ? (
         <p className="px-4 py-10 text-center text-sm text-slate-500">{t("Couldn't load work hours for this date range.")}</p>
       ) : query.isLoading || query.isPlaceholderData ? (
-        <div className="flex h-56 items-end gap-3 px-5 pb-7 pt-6" aria-label={t("Loading work hours chart")}>
-          {Array.from({ length: 7 }, (_, index) => <div key={index} className="flex-1 animate-pulse rounded-t-lg bg-slate-100" style={{ height: `${38 + ((index * 31) % 49)}%` }} />)}
-        </div>
+        <ChartSkeleton variant="line" className="mx-5 mb-5 mt-3 h-56" label={t("Loading work hours chart")} />
       ) : (
         <div className="relative min-h-56 flex-1 px-2 pb-3 pt-2 sm:px-4">
           <Line

@@ -5,6 +5,12 @@ export interface DailyTrackingSummaryDay {
   movementMinutes: number;
 }
 
+export interface DailyWaterSummaryDay {
+  date: string;
+  waterMl: number;
+}
+
 export interface DailyTrackingSummaryResponse {
   data: DailyTrackingSummaryDay[];
+  waterDays: DailyWaterSummaryDay[];
 }
