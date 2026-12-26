@@ -84,8 +84,8 @@ const formatMoney = (cents: number, locale: string) =>
     maximumFractionDigits: 2,
   }).format(cents / 100);
 
-const primaryActionClass = "h-10! rounded-xl! border-indigo-600! bg-indigo-600! text-white! shadow-sm hover:border-indigo-700! hover:bg-indigo-700!";
-const secondaryActionClass = "h-10! rounded-xl! border-slate-200! bg-white! text-slate-700! shadow-sm hover:border-indigo-300! hover:text-indigo-700!";
+const primaryActionClass = "h-10! rounded-xl! app-primary-action shadow-sm";
+const secondaryActionClass = "h-10! rounded-xl! app-secondary-action border-slate-200! bg-white! text-slate-700! shadow-sm";
 
 const formatDate = (date: string, locale: string) =>
   new Intl.DateTimeFormat(locale, {
@@ -485,7 +485,8 @@ export default function SpendingClient() {
             type="button"
             aria-pressed={activeTab === "data-table"}
             onClick={() => setActiveTab("data-table")}
-            className={`flex h-10 items-center justify-center gap-2 rounded-full px-3 text-sm font-semibold transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 ${activeTab === "data-table" ? "border border-white bg-white text-indigo-700 shadow-sm" : "text-slate-500 hover:bg-white/70 hover:text-slate-900"}`}
+            className={`flex h-10 items-center justify-center gap-2 rounded-full px-3 text-sm font-semibold transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 ${activeTab === "data-table" ? "border border-white bg-white shadow-sm" : "text-slate-500 hover:bg-white/70 hover:text-slate-900"}`}
+            style={activeTab === "data-table" ? { color: "var(--app-accent)" } : undefined}
           >
             <TableProperties size={16} strokeWidth={activeTab === "data-table" ? 2.2 : 1.8} aria-hidden="true" />
             Data table
@@ -494,7 +495,8 @@ export default function SpendingClient() {
             type="button"
             aria-pressed={activeTab === "details"}
             onClick={() => setActiveTab("details")}
-            className={`flex h-10 items-center justify-center gap-2 rounded-full px-3 text-sm font-semibold transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 ${activeTab === "details" ? "border border-white bg-white text-indigo-700 shadow-sm" : "text-slate-500 hover:bg-white/70 hover:text-slate-900"}`}
+            className={`flex h-10 items-center justify-center gap-2 rounded-full px-3 text-sm font-semibold transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 ${activeTab === "details" ? "border border-white bg-white shadow-sm" : "text-slate-500 hover:bg-white/70 hover:text-slate-900"}`}
+            style={activeTab === "details" ? { color: "var(--app-accent)" } : undefined}
           >
             <ChartNoAxesCombined size={16} strokeWidth={activeTab === "details" ? 2.2 : 1.8} aria-hidden="true" />
             Details
@@ -769,7 +771,7 @@ export default function SpendingClient() {
               loading={isExporting}
               disabled={isExporting}
               onClick={() => void exportReport(true)}
-              className="rounded-xl! border-indigo-600! bg-indigo-600! hover:border-indigo-700! hover:bg-indigo-700!"
+              className="rounded-xl! app-primary-action"
             >
               Send to Telegram
             </Button>

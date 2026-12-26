@@ -141,6 +141,28 @@ button, a, input, textarea, select { -webkit-tap-highlight-color: transparent; }
 
 .ant-btn-primary { box-shadow: 0 3px 8px rgb(82 102 216 / 18%); }
 .ant-btn-primary:hover { box-shadow: 0 5px 14px rgb(82 102 216 / 24%); }
+.app-primary-action.ant-btn {
+  color: #fff !important;
+  background-color: var(--app-accent) !important;
+  border-color: var(--app-accent) !important;
+}
+.app-primary-action.ant-btn:hover:not(:disabled) {
+  background-color: color-mix(in srgb, var(--app-accent) 88%, #000) !important;
+  border-color: color-mix(in srgb, var(--app-accent) 88%, #000) !important;
+}
+.app-secondary-action.ant-btn:hover:not(:disabled) {
+  color: var(--app-accent) !important;
+  border-color: color-mix(in srgb, var(--app-accent) 40%, #fff) !important;
+}
+.app-accent-outline.ant-btn {
+  color: var(--app-accent) !important;
+  background-color: color-mix(in srgb, var(--app-accent) 7%, #fff) !important;
+  border-color: color-mix(in srgb, var(--app-accent) 24%, #fff) !important;
+}
+.app-accent-outline.ant-btn:hover:not(:disabled) {
+  background-color: color-mix(in srgb, var(--app-accent) 12%, #fff) !important;
+  border-color: color-mix(in srgb, var(--app-accent) 40%, #fff) !important;
+}
 .ant-card, .ant-modal-content, .ant-popover-inner { border-radius: 16px !important; }
 .ant-btn { border-radius: 10px; font-weight: 600; }
 .ant-input, .ant-input-affix-wrapper, .ant-input-number, .ant-select-selector, .ant-picker {

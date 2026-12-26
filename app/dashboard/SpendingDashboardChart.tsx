@@ -56,7 +56,7 @@ export default function SpendingDashboardChart({ monthKey }: SpendingDashboardCh
     <section className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm shadow-slate-900/[0.025]">
       <header className="flex flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-5 sm:py-5">
         <div className="flex items-center gap-3">
-          <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-linear-to-br from-blue-50 to-indigo-100 text-blue-700 ring-1 ring-inset ring-blue-100/80">
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-xl ring-1 ring-inset" style={{ backgroundColor: "rgb(82 102 216 / 8%)", color: "var(--app-accent)", boxShadow: "inset 0 0 0 1px rgb(82 102 216 / 10%)" }}>
             <WalletCards size={18} aria-hidden="true" />
           </span>
           <div>
@@ -123,13 +123,13 @@ export default function SpendingDashboardChart({ monthKey }: SpendingDashboardCh
                 datasets: [{
                   label: t("Spending"),
                   data: monthlySeries.map(({ amountCents }) => amountCents),
-                  borderColor: "#4f6bed",
+                  borderColor: "#5266d8",
                   backgroundColor: (context) => {
                     const { ctx, chartArea } = context.chart;
-                    if (!chartArea) return "rgba(79, 107, 237, 0.12)";
+                    if (!chartArea) return "rgba(82, 102, 216, 0.12)";
                     const gradient = ctx.createLinearGradient(0, chartArea.top, 0, chartArea.bottom);
-                    gradient.addColorStop(0, "rgba(79, 107, 237, 0.28)");
-                    gradient.addColorStop(1, "rgba(79, 107, 237, 0.015)");
+                    gradient.addColorStop(0, "rgba(82, 102, 216, 0.28)");
+                    gradient.addColorStop(1, "rgba(82, 102, 216, 0.015)");
                     return gradient;
                   },
                   borderWidth: 3,
@@ -139,9 +139,9 @@ export default function SpendingDashboardChart({ monthKey }: SpendingDashboardCh
                   pointHoverRadius: 7,
                   pointHitRadius: 12,
                   pointBackgroundColor: monthlySeries.map(({ month }) =>
-                    month === monthKey ? "#4f6bed" : "#fff",
+                    month === monthKey ? "#5266d8" : "#fff",
                   ),
-                  pointBorderColor: "#4f6bed",
+                  pointBorderColor: "#5266d8",
                   pointBorderWidth: 2.5,
                   pointHoverBorderWidth: 3,
                 }],

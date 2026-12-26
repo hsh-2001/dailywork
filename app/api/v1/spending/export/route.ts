@@ -53,7 +53,7 @@ async function createSpendingPdf(expenses: Array<{
     page.drawRectangle({ x: 0, y: 0, width: pageSize[0], height: pageSize[1], color: rgb(1, 1, 1) });
     page.drawRectangle({ x: 0, y: 503, width: pageSize[0], height: 92, color: rgb(0.10, 0.17, 0.28) });
     page.drawText("SPENDING REPORT", { x: margin, y: 558, size: 18, font: bold, color: rgb(1, 1, 1) });
-    page.drawText(`${monthKey}  ·  ${expenses.length} expenses  ·  Total USD equivalent: $${(totalUsdCents / 100).toFixed(2)}`, {
+    page.drawText(`${monthKey}  |  ${expenses.length} expenses  |  Total USD equivalent: $${(totalUsdCents / 100).toFixed(2)}`, {
       x: margin,
       y: 535,
       size: 9,
@@ -72,7 +72,7 @@ async function createSpendingPdf(expenses: Array<{
     page.drawRectangle({ x: margin, y: headerY, width: 770, height: 24, color: rgb(0.91, 0.94, 0.98) });
     let x = margin;
     for (const column of columns) {
-      drawTextFit(page, column.label, x + 6, headerY + 8, column.width - 12, bold, 7, rgb(0.20, 0.40, 0.72));
+      drawTextFit(page, column.label, x + 6, headerY + 8, column.width - 12, bold, 7, rgb(0.322, 0.4, 0.847));
       x += column.width;
     }
 
