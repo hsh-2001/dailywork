@@ -177,6 +177,7 @@ export default function ExpenseModal({
               max={1_000_000}
               precision={currency === "USD" ? 2 : 0}
               step={currency === "USD" ? 0.01 : 1}
+              inputMode={currency === "USD" ? "decimal" : "numeric"}
               size="large"
               prefix={currency === "USD" ? "$" : "៛"}
               className="w-full!"
