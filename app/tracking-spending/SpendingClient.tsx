@@ -24,6 +24,7 @@ import {
   ArrowDownToLine,
   ArrowUpRight,
   Banknote,
+  ChartNoAxesCombined,
   CarFront,
   Clapperboard,
   Ellipsis,
@@ -33,8 +34,10 @@ import {
   Plus,
   ReceiptText,
   Search,
+  Send,
   ShoppingBag,
   Target,
+  TableProperties,
   Trash2,
   Utensils,
   WalletCards,
@@ -80,6 +83,9 @@ const formatMoney = (cents: number, locale: string) =>
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   }).format(cents / 100);
+
+const primaryActionClass = "h-10! rounded-xl! border-indigo-600! bg-indigo-600! text-white! shadow-sm hover:border-indigo-700! hover:bg-indigo-700!";
+const secondaryActionClass = "h-10! rounded-xl! border-slate-200! bg-white! text-slate-700! shadow-sm hover:border-indigo-300! hover:text-indigo-700!";
 
 const formatDate = (date: string, locale: string) =>
   new Intl.DateTimeFormat(locale, {
@@ -147,6 +153,9 @@ export default function SpendingClient() {
   const locale = language === "km" ? "km-KH" : "en-US";
   const [monthKey, setMonthKey] = useState(getMonthKey());
   const [expenseModalOpen, setExpenseModalOpen] = useState(false);
+  const [exportDialogOpen, setExportDialogOpen] = useState(false);
+  const [isExporting, setIsExporting] = useState(false);
+  const [activeTab, setActiveTab] = useState("data-table");
   const [editingExpense, setEditingExpense] = useState<Expense | null>(null);
   const [searchText, setSearchText] = useState("");
   const [categoryFilter, setCategoryFilter] = useState<ExpenseCategoryId | "all">("all");
@@ -248,37 +257,36 @@ export default function SpendingClient() {
     });
   };
 
-  const exportReport = () => {
-    const headers = [
-      "Date",
-      "Description",
-      "Category",
-      "Payment Method",
-      "Amount",
-      "Currency",
-      "USD equivalent",
-      "Status",
-      "Note",
-    ];
-    const rows = monthExpenses.map((expense) => [
-      expense.date,
-      expense.name,
-      categories.find(({ id }) => id === expense.category)?.label ?? expense.category,
-      expense.paymentMethod,
-      (expense.amountCents / 100).toFixed(expense.currency === "USD" ? 2 : 0),
-      expense.currency,
-      (convertExpenseAmountToUsdCents(expense) / 100).toFixed(2),
-      expense.status,
-      expense.note ?? "",
-    ]);
-    const escapeCell = (value: string) => `"${value.replaceAll('"', '""')}"`;
-    const csv = [headers, ...rows].map((row) => row.map(escapeCell).join(",")).join("\r\n");
-    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
-    const anchor = document.createElement("a");
-    anchor.href = url;
-    anchor.download = `spending-report-${monthKey}.csv`;
-    anchor.click();
-    URL.revokeObjectURL(url);
+  const exportReport = async (sendToTelegram: boolean) => {
+    setIsExporting(true);
+    try {
+      const response = await fetch("/api/v1/spending/export", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ monthKey, sendToTelegram }),
+      });
+      if (!response.ok) {
+        const result = await response.json().catch(() => null);
+        throw new Error(result?.message ?? "Unable to export spending report.");
+      }
+      if (sendToTelegram) {
+        message.success("Spending PDF sent to Telegram.");
+      } else {
+        const pdf = await response.blob();
+        const url = URL.createObjectURL(pdf);
+        const anchor = document.createElement("a");
+        anchor.href = url;
+        anchor.download = response.headers.get("Content-Disposition")?.match(/filename="?([^";]+)"?/i)?.[1]
+          ?? `spending-report-${monthKey}.pdf`;
+        anchor.click();
+        URL.revokeObjectURL(url);
+      }
+      setExportDialogOpen(false);
+    } catch (error) {
+      message.error(error instanceof Error ? error.message : "Unable to export spending report.");
+    } finally {
+      setIsExporting(false);
+    }
   };
 
   const columns: TableColumnsType<Expense> = [
@@ -443,10 +451,10 @@ export default function SpendingClient() {
                 className="h-10 min-w-36"
               />
             )}
-            <Button size="large" icon={<ArrowDownToLine size={16} />} onClick={exportReport} className="h-10" disabled={!isReady || Boolean(loadError)}>
-              Export report
+            <Button size="large" icon={<ArrowDownToLine size={16} />} onClick={() => setExportDialogOpen(true)} className={secondaryActionClass} disabled={!isReady || Boolean(loadError) || monthExpenses.length === 0}>
+              Export PDF
             </Button>
-            <Button size="large" type="primary" icon={<Plus size={16} />} onClick={openNewExpense} className="h-10">
+            <Button size="large" type="primary" icon={<Plus size={16} />} onClick={openNewExpense} className={primaryActionClass}>
               Add expense
             </Button>
           </div>
@@ -472,6 +480,28 @@ export default function SpendingClient() {
           </div>
         )}
 
+        <div role="group" aria-label="Spending views" className="grid w-full max-w-md grid-cols-2 rounded-full border border-slate-200/90 bg-slate-100/80 p-1 sm:mx-auto">
+          <button
+            type="button"
+            aria-pressed={activeTab === "data-table"}
+            onClick={() => setActiveTab("data-table")}
+            className={`flex h-10 items-center justify-center gap-2 rounded-full px-3 text-sm font-semibold transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 ${activeTab === "data-table" ? "border border-white bg-white text-indigo-700 shadow-sm" : "text-slate-500 hover:bg-white/70 hover:text-slate-900"}`}
+          >
+            <TableProperties size={16} strokeWidth={activeTab === "data-table" ? 2.2 : 1.8} aria-hidden="true" />
+            Data table
+          </button>
+          <button
+            type="button"
+            aria-pressed={activeTab === "details"}
+            onClick={() => setActiveTab("details")}
+            className={`flex h-10 items-center justify-center gap-2 rounded-full px-3 text-sm font-semibold transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 ${activeTab === "details" ? "border border-white bg-white text-indigo-700 shadow-sm" : "text-slate-500 hover:bg-white/70 hover:text-slate-900"}`}
+          >
+            <ChartNoAxesCombined size={16} strokeWidth={activeTab === "details" ? 2.2 : 1.8} aria-hidden="true" />
+            Details
+          </button>
+        </div>
+
+        {activeTab === "details" && <div role="tabpanel" className="space-y-7">
         <section aria-label={`Financial summary for ${monthLabel}`} className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           <SummaryCard
             icon={WalletCards}
@@ -587,7 +617,9 @@ export default function SpendingClient() {
             })}
           </div>
         </section>
+        </div>}
 
+        {activeTab === "data-table" && <div role="tabpanel">
         <section className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm shadow-slate-900/[0.025]">
           <div className="flex flex-col gap-4 border-b border-slate-100 bg-white px-4 py-4 sm:px-5 sm:py-5">
             <div className="flex flex-wrap items-end justify-between gap-2">
@@ -595,9 +627,6 @@ export default function SpendingClient() {
                 <h2 className="text-lg font-bold text-slate-900">Recent transactions</h2>
                 <p className="mt-1 text-sm text-slate-500">{monthExpenses.length} expenses in {monthLabel}</p>
               </div>
-              <Button size="large" type="primary" ghost icon={<Plus size={15} />} onClick={openNewExpense}>
-                Add expense
-              </Button>
             </div>
             <div className="grid gap-2 rounded-2xl border border-slate-200/70 bg-slate-50/70 p-3 sm:grid-cols-2 lg:grid-cols-[minmax(12rem,1fr)_12rem_18rem]">
               <Input
@@ -690,19 +719,14 @@ export default function SpendingClient() {
                 <Empty
                   image={Empty.PRESENTED_IMAGE_SIMPLE}
                   description={monthExpenses.length === 0
-                    ? "No expenses this month yet. Add one to start tracking."
+                    ? "No expenses this month yet. Use Add expense above to start tracking."
                     : "No expenses match these filters."}
-                >
-                  {monthExpenses.length === 0 && (
-                    <Button size="large" type="primary" icon={<Plus size={15} />} onClick={openNewExpense}>
-                      Add expense
-                    </Button>
-                  )}
-                </Empty>
+                />
               ),
             }}
           />
         </section>
+        </div>}
       </div>
 
       <ExpenseModal
@@ -712,6 +736,46 @@ export default function SpendingClient() {
         onClose={closeExpenseModal}
         onSave={saveExpense}
       />
+
+      <Modal
+        title="Export spending report"
+        open={exportDialogOpen}
+        onCancel={() => !isExporting && setExportDialogOpen(false)}
+        footer={null}
+        closable={!isExporting}
+        maskClosable={!isExporting}
+        destroyOnHidden
+        width={440}
+      >
+        <div className="space-y-4 py-2">
+          <p className="text-sm text-slate-600">
+            Export {monthExpenses.length} expenses from {monthLabel} as a PDF.
+          </p>
+          <div className="grid gap-2 sm:grid-cols-2">
+            <Button
+              block
+              icon={<ArrowDownToLine size={15} />}
+              loading={isExporting}
+              disabled={isExporting}
+              onClick={() => void exportReport(false)}
+              className="rounded-xl!"
+            >
+              Download PDF
+            </Button>
+            <Button
+              block
+              type="primary"
+              icon={<Send size={15} />}
+              loading={isExporting}
+              disabled={isExporting}
+              onClick={() => void exportReport(true)}
+              className="rounded-xl! border-indigo-600! bg-indigo-600! hover:border-indigo-700! hover:bg-indigo-700!"
+            >
+              Send to Telegram
+            </Button>
+          </div>
+        </div>
+      </Modal>
     </main>
   );
 }
