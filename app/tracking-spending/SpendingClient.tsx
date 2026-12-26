@@ -84,8 +84,8 @@ const formatMoney = (cents: number, locale: string) =>
     maximumFractionDigits: 2,
   }).format(cents / 100);
 
-const primaryActionClass = "h-10! rounded-xl! app-primary-action shadow-sm";
-const secondaryActionClass = "h-10! rounded-xl! app-secondary-action border-slate-200! bg-white! text-slate-700! shadow-sm";
+const primaryActionClass = "h-10! rounded-xl! px-3! sm:px-4! app-primary-action";
+const secondaryActionClass = "h-10! rounded-xl! px-3! sm:px-4!";
 
 const formatDate = (date: string, locale: string) =>
   new Intl.DateTimeFormat(locale, {
@@ -366,7 +366,7 @@ export default function SpendingClient() {
           <Tooltip title="Edit expense">
             <Button
               type="text"
-              size="large"
+              size="middle"
               aria-label={`Edit ${expense.name}`}
               icon={<Pencil size={15} />}
               onClick={() => openEditExpense(expense)}
@@ -376,7 +376,7 @@ export default function SpendingClient() {
             <Button
               type="text"
               danger
-              size="large"
+              size="middle"
               aria-label={`Delete ${expense.name}`}
               icon={<Trash2 size={15} />}
               onClick={() => confirmDelete(expense)}
@@ -451,10 +451,10 @@ export default function SpendingClient() {
                 className="h-10 min-w-36"
               />
             )}
-            <Button size="large" icon={<ArrowDownToLine size={16} />} onClick={() => setExportDialogOpen(true)} className={secondaryActionClass} disabled={!isReady || Boolean(loadError) || monthExpenses.length === 0}>
+            <Button size="middle" icon={<ArrowDownToLine size={16} />} onClick={() => setExportDialogOpen(true)} className={secondaryActionClass} disabled={!isReady || Boolean(loadError) || monthExpenses.length === 0}>
               Export PDF
             </Button>
-            <Button size="large" type="primary" icon={<Plus size={16} />} onClick={openNewExpense} className={primaryActionClass}>
+            <Button size="middle" type="primary" icon={<Plus size={16} />} onClick={openNewExpense} className={primaryActionClass}>
               Add expense
             </Button>
           </div>
@@ -468,7 +468,7 @@ export default function SpendingClient() {
                 {loadError instanceof Error ? loadError.message : "Please try again."}
               </span>
               <Button
-                size="large"
+                size="middle"
                 onClick={() => {
                   if (expensesError) void refetch();
                   if (moneySettingsQuery.isError) void moneySettingsQuery.refetch();

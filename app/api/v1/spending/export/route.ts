@@ -1,5 +1,6 @@
 import { and, desc, eq, gte, lte } from "drizzle-orm";
 import type { NextRequest } from "next/server";
+import fontkit from "fontkit";
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from "pdf-lib";
 import db from "@/db/db";
 import { spendingExpensesTable } from "@/db/tables/spending_expenses";
@@ -7,15 +8,32 @@ import { getCurrentAuthUser } from "@/lib/auth/current-user";
 import { getUserSpendingCategories } from "@/lib/spending-categories";
 import { getWaterTrackingConfig } from "@/services/daily-tracking-settings.server";
 import { ApiResponse } from "@/shares/types/apiResponse";
+import { KHMER_FONT_BASE64 } from "./khmer-font-data";
 
 const usdCents = (amountCents: number, currency: string) =>
   currency === "KHR" ? amountCents / 4_000 : amountCents;
-const safeText = (value: unknown) => String(value ?? "—").replace(/[^\x20-\x7E]/g, "?").trim() || "—";
+const safeText = (value: unknown) => String(value ?? "-")
+  .replace(/[^\x20-\x7E\u1780-\u17FF\u19E0-\u19FF\u200C-\u200D\u25CC]/gu, "?")
+  .trim() || "-";
 
-function drawTextFit(page: PDFPage, text: string, x: number, y: number, width: number, font: PDFFont, size: number, color = rgb(0.13, 0.18, 0.27)) {
+function splitTextRuns(text: string, regular: PDFFont, khmer: PDFFont) {
+  const parts = text.match(/[\u1780-\u17FF\u19E0-\u19FF\u200C-\u200D\u25CC]+|[^\u1780-\u17FF\u19E0-\u19FF\u200C-\u200D\u25CC]+/gu) ?? [];
+  return parts.map((part) => ({
+    text: part,
+    font: /[\u1780-\u17FF\u19E0-\u19FF\u200C-\u200D\u25CC]/u.test(part) ? khmer : regular,
+  }));
+}
+
+function drawTextFit(page: PDFPage, text: string, x: number, y: number, width: number, regular: PDFFont, khmer: PDFFont, size: number, color = rgb(0.13, 0.18, 0.27)) {
   let output = safeText(text);
-  while (output.length > 1 && font.widthOfTextAtSize(output, size) > width) output = `${output.slice(0, -2)}...`;
-  page.drawText(output, { x, y, size, font, color, maxWidth: width });
+  const measure = (value: string) => splitTextRuns(value, regular, khmer)
+    .reduce((total, run) => total + run.font.widthOfTextAtSize(run.text, size), 0);
+  while (output.length > 1 && measure(output) > width) output = `${output.slice(0, -2)}...`;
+  let cursor = x;
+  for (const run of splitTextRuns(output, regular, khmer)) {
+    page.drawText(run.text, { x: cursor, y, size, font: run.font, color });
+    cursor += run.font.widthOfTextAtSize(run.text, size);
+  }
 }
 
 async function createSpendingPdf(expenses: Array<{
@@ -32,6 +50,8 @@ async function createSpendingPdf(expenses: Array<{
   pdf.setCreator("Daily Work");
   const regular = await pdf.embedFont(StandardFonts.Helvetica);
   const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
+  pdf.registerFontkit(fontkit as unknown as Parameters<typeof pdf.registerFontkit>[0]);
+  const khmer = await pdf.embedFont(Uint8Array.from(atob(KHMER_FONT_BASE64), (character) => character.charCodeAt(0)), { subset: false });
   const pageSize: [number, number] = [842, 595];
   const margin = 36;
   const columns = [
@@ -72,7 +92,7 @@ async function createSpendingPdf(expenses: Array<{
     page.drawRectangle({ x: margin, y: headerY, width: 770, height: 24, color: rgb(0.91, 0.94, 0.98) });
     let x = margin;
     for (const column of columns) {
-      drawTextFit(page, column.label, x + 6, headerY + 8, column.width - 12, bold, 7, rgb(0.322, 0.4, 0.847));
+      drawTextFit(page, column.label, x + 6, headerY + 8, column.width - 12, bold, khmer, 7, rgb(0.322, 0.4, 0.847));
       x += column.width;
     }
 
@@ -100,7 +120,7 @@ async function createSpendingPdf(expenses: Array<{
       ];
       let cellX = margin;
       values.forEach((value, columnIndex) => {
-        drawTextFit(page, value, cellX + 6, y + 9, columns[columnIndex].width - 12, columnIndex === 4 || columnIndex === 5 ? bold : regular, 7.5);
+        drawTextFit(page, value, cellX + 6, y + 9, columns[columnIndex].width - 12, columnIndex === 4 || columnIndex === 5 ? bold : regular, khmer, 7.5);
         cellX += columns[columnIndex].width;
       });
     });
