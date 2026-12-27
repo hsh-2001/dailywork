@@ -84,7 +84,7 @@ const formatMoney = (cents: number, locale: string) =>
     maximumFractionDigits: 2,
   }).format(cents / 100);
 
-const primaryActionClass = "h-10! rounded-xl! px-3! sm:px-4! app-primary-action";
+const primaryActionClass = "h-10! rounded-xl! px-3! sm:px-4!";
 const secondaryActionClass = "h-10! rounded-xl! px-3! sm:px-4!";
 
 const formatDate = (date: string, locale: string) =>
@@ -771,7 +771,7 @@ export default function SpendingClient() {
               loading={isExporting}
               disabled={isExporting}
               onClick={() => void exportReport(true)}
-              className="rounded-xl! app-primary-action"
+              className="rounded-xl!"
             >
               Send to Telegram
             </Button>
