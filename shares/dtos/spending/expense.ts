@@ -8,11 +8,13 @@ export type PaymentMethod =
   | "Digital wallet";
 
 export type ExpenseCurrency = "USD" | "KHR";
+export type TransactionType = "INCOME" | "OUTCOME";
 
 export type ExpenseInput = {
   name: string;
   amountCents: number;
   currency: ExpenseCurrency;
+  transactionType: TransactionType;
   category: ExpenseCategoryId;
   date: string;
   paymentMethod: PaymentMethod;

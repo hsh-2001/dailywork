@@ -348,6 +348,17 @@ export default function SpendingClient() {
       ),
     },
     {
+      title: "Type",
+      dataIndex: "transactionType",
+      key: "transactionType",
+      width: 100,
+      render: (type: Expense["transactionType"]) => (
+        <Tag color={type === "INCOME" ? "green" : "orange"} className="!mr-0 rounded-full! px-2.5!">
+          {type === "INCOME" ? "Income" : "Outcome"}
+        </Tag>
+      ),
+    },
+    {
       title: "Category",
       dataIndex: "category",
       key: "category",
@@ -379,8 +390,8 @@ export default function SpendingClient() {
       sorter: (left, right) =>
         convertExpenseAmountToUsdCents(left) - convertExpenseAmountToUsdCents(right),
       render: (_amount: number, expense) => (
-        <span className="whitespace-nowrap font-bold tabular-nums text-slate-900">
-          {formatExpenseAmount(expense.amountCents, expense.currency, locale)}
+        <span className={`whitespace-nowrap font-bold tabular-nums ${expense.transactionType === "INCOME" ? "text-emerald-600" : "text-slate-900"}`}>
+          {expense.transactionType === "INCOME" ? "+" : "-"}{formatExpenseAmount(expense.amountCents, expense.currency, locale)}
         </span>
       ),
     },
@@ -449,8 +460,8 @@ export default function SpendingClient() {
               <WalletCards size={13} aria-hidden="true" />
               Personal finance
             </p>
-            <h1 className="mt-1 text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl">Tracking Spending</h1>
-            <p className="mt-1.5 text-sm text-slate-500">Monitor your expenses and manage your monthly budget.</p>
+            <h1 className="mt-1 text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl">Money records</h1>
+            <p className="mt-1.5 text-sm text-slate-500">Monitor income and outcomes, and manage your monthly budget.</p>
             <p className="mt-1.5 flex items-center gap-2 text-xs text-slate-400">
               Your expenses are securely stored with your account.
               <span className="hidden size-1 rounded-full bg-slate-300 sm:inline-block" aria-hidden="true" />
@@ -490,7 +501,7 @@ export default function SpendingClient() {
               Export CSV
             </Button>
             <Button size="middle" type="primary" icon={<Plus size={16} />} onClick={openNewExpense} className={primaryActionClass}>
-              Add expense
+              Add transaction
             </Button>
           </div>
         </header>
@@ -539,13 +550,21 @@ export default function SpendingClient() {
         </div>
 
         {activeTab === "details" && <div role="tabpanel" className="space-y-7">
-        <section aria-label={`Financial summary for ${monthLabel}`} className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <section aria-label={`Financial summary for ${monthLabel}`} className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
           <SummaryCard
             icon={WalletCards}
-            label={`Total spending · ${monthLabel}`}
+            label={`Total outcome · ${monthLabel}`}
             value={formatMoney(summary.spendingCents, locale)}
             detail={comparisonDetail}
             tone={percentChange !== null && percentChange > 0 ? "red" : "blue"}
+            loading={!isReady}
+          />
+          <SummaryCard
+            icon={Banknote}
+            label={`Total income · ${monthLabel}`}
+            value={formatMoney(summary.incomeCents, locale)}
+            detail={`${formatMoney(summary.balanceCents, locale)} net balance`}
+            tone="green"
             loading={!isReady}
           />
           <SummaryCard

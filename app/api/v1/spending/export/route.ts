@@ -23,14 +23,16 @@ function createSpendingCsv(expenses: Array<{
   category: string;
   expenseDate: string;
   paymentMethod: string;
+  transactionType: string;
   note: string | null;
 }>, categories: Array<{ id: string; label: string }>) {
   const categoriesById = new Map(categories.map(({ id, label }) => [id, label]));
   const lines = [
-    ["Date", "Description", "Category", "Payment method", "Amount", "Currency", "USD equivalent", "Note"],
+    ["Date", "Description", "Type", "Category", "Payment method", "Amount", "Currency", "USD equivalent", "Note"],
     ...expenses.map((expense) => [
       expense.expenseDate,
       expense.name,
+      expense.transactionType,
       categoriesById.get(expense.category) ?? expense.category,
       expense.paymentMethod,
       expense.currency === "KHR"
@@ -63,6 +65,7 @@ export async function POST(request: NextRequest) {
         category: spendingExpensesTable.category,
         expenseDate: spendingExpensesTable.expenseDate,
         paymentMethod: spendingExpensesTable.paymentMethod,
+        transactionType: spendingExpensesTable.transactionType,
         note: spendingExpensesTable.note,
       }).from(spendingExpensesTable)
         .where(and(

@@ -1,7 +1,7 @@
 import type { Expense, ExpenseCategoryId, ExpenseCurrency, PaymentMethod } from "@/shares/dtos/spending/expense";
 import type { SpendingCategory } from "@/shares/dtos/spending/spendingCategory";
 
-export type { Expense, ExpenseCategoryId, ExpenseCurrency, ExpenseInput, PaymentMethod } from "@/shares/dtos/spending/expense";
+export type { Expense, ExpenseCategoryId, ExpenseCurrency, ExpenseInput, PaymentMethod, TransactionType } from "@/shares/dtos/spending/expense";
 export type { SpendingCategory } from "@/shares/dtos/spending/spendingCategory";
 
 export const KHR_PER_USD = 4_000;
@@ -108,14 +108,20 @@ export function getMonthRange(monthKey: string, months = 6) {
 
 export function calculateMonthSpending(expenses: Expense[], monthKey: string) {
   return expenses
-    .filter((expense) => expense.date.startsWith(`${monthKey}-`))
+    .filter((expense) => expense.date.startsWith(`${monthKey}-`) && expense.transactionType === "OUTCOME")
+    .reduce((total, expense) => total + convertExpenseAmountToUsdCents(expense), 0);
+}
+
+export function calculateMonthIncome(expenses: Expense[], monthKey: string) {
+  return expenses
+    .filter((expense) => expense.date.startsWith(`${monthKey}-`) && expense.transactionType === "INCOME")
     .reduce((total, expense) => total + convertExpenseAmountToUsdCents(expense), 0);
 }
 
 export function calculateDailySeries(expenses: Expense[], monthKey: string) {
   const totals = new Map<string, number>();
   for (const expense of expenses) {
-    if (!expense.date.startsWith(`${monthKey}-`)) continue;
+    if (!expense.date.startsWith(`${monthKey}-`) || expense.transactionType !== "OUTCOME") continue;
     totals.set(
       expense.date,
       (totals.get(expense.date) ?? 0) + convertExpenseAmountToUsdCents(expense),
@@ -135,7 +141,7 @@ export function calculateCategorySpending(
 ) {
   const totals = new Map<ExpenseCategoryId, number>();
   for (const expense of expenses) {
-    if (!expense.date.startsWith(`${monthKey}-`)) continue;
+    if (!expense.date.startsWith(`${monthKey}-`) || expense.transactionType !== "OUTCOME") continue;
     totals.set(
       expense.category,
       (totals.get(expense.category) ?? 0) + convertExpenseAmountToUsdCents(expense),
@@ -173,6 +179,8 @@ export function calculateSummary(
   const previousMonth = getPreviousMonthKey(monthKey);
   const spendingCents = calculateMonthSpending(expenses, monthKey);
   const previousSpendingCents = calculateMonthSpending(expenses, previousMonth);
+  const incomeCents = calculateMonthIncome(expenses, monthKey);
+  const previousIncomeCents = calculateMonthIncome(expenses, previousMonth);
   const [selectedYear, selectedMonth] = monthKey.split("-").map(Number);
   const selectedIsCurrentMonth =
     selectedYear === today.getFullYear() && selectedMonth === today.getMonth() + 1;
@@ -193,6 +201,9 @@ export function calculateSummary(
 
   return {
     spendingCents,
+    incomeCents,
+    balanceCents: incomeCents - spendingCents,
+    previousIncomeCents,
     previousSpendingCents,
     percentChange,
     monthlyBudgetCents,

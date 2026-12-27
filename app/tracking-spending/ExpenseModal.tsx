@@ -13,6 +13,7 @@ import {
   type ExpenseInput,
   type PaymentMethod,
   type SpendingCategory,
+  type TransactionType,
 } from "./spending-data";
 import { useLanguage } from "@/i18n/LanguageProvider";
 import MobileDatePicker from "@/components/MobileDatePicker";
@@ -22,6 +23,7 @@ type ExpenseFormValues = {
   name: string;
   amount: number;
   currency: ExpenseCurrency;
+  transactionType: TransactionType;
   category: ExpenseCategoryId;
   date: Dayjs;
   paymentMethod: PaymentMethod;
@@ -75,6 +77,7 @@ export default function ExpenseModal({
       name: expense?.name ?? "",
       amount: expense ? expense.amountCents / 100 : undefined,
       currency: expense?.currency ?? "USD",
+      transactionType: expense?.transactionType ?? "OUTCOME",
       category: expense?.category ?? categories.find(({ isActive }) => isActive)?.id ?? "food",
       date: expense ? dayjs(expense.date) : dayjs(),
       paymentMethod: expense?.paymentMethod ?? "Debit card",
@@ -108,6 +111,7 @@ export default function ExpenseModal({
       name: values.name.trim(),
       amountCents: Math.round(values.amount * 100),
       currency: values.currency,
+      transactionType: values.transactionType,
       category: values.category,
       date: values.date.format("YYYY-MM-DD"),
       paymentMethod: values.paymentMethod,
@@ -120,16 +124,35 @@ export default function ExpenseModal({
     <Modal
       open={open}
       onCancel={onClose}
-      title={expense ? "Edit expense" : "Add expense"}
+      title={expense ? "Edit transaction" : "Add income or outcome"}
       footer={null}
       width={560}
       destroyOnHidden
     >
       <p className="mb-5 text-sm text-slate-500">
-        Enter the details of this purchase. Your expenses are saved to your account.
+        Enter the details of this transaction. Your records are saved to your account.
       </p>
       <Form form={form} layout="vertical" onFinish={handleSave} requiredMark={false}>
         <div className="grid gap-x-4 sm:grid-cols-2">
+          <Form.Item
+            name="transactionType"
+            label="Transaction type"
+            rules={[{ required: true }]}
+          >
+            <Radio.Group
+              optionType="button"
+              buttonStyle="solid"
+              size="large"
+              style={{ display: "flex", width: "100%" }}
+            >
+              <Radio.Button value="INCOME" style={{ flex: 1, textAlign: "center", color: "inherit" }}>
+                Income
+              </Radio.Button>
+              <Radio.Button value="OUTCOME" style={{ flex: 1, textAlign: "center", color: "inherit" }}>
+                Outcome
+              </Radio.Button>
+            </Radio.Group>
+          </Form.Item>
           <Form.Item
             name="name"
             label="Expense name"
@@ -255,7 +278,7 @@ export default function ExpenseModal({
         <div className="flex flex-col-reverse justify-end gap-2 border-t border-slate-100 pt-4 sm:flex-row">
           <Button size="large" onClick={onClose}>Cancel</Button>
           <Button size="large" type="primary" htmlType="submit">
-            {expense ? "Save changes" : "Save expense"}
+            {expense ? "Save changes" : "Save transaction"}
           </Button>
         </div>
       </Form>

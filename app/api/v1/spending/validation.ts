@@ -1,4 +1,4 @@
-import type { Expense, ExpenseCurrency, ExpenseInput } from "@/shares/dtos/spending/expense";
+import type { Expense, ExpenseCurrency, ExpenseInput, TransactionType } from "@/shares/dtos/spending/expense";
 import { PAYMENT_METHODS } from "@/app/tracking-spending/spending-data";
 import { spendingExpensesTable } from "@/db/tables/spending_expenses";
 
@@ -18,6 +18,10 @@ function isPaymentMethod(value: string): value is ExpenseInput["paymentMethod"] 
 
 function isExpenseCurrency(value: string): value is ExpenseCurrency {
   return currencies.has(value);
+}
+
+function isTransactionType(value: unknown): value is TransactionType {
+  return value === "INCOME" || value === "OUTCOME";
 }
 
 export function isValidDate(value: string) {
@@ -40,6 +44,7 @@ export function parseExpenseInput(
   const name = typeof body.name === "string" ? body.name.trim() : "";
   const date = typeof body.date === "string" ? body.date : "";
   const currency = body.currency === undefined ? "USD" : body.currency;
+  const transactionType = body.transactionType === undefined ? "OUTCOME" : body.transactionType;
   const note = body.note;
   const receiptName = body.receiptName;
   const receiptDataUrl = body.receiptDataUrl;
@@ -53,6 +58,7 @@ export function parseExpenseInput(
     body.amountCents > 1_000_000_000 ||
     typeof currency !== "string" ||
     !isExpenseCurrency(currency) ||
+    !isTransactionType(transactionType) ||
     (currency === "KHR" && body.amountCents % 100 !== 0) ||
     typeof body.category !== "string" ||
     !isExpenseCategory(body.category, allowedCategoryIds) ||
@@ -73,6 +79,7 @@ export function parseExpenseInput(
     name,
     amountCents: body.amountCents,
     currency,
+    transactionType,
     category: body.category,
     date,
     paymentMethod: body.paymentMethod,
@@ -88,7 +95,7 @@ export function parseExpenseInput(
 
 type ExpenseRow = Pick<
   typeof spendingExpensesTable.$inferSelect,
-  "id" | "name" | "amountCents" | "currency" | "category" | "expenseDate" |
+  "id" | "name" | "amountCents" | "currency" | "transactionType" | "category" | "expenseDate" |
   "paymentMethod" | "note" | "receiptName" | "status" | "createdAt"
 >;
 
@@ -97,6 +104,9 @@ export function toExpenseResponse(
 ): Expense {
   if (!isExpenseCurrency(row.currency)) {
     throw new Error("Stored expense has an invalid currency.");
+  }
+  if (!isTransactionType(row.transactionType)) {
+    throw new Error("Stored expense has an invalid transaction type.");
   }
   if (!/^[a-z0-9-]{1,32}$/i.test(row.category) || !isPaymentMethod(row.paymentMethod)) {
     throw new Error("Stored expense has an invalid category or payment method.");
@@ -107,6 +117,7 @@ export function toExpenseResponse(
     name: row.name,
     amountCents: row.amountCents,
     currency: row.currency,
+    transactionType: row.transactionType,
     category: row.category,
     date: row.expenseDate,
     paymentMethod: row.paymentMethod,

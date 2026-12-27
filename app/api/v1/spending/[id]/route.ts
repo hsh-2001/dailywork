@@ -51,6 +51,7 @@ export async function PUT(request: NextRequest) {
         name: expense.name,
         amountCents: expense.amountCents,
         currency: expense.currency,
+        transactionType: expense.transactionType,
         category: expense.category,
         expenseDate: expense.date,
         paymentMethod: expense.paymentMethod,

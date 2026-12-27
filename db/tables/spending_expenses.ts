@@ -12,6 +12,7 @@ export const spendingExpensesTable = pgTable(
     name: varchar("name", { length: 120 }).notNull(),
     amountCents: integer("amount_cents").notNull(),
     currency: varchar("currency", { length: 3 }).notNull().default("USD"),
+    transactionType: varchar("transaction_type", { length: 7 }).notNull().default("OUTCOME"),
     category: varchar("category", { length: 32 }).notNull(),
     expenseDate: date("expense_date").notNull(),
     paymentMethod: varchar("payment_method", { length: 32 }).notNull(),
