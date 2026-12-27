@@ -27,7 +27,6 @@ interface DailyWorkD1Database {
 interface CloudflareEnv {
   DAILY_WORK_CACHE: DailyWorkKvNamespace;
   CUSTOM_SCHEDULES_DB?: DailyWorkD1Database;
-  CUSTOM_SCHEDULES_STORAGE?: "d1" | "neon";
   CF_VERSION_METADATA: {
     id: string;
     tag: string;

@@ -71,28 +71,12 @@ type CustomScheduleFields = Pick<
   | "enabled"
 >;
 
-export type CustomScheduleStorage =
-  | { kind: "neon" }
-  | { kind: "d1"; db: DailyWorkD1Database };
+export type CustomScheduleStorage = { kind: "d1"; db: DailyWorkD1Database };
 
 export function getCustomScheduleStorage(env?: CloudflareEnv): CustomScheduleStorage {
-  let runtimeEnv = env;
-  if (!runtimeEnv) {
-    try {
-      runtimeEnv = getCloudflareContext().env;
-    } catch (error) {
-      if (process.env.NODE_ENV === "development") return { kind: "neon" };
-      throw error;
-    }
-  }
-
-  const storage = runtimeEnv.CUSTOM_SCHEDULES_STORAGE ?? "neon";
-  if (storage === "neon") return { kind: "neon" };
-  if (storage !== "d1") {
-    throw new Error(`Unsupported custom schedule storage "${storage}".`);
-  }
+  const runtimeEnv = env ?? getCloudflareContext().env;
   if (!runtimeEnv.CUSTOM_SCHEDULES_DB) {
-    throw new Error("CUSTOM_SCHEDULES_STORAGE is d1, but CUSTOM_SCHEDULES_DB is not bound.");
+    throw new Error("CUSTOM_SCHEDULES_DB is not bound; custom schedules and reminders require D1.");
   }
   return { kind: "d1", db: runtimeEnv.CUSTOM_SCHEDULES_DB };
 }

@@ -28,9 +28,6 @@
 	"observability": {
 		"enabled": true
 	},
-	"vars": {
-		"CUSTOM_SCHEDULES_STORAGE": "d1"
-	},
 	"d1_databases": [
 		{
 			"binding": "CUSTOM_SCHEDULES_DB",
