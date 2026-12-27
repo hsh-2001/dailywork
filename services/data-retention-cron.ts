@@ -1,9 +1,6 @@
-import { lt } from "drizzle-orm";
-import db from "@/db/db";
-import { waterIntakeLogsTable } from "@/db/tables/water_intake";
-import { wellnessTrackingActionsTable, wellnessTrackingLogsTable } from "@/db/tables/wellness_tracking";
 import { getCustomScheduleStorage } from "@/services/custom-schedule-d1.server";
 import { cleanupD1ReminderActions } from "@/services/reminder-d1.server";
+import { cleanupD1TrackingLogs } from "@/services/tracking-d1.server";
 
 const THREE_DAYS_MS = 3 * 24 * 60 * 60 * 1000;
 
@@ -13,15 +10,9 @@ export async function runDataRetentionCleanup(now = new Date()) {
   if (now.getUTCHours() !== 0 || now.getUTCMinutes() !== 0) return;
 
   const cutoff = new Date(now.getTime() - THREE_DAYS_MS);
-  const cleanup: Promise<unknown>[] = [
-    db.delete(waterIntakeLogsTable).where(lt(waterIntakeLogsTable.createdAt, cutoff)),
-    db.delete(wellnessTrackingLogsTable).where(lt(wellnessTrackingLogsTable.createdAt, cutoff)),
-  ];
   const storage = getCustomScheduleStorage();
-  if (storage.kind === "d1") {
-    cleanup.push(cleanupD1ReminderActions(storage.db, now));
-  } else {
-    cleanup.push(db.delete(wellnessTrackingActionsTable).where(lt(wellnessTrackingActionsTable.expiresAt, now)));
-  }
-  await Promise.all(cleanup);
+  await Promise.all([
+    cleanupD1TrackingLogs(storage.db, cutoff),
+    cleanupD1ReminderActions(storage.db, now),
+  ]);
 }

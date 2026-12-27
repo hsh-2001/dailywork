@@ -7,8 +7,13 @@ export function sqlLiteral(value: unknown): string {
   return `'${text.replaceAll("'", "''")}'`;
 }
 
-export function insertStatement(table: string, columns: string[], values: unknown[]) {
-  return `INSERT INTO ${table} (${columns.join(", ")}) VALUES (${values.map(sqlLiteral).join(", ")});`;
+export function insertStatement(
+  table: string,
+  columns: string[],
+  values: unknown[],
+  ignoreConflicts = false,
+) {
+  return `INSERT${ignoreConflicts ? " OR IGNORE" : ""} INTO ${table} (${columns.join(", ")}) VALUES (${values.map(sqlLiteral).join(", ")});`;
 }
 
 export function upsertStatement(

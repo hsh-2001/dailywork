@@ -1,12 +1,11 @@
-import db from "@/db/db";
-import { wellnessTrackingLogsTable } from "@/db/tables/wellness_tracking";
 import { getCurrentAuthUser } from "@/lib/auth/current-user";
 import { ApiResponse } from "@/shares/types/apiResponse";
-import { and, eq, or } from "drizzle-orm";
 import type { NextRequest } from "next/server";
 import { trackingDayKey } from "@/utils/tracking-day";
 import { deleteTemporaryCache, readTemporaryCache, wellnessProgressCacheKey, writeTemporaryCache } from "@/lib/temp-cache";
 import { getWellnessTrackingConfig } from "@/services/daily-tracking-settings.server";
+import { getCustomScheduleStorage } from "@/services/custom-schedule-d1.server";
+import { insertD1WellnessTrackingLog, listD1WellnessProgressLogs } from "@/services/tracking-d1.server";
 
 type WellnessProgress = { eyeDate: string; eyeBreaks: number; movementDate: string; movementMinutes: number };
 
@@ -22,15 +21,8 @@ export async function GET() {
     if (cachedProgress?.eyeDate === eyeDate && cachedProgress.movementDate === movementDate) {
       return ApiResponse.success(cachedProgress);
     }
-    const rows = await db.select({ activity: wellnessTrackingLogsTable.activity, amount: wellnessTrackingLogsTable.amount, loggedOn: wellnessTrackingLogsTable.loggedOn })
-      .from(wellnessTrackingLogsTable)
-      .where(and(
-        eq(wellnessTrackingLogsTable.userId, user.id),
-        or(
-          and(eq(wellnessTrackingLogsTable.activity, "eye"), eq(wellnessTrackingLogsTable.loggedOn, eyeDate)),
-          and(eq(wellnessTrackingLogsTable.activity, "movement"), eq(wellnessTrackingLogsTable.loggedOn, movementDate)),
-        ),
-      ));
+    const storage = getCustomScheduleStorage();
+    const rows = await listD1WellnessProgressLogs(storage.db, user.id, eyeDate, movementDate);
     let eyeBreaks = 0;
     let movementMinutes = 0;
     for (const row of rows) {
@@ -59,7 +51,8 @@ export async function POST(request: NextRequest) {
       return ApiResponse.failed("Invalid progress update", "INVALID_INPUT", 400);
     }
     const settings = await getWellnessTrackingConfig(user.id);
-    await db.insert(wellnessTrackingLogsTable).values({
+    const storage = getCustomScheduleStorage();
+    await insertD1WellnessTrackingLog(storage.db, {
       userId: user.id, activity, amount,
       loggedOn: trackingDayKey(activity === "eye" ? settings.eyeReset : settings.movementReset),
       source: "manual",

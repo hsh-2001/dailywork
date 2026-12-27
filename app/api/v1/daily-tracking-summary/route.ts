@@ -1,12 +1,10 @@
-import { and, eq, gte, lte } from "drizzle-orm";
-import db from "@/db/db";
-import { waterIntakeLogsTable } from "@/db/tables/water_intake";
-import { wellnessTrackingLogsTable } from "@/db/tables/wellness_tracking";
 import { getCurrentAuthUser } from "@/lib/auth/current-user";
 import { ApiResponse } from "@/shares/types/apiResponse";
 import { APP_TZ } from "@/utils/datetime";
 import { trackingDayKey } from "@/utils/tracking-day";
 import { getWaterTrackingConfig } from "@/services/daily-tracking-settings.server";
+import { getCustomScheduleStorage } from "@/services/custom-schedule-d1.server";
+import { listD1WaterIntakeLogs, listD1WellnessTrackingLogs } from "@/services/tracking-d1.server";
 
 const dateKey = (date: Date) => date.toISOString().slice(0, 10);
 const shiftDate = (date: string, days: number) =>
@@ -33,13 +31,10 @@ export async function GET() {
     const waterToday = trackingDayKey(waterConfig.resetAt);
     const startDate = shiftDate(today, -6);
     const waterStartDate = shiftDate(waterToday, -6);
+    const storage = getCustomScheduleStorage();
     const [waterLogs, wellnessLogs] = await Promise.all([
-      db.select({ loggedOn: waterIntakeLogsTable.loggedOn, amountMl: waterIntakeLogsTable.amountMl })
-        .from(waterIntakeLogsTable)
-        .where(and(eq(waterIntakeLogsTable.userId, user.id), gte(waterIntakeLogsTable.loggedOn, waterStartDate), lte(waterIntakeLogsTable.loggedOn, waterToday))),
-      db.select({ loggedOn: wellnessTrackingLogsTable.loggedOn, activity: wellnessTrackingLogsTable.activity, amount: wellnessTrackingLogsTable.amount })
-        .from(wellnessTrackingLogsTable)
-        .where(and(eq(wellnessTrackingLogsTable.userId, user.id), gte(wellnessTrackingLogsTable.loggedOn, startDate), lte(wellnessTrackingLogsTable.loggedOn, today))),
+      listD1WaterIntakeLogs(storage.db, user.id, waterStartDate, waterToday),
+      listD1WellnessTrackingLogs(storage.db, user.id, startDate, today),
     ]);
 
     const days = Array.from({ length: 7 }, (_, index) => {

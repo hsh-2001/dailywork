@@ -4,5 +4,3 @@ export { otRecordTable } from "./tables/ot_records";
 export { projectTable } from "./tables/projects";
 export { spendingExpensesTable } from "./tables/spending_expenses";
 export { usersTable } from "./tables/users";
-export { waterIntakeLogsTable } from "./tables/water_intake";
-export { wellnessTrackingLogsTable } from "./tables/wellness_tracking";

@@ -2,7 +2,7 @@ import { recordWaterReminderAction } from "@/services/water-reminder-action";
 import db from "@/db/db";
 import { customScheduleActionsTable } from "@/db/tables/custom_schedule_actions";
 import { customSchedulesTable } from "@/db/tables/custom_schedules";
-import { wellnessTrackingActionsTable, wellnessTrackingLogsTable } from "@/db/tables/wellness_tracking";
+import { wellnessTrackingActionsTable } from "@/db/tables/wellness_tracking";
 import { and, eq, gt, isNull } from "drizzle-orm";
 import type { NextRequest } from "next/server";
 import { trackingDayKey } from "@/utils/tracking-day";
@@ -20,6 +20,7 @@ import {
   claimD1WellnessReminderAction,
   getD1WellnessReminderAction,
 } from "@/services/reminder-d1.server";
+import { insertD1WellnessTrackingLog } from "@/services/tracking-d1.server";
 
 type TelegramCallbackQuery = {
   id: string;
@@ -239,7 +240,7 @@ export async function POST(request: NextRequest) {
       if (status === "done") {
         const settings = await getWellnessTrackingConfig(action.userId);
         const resetAt = action.activity === "eye" ? settings.eyeReset : settings.movementReset;
-        await db.insert(wellnessTrackingLogsTable).values({
+        await insertD1WellnessTrackingLog(storage.db, {
           userId: action.userId,
           activity: action.activity,
           amount: action.amount,

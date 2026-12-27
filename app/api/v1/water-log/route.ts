@@ -1,19 +1,11 @@
-import db from "@/db/db";
 import { getCurrentAuthUser } from "@/lib/auth/current-user";
 import { ApiResponse } from "@/shares/types/apiResponse";
-import { waterIntakeLogsTable } from "@/db/tables/water_intake";
-import { and, eq, sum } from "drizzle-orm";
 import type { NextRequest } from "next/server";
 import { trackingDayKey } from "@/utils/tracking-day";
 import { readTemporaryCache, waterTotalCacheKey, writeTemporaryCache } from "@/lib/temp-cache";
 import { getWaterTrackingConfig } from "@/services/daily-tracking-settings.server";
-
-async function getTotal(userId: string, loggedOn: string) {
-  const [result] = await db.select({ total: sum(waterIntakeLogsTable.amountMl) })
-    .from(waterIntakeLogsTable)
-    .where(and(eq(waterIntakeLogsTable.userId, userId), eq(waterIntakeLogsTable.loggedOn, loggedOn)));
-  return Math.max(0, Number(result?.total ?? 0));
-}
+import { getCustomScheduleStorage } from "@/services/custom-schedule-d1.server";
+import { getD1WaterIntakeTotal, insertD1WaterIntakeLog } from "@/services/tracking-d1.server";
 
 export async function GET() {
   try {
@@ -21,9 +13,10 @@ export async function GET() {
     if (!user) return ApiResponse.failed("Authentication required", "UNAUTHORIZED", 401);
     const settings = await getWaterTrackingConfig(user.id);
     const loggedOn = trackingDayKey(settings.resetAt);
+    const storage = getCustomScheduleStorage();
     const cacheKey = waterTotalCacheKey(user.id, loggedOn);
     const cachedTotal = await readTemporaryCache<number>(cacheKey);
-    const totalMl = cachedTotal ?? await getTotal(user.id, loggedOn);
+    const totalMl = cachedTotal ?? await getD1WaterIntakeTotal(storage.db, user.id, loggedOn);
     if (cachedTotal === null) await writeTemporaryCache(cacheKey, totalMl);
     return ApiResponse.success({ totalMl });
   } catch (error) {
@@ -50,17 +43,20 @@ export async function POST(request: NextRequest) {
 
     const settings = await getWaterTrackingConfig(user.id);
     const loggedOn = trackingDayKey(settings.resetAt);
-    const currentTotal = amountMl < 0 ? await getTotal(user.id, loggedOn) : 0;
+    const storage = getCustomScheduleStorage();
+    const currentTotal = amountMl < 0
+      ? await getD1WaterIntakeTotal(storage.db, user.id, loggedOn)
+      : 0;
     const adjustedAmount = amountMl < 0 ? Math.max(amountMl, -currentTotal) : amountMl;
     if (adjustedAmount === 0) return ApiResponse.success({ sent: false, totalMl: currentTotal });
 
-    await db.insert(waterIntakeLogsTable).values({
+    await insertD1WaterIntakeLog(storage.db, {
       userId: user.id,
       amountMl: adjustedAmount,
       loggedOn,
       source: "manual",
     });
-    const totalMl = await getTotal(user.id, loggedOn);
+    const totalMl = await getD1WaterIntakeTotal(storage.db, user.id, loggedOn);
     await writeTemporaryCache(waterTotalCacheKey(user.id, loggedOn), totalMl);
     if (adjustedAmount < 1) return ApiResponse.success({ sent: false, totalMl });
 

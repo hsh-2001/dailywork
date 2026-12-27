@@ -3,7 +3,8 @@
 Custom schedules and reminder settings/actions require D1 in every runtime.
 The D1 tables are defined in
 [`../db/d1/0001_custom_schedules.sql`](../db/d1/0001_custom_schedules.sql) and
-[`../db/d1/0002_reminder_settings_actions.sql`](../db/d1/0002_reminder_settings_actions.sql).
+[`../db/d1/0002_reminder_settings_actions.sql`](../db/d1/0002_reminder_settings_actions.sql) and
+[`../db/d1/0003_tracking_logs.sql`](../db/d1/0003_tracking_logs.sql).
 
 ## Provision and populate D1
 
@@ -69,19 +70,36 @@ The D1 tables are defined in
    after deployment to reconcile writes that happened during the cutover.
    Re-importing does not overwrite newer D1 settings or action responses.
 
-7. Deploy only after both schedule/action data and reminder data are present
-   and verified in D1, then repeat the reminder export/import from step 6.
-   D1 is authoritative for custom schedules, water/health reminder settings,
-   next-run timestamps, and temporary reminder action state. New D1 writes are
-   not mirrored to Neon.
+7. Apply the tracking-log schema:
 
-8. Compare row counts in D1 and Neon and take any needed Neon backup. Then apply
-   [`../drizzle/0057_drop_d1_migrated_tables.sql`](../drizzle/0057_drop_d1_migrated_tables.sql)
-   to Neon. The Drizzle schema used by `pnpm db:push` excludes these six tables,
-   so a later schema push will not recreate them.
+   ```sh
+   pnpm exec wrangler d1 execute dailywork-custom-schedules --remote --file=db/d1/0003_tracking_logs.sql
+   ```
 
-Water-intake and eye/movement tracking logs remain in Neon. They are user
-history, not reminder scheduler state. The minute-by-minute cron should no
-longer query Neon for custom schedules or water/eye/movement reminder checks
-after the expanded D1 Worker is deployed; unrelated application features
-continue using Neon.
+8. Pause water and wellness log writes for the cutover. Export the existing
+   Neon logs, import them into D1, and verify both expected row counts before
+   deploying the D1-backed log code. The export contains user IDs and tracking
+   history; keep the generated file private and do not commit it. Imports use
+   `INSERT OR IGNORE`, so they can be safely repeated to reconcile the copy:
+
+   ```sh
+   pnpm exec tsx scripts/export-tracking-logs-d1.ts > tracking-logs-d1-import.sql
+   pnpm exec wrangler d1 execute dailywork-custom-schedules --remote --file=tracking-logs-d1-import.sql
+   ```
+
+9. Deploy only after schedule, reminder, and tracking-log data are present and
+   verified in D1. D1 is authoritative for custom schedules, reminder settings,
+   temporary reminder actions, water-intake logs, and wellness tracking logs.
+   New D1 writes are not mirrored to Neon.
+
+10. Compare row counts in D1 and Neon and take any needed Neon backup. Then apply
+    both
+    [`../drizzle/0057_drop_d1_migrated_tables.sql`](../drizzle/0057_drop_d1_migrated_tables.sql)
+    and
+    [`../drizzle/0058_drop_d1_tracking_logs.sql`](../drizzle/0058_drop_d1_tracking_logs.sql)
+    to Neon. The Drizzle schema used by `pnpm db:push` excludes these eight
+    tables, so a later schema push will not recreate them.
+
+Water-intake and eye/movement tracking logs retain the existing three-day
+cleanup policy after moving to D1. User identities and unrelated application
+data continue using Neon.
