@@ -270,14 +270,14 @@ export default function SpendingClient() {
         throw new Error(result?.message ?? "Unable to export spending report.");
       }
       if (sendToTelegram) {
-        message.success("Spending PDF sent to Telegram.");
+        message.success("Spending CSV sent to Telegram.");
       } else {
-        const pdf = await response.blob();
-        const url = URL.createObjectURL(pdf);
+        const csv = await response.blob();
+        const url = URL.createObjectURL(csv);
         const anchor = document.createElement("a");
         anchor.href = url;
         anchor.download = response.headers.get("Content-Disposition")?.match(/filename="?([^";]+)"?/i)?.[1]
-          ?? `spending-report-${monthKey}.pdf`;
+          ?? `spending-report-${monthKey}.csv`;
         anchor.click();
         URL.revokeObjectURL(url);
       }
@@ -452,7 +452,7 @@ export default function SpendingClient() {
               />
             )}
             <Button size="middle" icon={<ArrowDownToLine size={16} />} onClick={() => setExportDialogOpen(true)} className={secondaryActionClass} disabled={!isReady || Boolean(loadError) || monthExpenses.length === 0}>
-              Export PDF
+              Export CSV
             </Button>
             <Button size="middle" type="primary" icon={<Plus size={16} />} onClick={openNewExpense} className={primaryActionClass}>
               Add expense
@@ -751,7 +751,7 @@ export default function SpendingClient() {
       >
         <div className="space-y-4 py-2">
           <p className="text-sm text-slate-600">
-            Export {monthExpenses.length} expenses from {monthLabel} as a PDF.
+            Export {monthExpenses.length} expenses from {monthLabel} as a CSV file.
           </p>
           <div className="grid gap-2 sm:grid-cols-2">
             <Button
@@ -762,7 +762,7 @@ export default function SpendingClient() {
               onClick={() => void exportReport(false)}
               className="rounded-xl!"
             >
-              Download PDF
+              Download CSV
             </Button>
             <Button
               block

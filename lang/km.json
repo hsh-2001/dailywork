@@ -618,7 +618,7 @@
   "Edit OT Record from": "កែសម្រួលកំណត់ត្រាម៉ោងបន្ថែមពី",
   "Delete OT Record from": "លុបកំណត់ត្រាម៉ោងបន្ថែមពី",
   "Unable to export OT Records.": "មិនអាចនាំចេញកំណត់ត្រាម៉ោងបន្ថែមបានទេ។",
-  "Filtered OT Record PDF sent to Telegram.": "បានផ្ញើ PDF កំណត់ត្រាម៉ោងបន្ថែមដែលបានត្រងទៅ Telegram។",
+  "Filtered OT Record CSV sent to Telegram.": "បានផ្ញើឯកសារ CSV កំណត់ត្រាម៉ោងបន្ថែមដែលបានត្រងទៅ Telegram។",
   "Export OT Records": "នាំចេញកំណត់ត្រាម៉ោងបន្ថែម",
   "Choose how to export {count} OT Record entries matching your filters.": "ជ្រើសរើសរបៀបនាំចេញធាតុកំណត់ត្រាម៉ោងបន្ថែម {count} ដែលត្រូវនឹងតម្រងរបស់អ្នក។",
   "No OT Records in this range": "មិនមានកំណត់ត្រាម៉ោងបន្ថែមក្នុងចន្លោះនេះទេ",

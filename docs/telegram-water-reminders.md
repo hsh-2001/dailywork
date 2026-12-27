@@ -4,7 +4,7 @@ This guide covers the one-time Telegram service setup and the settings each user
 
 ## For the app administrator
 
-The backend Worker sends Telegram messages through an API Center service. That service must expose `POST /telegram/send`, accept the bearer credential configured as `TELEGRAM_API_TOKEN`, and pass Telegram's optional `reply_markup` field through to the Bot API `sendMessage` method so water reminder buttons are displayed. To send OT Record PDFs, it must also expose `POST /telegram/send-document`, accept authenticated `multipart/form-data` fields `chatId`, `document` (PDF), and optional `caption`, then pass the upload to Telegram's Bot API `sendDocument` method.
+The backend Worker sends Telegram messages through an API Center service. That service must expose `POST /telegram/send`, accept the bearer credential configured as `TELEGRAM_API_TOKEN`, and pass Telegram's optional `reply_markup` field through to the Bot API `sendMessage` method so water reminder buttons are displayed. To send CSV reports, it must also expose `POST /telegram/send-document`, accept authenticated `multipart/form-data` fields `chatId`, `document` (CSV), and optional `caption`, then pass the upload to Telegram's Bot API `sendDocument` method.
 
 1. Configure the Telegram bot and its Telegram Bot API token in your API Center service.
 2. Set these values on the `daily-work` Cloudflare Worker:

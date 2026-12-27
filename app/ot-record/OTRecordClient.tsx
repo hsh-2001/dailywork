@@ -166,17 +166,17 @@ export default function OTRecordClient() {
         throw new Error(result?.message ?? t("Unable to export OT Records."));
       }
       if (sendToTelegram) {
-        notification.success({ title: t("Filtered OT Record PDF sent to Telegram.") });
+        notification.success({ title: t("Filtered OT Record CSV sent to Telegram.") });
         setIsExportDialogOpen(false);
         return;
       }
-      const pdf = await response.blob();
-      const url = URL.createObjectURL(pdf);
+      const csv = await response.blob();
+      const url = URL.createObjectURL(csv);
       const link = document.createElement("a");
       link.href = url;
       const contentDisposition = response.headers.get("Content-Disposition");
       const filename = contentDisposition?.match(/filename="?([^";]+)"?/i)?.[1];
-      link.download = filename || "ot-record.pdf";
+      link.download = filename || "ot-record.csv";
       link.click();
       URL.revokeObjectURL(url);
       setIsExportDialogOpen(false);
@@ -217,13 +217,13 @@ export default function OTRecordClient() {
             <Button
               icon={<Download size={16} />}
               size="middle"
-              aria-label={t("Export PDF")}
-              title={t("Export PDF")}
+              aria-label={t("Export CSV")}
+              title={t("Export CSV")}
               disabled={total === 0}
               onClick={() => setIsExportDialogOpen(true)}
               className="h-10! rounded-xl! px-3! sm:px-4!"
             >
-              <span className="hidden sm:inline">{t("Export PDF")}</span>
+              <span className="hidden sm:inline">{t("Export CSV")}</span>
             </Button>
             <Link href="/ot-record/add" className="shrink-0">
               <Button
@@ -698,7 +698,7 @@ export default function OTRecordClient() {
           </p>
           <div className="grid gap-2 sm:grid-cols-2">
             <Button block icon={<Download size={15} />} loading={isExporting} disabled={isExporting} onClick={() => exportWorkLogs(false)}>
-              {t("Download PDF")}
+              {t("Download CSV")}
             </Button>
             <Button block type="primary" icon={<Send size={15} />} loading={isExporting} disabled={isExporting} onClick={() => exportWorkLogs(true)}>
               {t("Send to Telegram")}
