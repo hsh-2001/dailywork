@@ -827,29 +827,31 @@ export default function SpendingClient() {
                 </div>
             </div>
           </div>
-          <Table<Expense>
-            rowKey="id"
-            columns={columns}
-            dataSource={filteredExpenses}
-            loading={!isReady}
-            scroll={{ x: 960 }}
-            pagination={{
-              pageSize: 8,
-              showSizeChanger: true,
-              pageSizeOptions: [8, 16, 32, 50],
-              showTotal: (total, range) => `${range[0]}-${range[1]} ${t("of")} ${total} ${t("transactions")}`,
-            }}
-            locale={{
-              emptyText: (
-                <Empty
-                  image={Empty.PRESENTED_IMAGE_SIMPLE}
-                  description={monthExpenses.length === 0
-                    ? t("No transactions this month yet. Use Add transaction above to start tracking.")
-                    : t("No transactions match these filters.")}
-                />
-              ),
-            }}
-          />
+          <div className="p-3 sm:p-5">
+            <Table<Expense>
+              rowKey="id"
+              columns={columns}
+              dataSource={filteredExpenses}
+              loading={!isReady}
+              scroll={{ x: 960 }}
+              pagination={{
+                pageSize: 8,
+                showSizeChanger: true,
+                pageSizeOptions: [8, 16, 32, 50],
+                showTotal: (total, range) => `${range[0]}-${range[1]} ${t("of")} ${total} ${t("transactions")}`,
+              }}
+              locale={{
+                emptyText: (
+                  <Empty
+                    image={Empty.PRESENTED_IMAGE_SIMPLE}
+                    description={monthExpenses.length === 0
+                      ? t("No transactions this month yet. Use Add transaction above to start tracking.")
+                      : t("No transactions match these filters.")}
+                  />
+                ),
+              }}
+            />
+          </div>
         </section>
         </div>}
       </div>
