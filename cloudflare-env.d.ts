@@ -19,6 +19,9 @@ interface DailyWorkD1PreparedStatement {
 
 interface DailyWorkD1Database {
   prepare(query: string): DailyWorkD1PreparedStatement;
+  batch<TFirst, TSecond>(
+    statements: [DailyWorkD1PreparedStatement, DailyWorkD1PreparedStatement],
+  ): Promise<[DailyWorkD1Result<TFirst>, DailyWorkD1Result<TSecond>]>;
 }
 
 interface CloudflareEnv {

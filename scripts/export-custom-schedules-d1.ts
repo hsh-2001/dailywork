@@ -2,19 +2,7 @@ import "dotenv/config";
 import db from "../db/db";
 import { customScheduleActionsTable } from "../db/tables/custom_schedule_actions";
 import { customSchedulesTable } from "../db/tables/custom_schedules";
-
-function sqlLiteral(value: unknown): string {
-  if (value === null || value === undefined) return "NULL";
-  if (value instanceof Date) return `'${value.toISOString()}'`;
-  if (typeof value === "boolean") return value ? "1" : "0";
-  if (typeof value === "number") return String(value);
-  const text = typeof value === "string" ? value : JSON.stringify(value);
-  return `'${text.replaceAll("'", "''")}'`;
-}
-
-function insertStatement(table: string, columns: string[], values: unknown[]) {
-  return `INSERT INTO ${table} (${columns.join(", ")}) VALUES (${values.map(sqlLiteral).join(", ")});`;
-}
+import { insertStatement } from "./d1-export-helpers";
 
 async function main() {
   const [schedules, actions] = await Promise.all([

@@ -16,6 +16,10 @@ import {
   getD1ScheduleAction,
   getD1ScheduleAutoDisable,
 } from "@/services/custom-schedule-d1.server";
+import {
+  claimD1WellnessReminderAction,
+  getD1WellnessReminderAction,
+} from "@/services/reminder-d1.server";
 
 type TelegramCallbackQuery = {
   id: string;
@@ -214,18 +218,23 @@ export async function POST(request: NextRequest) {
       const status = trackingActionMatch[1].toLowerCase() === "done" ? "done" : "cancelled";
       const actionId = trackingActionMatch[2];
       const now = new Date();
-      const [action] = await db.select().from(wellnessTrackingActionsTable)
-        .where(eq(wellnessTrackingActionsTable.id, actionId)).limit(1);
+      const storage = getCustomScheduleStorage();
+      const action = storage.kind === "d1"
+        ? await getD1WellnessReminderAction(storage.db, actionId)
+        : (await db.select().from(wellnessTrackingActionsTable)
+          .where(eq(wellnessTrackingActionsTable.id, actionId)).limit(1))[0];
       if (!action || action.expiresAt <= now) {
         return answerCallbackQuery(callbackQuery.id, "This tracking button has expired.", callbackQuery.forwarded);
       }
       if (action.usedAt) {
         return answerCallbackQuery(callbackQuery.id, action.status === "done" ? "Already completed ✅" : "Already cancelled.", callbackQuery.forwarded);
       }
-      const [claimed] = await db.update(wellnessTrackingActionsTable)
-        .set({ usedAt: now, status })
-        .where(and(eq(wellnessTrackingActionsTable.id, actionId), isNull(wellnessTrackingActionsTable.usedAt), gt(wellnessTrackingActionsTable.expiresAt, now)))
-        .returning({ id: wellnessTrackingActionsTable.id });
+      const claimed = storage.kind === "d1"
+        ? await claimD1WellnessReminderAction(storage.db, actionId, status, now)
+        : (await db.update(wellnessTrackingActionsTable)
+          .set({ usedAt: now, status })
+          .where(and(eq(wellnessTrackingActionsTable.id, actionId), isNull(wellnessTrackingActionsTable.usedAt), gt(wellnessTrackingActionsTable.expiresAt, now)))
+          .returning({ id: wellnessTrackingActionsTable.id }))[0];
       if (!claimed) return answerCallbackQuery(callbackQuery.id, "This tracking reminder already has a response.", callbackQuery.forwarded);
       if (status === "done") {
         const settings = await getWellnessTrackingConfig(action.userId);

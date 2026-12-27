@@ -7,6 +7,12 @@ import { eq } from "drizzle-orm";
 import type { NextRequest } from "next/server";
 import { APP_TZ } from "@/utils/datetime";
 import { cacheUserData, invalidateUserDataCache } from "@/lib/temp-cache";
+import { getCustomScheduleStorage } from "@/services/custom-schedule-d1.server";
+import {
+  getD1HealthReminderSettings,
+  getD1WaterReminderSettings,
+  upsertD1ReminderSettings,
+} from "@/services/reminder-d1.server";
 
 const defaults = {
   enabled: false,
@@ -38,7 +44,44 @@ export async function GET() {
     const user = await getCurrentAuthUser();
     if (!user) return ApiResponse.failed("Authentication required", "UNAUTHORIZED", 401);
 
-    const cached = await cacheUserData(user.id, "water-settings", "current", async () => {
+    const storage = getCustomScheduleStorage();
+    const cacheDomain = storage.kind === "d1" ? "water-settings-d1" : "water-settings";
+    const cached = await cacheUserData(user.id, cacheDomain, "current", async () => {
+      if (storage.kind === "d1") {
+        const [waterSettings, healthSettings] = await Promise.all([
+          getD1WaterReminderSettings(storage.db, user.id),
+          getD1HealthReminderSettings(storage.db, user.id),
+        ]);
+        return {
+          settings: {
+            ...defaults,
+            enabled: waterSettings?.enabled ?? defaults.enabled,
+            telegramEnabled: waterSettings?.telegramEnabled ?? defaults.telegramEnabled,
+            telegramChatId: waterSettings?.telegramChatId ?? "",
+            quietHoursEnabled: waterSettings?.quietHoursEnabled ?? defaults.quietHoursEnabled,
+            quietHoursStart: waterSettings?.quietHoursStart ?? defaults.quietHoursStart,
+            quietHoursEnd: waterSettings?.quietHoursEnd ?? defaults.quietHoursEnd,
+            timeZone: waterSettings?.timeZone ?? defaults.timeZone,
+            intervalMinutes: waterSettings?.intervalMinutes ?? defaults.intervalMinutes,
+            goalMl: waterSettings?.goalMl ?? defaults.goalMl,
+            servingMl: waterSettings?.servingMl ?? defaults.servingMl,
+            dailyResetAt: waterSettings?.dailyResetAt ?? defaults.dailyResetAt,
+            eyeBreakGoal: healthSettings?.eyeBreakGoal ?? defaults.eyeBreakGoal,
+            eyeDailyResetAt: healthSettings?.eyeDailyResetAt ?? defaults.eyeDailyResetAt,
+            eyeRemindersEnabled: healthSettings?.eyeRemindersEnabled ?? defaults.eyeRemindersEnabled,
+            eyeReminderIntervalMinutes: healthSettings?.eyeReminderIntervalMinutes ?? defaults.eyeReminderIntervalMinutes,
+            movementGoalMinutes: healthSettings?.movementGoalMinutes ?? defaults.movementGoalMinutes,
+            movementQuickAddMinutes: healthSettings?.movementQuickAddMinutes ?? defaults.movementQuickAddMinutes,
+            movementLargeAddMinutes: healthSettings?.movementLargeAddMinutes ?? defaults.movementLargeAddMinutes,
+            movementUndoMinutes: healthSettings?.movementUndoMinutes ?? defaults.movementUndoMinutes,
+            movementDailyResetAt: healthSettings?.movementDailyResetAt ?? defaults.movementDailyResetAt,
+            movementRemindersEnabled: healthSettings?.movementRemindersEnabled ?? defaults.movementRemindersEnabled,
+            movementReminderIntervalMinutes: healthSettings?.movementReminderIntervalMinutes ?? defaults.movementReminderIntervalMinutes,
+          },
+          configured: Boolean(waterSettings || healthSettings),
+        };
+      }
+
       const [[waterSettings], [healthSettings]] = await Promise.all([
       db
         .select({
@@ -109,9 +152,17 @@ export async function PUT(request: NextRequest) {
     }
     const values = body as Record<string, unknown>;
     const { enabled, telegramEnabled, intervalMinutes, goalMl, servingMl } = values;
-    const [[existingSettings], [existingHealthSettings]] = await Promise.all([
-      db
-        .select({
+    const storage = getCustomScheduleStorage();
+    let existingSettings;
+    let existingHealthSettings;
+    if (storage.kind === "d1") {
+      [existingSettings, existingHealthSettings] = await Promise.all([
+        getD1WaterReminderSettings(storage.db, user.id),
+        getD1HealthReminderSettings(storage.db, user.id),
+      ]);
+    } else {
+      [existingSettings, existingHealthSettings] = await Promise.all([
+        db.select({
           enabled: waterReminderSettingsTable.enabled,
           telegramEnabled: waterReminderSettingsTable.telegramEnabled,
           quietHoursEnabled: waterReminderSettingsTable.quietHoursEnabled,
@@ -124,9 +175,8 @@ export async function PUT(request: NextRequest) {
         })
         .from(waterReminderSettingsTable)
         .where(eq(waterReminderSettingsTable.userId, user.id))
-        .limit(1),
-      db
-        .select({
+        .limit(1).then(([row]) => row),
+        db.select({
           eyeBreakGoal: healthReminderSettingsTable.eyeBreakGoal,
           eyeDailyResetAt: healthReminderSettingsTable.eyeDailyResetAt,
           eyeRemindersEnabled: healthReminderSettingsTable.eyeRemindersEnabled,
@@ -143,8 +193,9 @@ export async function PUT(request: NextRequest) {
         })
         .from(healthReminderSettingsTable)
         .where(eq(healthReminderSettingsTable.userId, user.id))
-        .limit(1),
-    ]);
+        .limit(1).then(([row]) => row),
+      ]);
+    }
     const eyeBreakGoal = values.eyeBreakGoal ?? existingHealthSettings?.eyeBreakGoal ?? defaults.eyeBreakGoal;
     const eyeDailyResetAt = values.eyeDailyResetAt ?? existingHealthSettings?.eyeDailyResetAt ?? defaults.eyeDailyResetAt;
     const eyeRemindersEnabled = values.eyeRemindersEnabled ?? existingHealthSettings?.eyeRemindersEnabled ?? defaults.eyeRemindersEnabled;
@@ -228,15 +279,52 @@ export async function PUT(request: NextRequest) {
       movementReminderIntervalMinutes,
       nextMovementReminderAt,
     };
-    const [waterRows, healthRows] = await db.batch([
-      db
-        .insert(waterReminderSettingsTable)
-        .values({ userId: user.id, ...waterValues })
-        .onConflictDoUpdate({
-          target: waterReminderSettingsTable.userId,
-          set: { ...waterValues, updatedAt: now },
-        })
-        .returning({
+    let waterResponse;
+    let healthResponse;
+    if (storage.kind === "d1") {
+      const [waterSettings, healthSettings] = await upsertD1ReminderSettings(
+        storage.db,
+        user.id,
+        waterValues,
+        healthValues,
+        now,
+      );
+      waterResponse = {
+        enabled: waterSettings.enabled,
+        telegramEnabled: waterSettings.telegramEnabled,
+        telegramChatId: waterSettings.telegramChatId,
+        quietHoursEnabled: waterSettings.quietHoursEnabled,
+        quietHoursStart: waterSettings.quietHoursStart,
+        quietHoursEnd: waterSettings.quietHoursEnd,
+        timeZone: waterSettings.timeZone,
+        intervalMinutes: waterSettings.intervalMinutes,
+        goalMl: waterSettings.goalMl,
+        servingMl: waterSettings.servingMl,
+        dailyResetAt: waterSettings.dailyResetAt,
+      };
+      healthResponse = {
+        eyeBreakGoal: healthSettings.eyeBreakGoal,
+        eyeDailyResetAt: healthSettings.eyeDailyResetAt,
+        eyeRemindersEnabled: healthSettings.eyeRemindersEnabled,
+        eyeReminderIntervalMinutes: healthSettings.eyeReminderIntervalMinutes,
+        movementGoalMinutes: healthSettings.movementGoalMinutes,
+        movementQuickAddMinutes: healthSettings.movementQuickAddMinutes,
+        movementLargeAddMinutes: healthSettings.movementLargeAddMinutes,
+        movementUndoMinutes: healthSettings.movementUndoMinutes,
+        movementDailyResetAt: healthSettings.movementDailyResetAt,
+        movementRemindersEnabled: healthSettings.movementRemindersEnabled,
+        movementReminderIntervalMinutes: healthSettings.movementReminderIntervalMinutes,
+      };
+    } else {
+      const [waterRows, healthRows] = await db.batch([
+        db
+          .insert(waterReminderSettingsTable)
+          .values({ userId: user.id, ...waterValues })
+          .onConflictDoUpdate({
+            target: waterReminderSettingsTable.userId,
+            set: { ...waterValues, updatedAt: now },
+          })
+          .returning({
           enabled: waterReminderSettingsTable.enabled,
           telegramEnabled: waterReminderSettingsTable.telegramEnabled,
           telegramChatId: waterReminderSettingsTable.telegramChatId,
@@ -248,15 +336,15 @@ export async function PUT(request: NextRequest) {
           goalMl: waterReminderSettingsTable.goalMl,
           servingMl: waterReminderSettingsTable.servingMl,
           dailyResetAt: waterReminderSettingsTable.dailyResetAt,
-        }),
-      db
-        .insert(healthReminderSettingsTable)
-        .values({ userId: user.id, ...healthValues })
-        .onConflictDoUpdate({
-          target: healthReminderSettingsTable.userId,
-          set: { ...healthValues, updatedAt: now },
-        })
-        .returning({
+          }),
+        db
+          .insert(healthReminderSettingsTable)
+          .values({ userId: user.id, ...healthValues })
+          .onConflictDoUpdate({
+            target: healthReminderSettingsTable.userId,
+            set: { ...healthValues, updatedAt: now },
+          })
+          .returning({
           eyeBreakGoal: healthReminderSettingsTable.eyeBreakGoal,
           eyeDailyResetAt: healthReminderSettingsTable.eyeDailyResetAt,
           eyeRemindersEnabled: healthReminderSettingsTable.eyeRemindersEnabled,
@@ -268,16 +356,22 @@ export async function PUT(request: NextRequest) {
           movementDailyResetAt: healthReminderSettingsTable.movementDailyResetAt,
           movementRemindersEnabled: healthReminderSettingsTable.movementRemindersEnabled,
           movementReminderIntervalMinutes: healthReminderSettingsTable.movementReminderIntervalMinutes,
-        }),
-    ]);
+          }),
+      ]);
+      waterResponse = waterRows[0];
+      healthResponse = healthRows[0];
+    }
 
-    await invalidateUserDataCache(user.id, "water-settings");
     await Promise.all([
+      invalidateUserDataCache(user.id, "water-settings"),
+      invalidateUserDataCache(user.id, "water-settings-d1"),
       invalidateUserDataCache(user.id, "water-tracking-settings"),
+      invalidateUserDataCache(user.id, "water-tracking-settings-d1"),
       invalidateUserDataCache(user.id, "wellness-tracking-settings"),
+      invalidateUserDataCache(user.id, "wellness-tracking-settings-d1"),
     ]);
     return ApiResponse.success(
-      { ...waterRows[0], ...healthRows[0], telegramChatId: waterRows[0]?.telegramChatId ?? "" },
+      { ...waterResponse, ...healthResponse, telegramChatId: waterResponse?.telegramChatId ?? "" },
       "Water reminder settings saved",
     );
   } catch (error) {

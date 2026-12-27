@@ -3,6 +3,8 @@ import { waterReminderSettingsTable } from "@/db/tables/water_reminder_settings"
 import { healthReminderSettingsTable } from "@/db/tables/health_reminder_settings";
 import { cacheUserData } from "@/lib/temp-cache";
 import { eq } from "drizzle-orm";
+import { getCustomScheduleStorage } from "@/services/custom-schedule-d1.server";
+import { getD1HealthReminderSettings, getD1WaterReminderSettings } from "@/services/reminder-d1.server";
 
 export type WaterTrackingConfig = {
   resetAt: string;
@@ -14,7 +16,18 @@ export type WaterTrackingConfig = {
 export type WellnessTrackingConfig = { eyeReset: string; movementReset: string };
 
 export function getWaterTrackingConfig(userId: string) {
-  return cacheUserData<WaterTrackingConfig>(userId, "water-tracking-settings", "current", async () => {
+  const storage = getCustomScheduleStorage();
+  const cacheDomain = storage.kind === "d1" ? "water-tracking-settings-d1" : "water-tracking-settings";
+  return cacheUserData<WaterTrackingConfig>(userId, cacheDomain, "current", async () => {
+    if (storage.kind === "d1") {
+      const settings = await getD1WaterReminderSettings(storage.db, userId);
+      return {
+        resetAt: settings?.dailyResetAt ?? "00:00",
+        telegramEnabled: settings?.telegramEnabled ?? false,
+        telegramChatId: settings?.telegramChatId ?? null,
+        goalMl: settings?.goalMl ?? 2000,
+      };
+    }
     const [settings] = await db.select({
       resetAt: waterReminderSettingsTable.dailyResetAt,
       telegramEnabled: waterReminderSettingsTable.telegramEnabled,
@@ -31,7 +44,16 @@ export function getWaterTrackingConfig(userId: string) {
 }
 
 export function getWellnessTrackingConfig(userId: string) {
-  return cacheUserData<WellnessTrackingConfig>(userId, "wellness-tracking-settings", "current", async () => {
+  const storage = getCustomScheduleStorage();
+  const cacheDomain = storage.kind === "d1" ? "wellness-tracking-settings-d1" : "wellness-tracking-settings";
+  return cacheUserData<WellnessTrackingConfig>(userId, cacheDomain, "current", async () => {
+    if (storage.kind === "d1") {
+      const settings = await getD1HealthReminderSettings(storage.db, userId);
+      return {
+        eyeReset: settings?.eyeDailyResetAt ?? "00:00",
+        movementReset: settings?.movementDailyResetAt ?? "00:00",
+      };
+    }
     const [settings] = await db.select({
       eyeReset: healthReminderSettingsTable.eyeDailyResetAt,
       movementReset: healthReminderSettingsTable.movementDailyResetAt,

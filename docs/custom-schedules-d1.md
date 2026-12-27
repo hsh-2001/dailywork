@@ -31,7 +31,7 @@ after creating and populating the D1 database. The D1 tables are defined in
    Keep `CUSTOM_SCHEDULES_STORAGE` unset or set to `neon` while preparing the
    copy.
 
-3. Apply the schema to the new, empty database:
+3. Apply the custom-schedule schema to the new, empty database:
 
    ```sh
    pnpm exec wrangler d1 execute dailywork-custom-schedules --remote --file=db/d1/0001_custom_schedules.sql
@@ -52,13 +52,36 @@ after creating and populating the D1 database. The D1 tables are defined in
    empty D1 database. If an import is interrupted, verify both table counts
    before retrying; do not blindly import a second time.
 
-5. Verify the schedule and action row counts in D1 match Neon. Then set
-   `CUSTOM_SCHEDULES_STORAGE` to `d1` in the Worker `vars` and deploy.
-   The Neon copy is left intact, but D1 becomes authoritative for custom
-   schedule reads and writes after the switch. New D1 writes are not mirrored
-   to Neon, so switching back requires reconciling changes made after cutover.
+5. Add the water/health reminder tables:
 
-The D1 path covers custom schedule definitions, action state, reminder-trigger
-updates, Telegram action callbacks, and schedule cache snapshots. Water and
-health reminder settings and their action records remain in Neon; the
-minute-by-minute reminder job will still access Neon for those features.
+   ```sh
+   pnpm exec wrangler d1 execute dailywork-custom-schedules --remote --file=db/d1/0002_reminder_settings_actions.sql
+   ```
+
+6. Export and review the water/eye/movement reminder settings and action
+   records. Run this during a low-write window, keep the generated file private,
+   and do not commit it:
+
+   ```sh
+   pnpm exec tsx scripts/export-reminder-data-d1.ts > reminder-d1-import.sql
+   pnpm exec wrangler d1 execute dailywork-custom-schedules --remote --file=reminder-d1-import.sql
+   ```
+
+   The export reports expected row counts for all four tables. Compare those
+   with D1 before deploying the Worker code that routes these tables to D1.
+   Reminder data uses timestamp-guarded upserts; rerun the export/import once
+   after deployment to reconcile writes that happened during the cutover.
+   Re-importing does not overwrite newer D1 settings or action responses.
+
+7. Deploy only after both schedule/action data and reminder data are present
+   and verified in D1, then repeat the reminder export/import from step 6.
+   D1 then becomes authoritative for custom schedules,
+   water/health reminder settings, next-run timestamps, and temporary reminder
+   action state. New D1 writes are not mirrored to Neon, so switching back
+   requires reconciling changes made after cutover.
+
+Water-intake and eye/movement tracking logs remain in Neon. They are user
+history, not reminder scheduler state. The minute-by-minute cron should no
+longer query Neon for custom schedules or water/eye/movement reminder checks
+after the expanded D1 Worker is deployed; unrelated application features
+continue using Neon.
