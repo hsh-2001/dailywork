@@ -5,6 +5,7 @@ import { customScheduleActionsTable } from "@/db/tables/custom_schedule_actions"
 import { customSchedulesTable } from "@/db/tables/custom_schedules";
 import { cacheUserData } from "@/lib/temp-cache";
 import { asc, desc, eq } from "drizzle-orm";
+import { getCustomScheduleStorage, listD1CustomSchedules } from "@/services/custom-schedule-d1.server";
 
 async function loadCustomSchedules(userId: string) {
   const rows = await db
@@ -42,5 +43,14 @@ async function loadCustomSchedules(userId: string) {
 
 /** Uses the user's KV schedule snapshot when available, loading Neon on a miss. */
 export function getCachedCustomSchedules(userId: string) {
-  return cacheUserData(userId, "custom-schedules", "list", () => loadCustomSchedules(userId));
+  const storage = getCustomScheduleStorage();
+  const cacheDomain = storage.kind === "d1" ? "custom-schedules-d1" : "custom-schedules";
+  return cacheUserData(
+    userId,
+    cacheDomain,
+    "list",
+    () => storage.kind === "d1"
+      ? listD1CustomSchedules(storage.db, userId)
+      : loadCustomSchedules(userId),
+  );
 }

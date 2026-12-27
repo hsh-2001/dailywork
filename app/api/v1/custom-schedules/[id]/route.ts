@@ -6,8 +6,9 @@ import { CUSTOM_SCHEDULE_ICON_SET, DEFAULT_CUSTOM_SCHEDULE_ICON } from "@/utils/
 import { scheduleAlreadyPassedToday, todayInAppTimezone } from "@/utils/custom-schedule-time";
 import { and, eq } from "drizzle-orm";
 import type { NextRequest } from "next/server";
-import { invalidateUserDataCache } from "@/lib/temp-cache";
+import { invalidateCustomScheduleCache } from "@/lib/temp-cache";
 import { getCachedCustomSchedules } from "@/services/custom-schedules.server";
+import { deleteD1CustomSchedule, getCustomScheduleStorage, updateD1CustomSchedule } from "@/services/custom-schedule-d1.server";
 
 type ScheduleInput = {
   title: string;
@@ -102,18 +103,23 @@ export async function PUT(
     );
     if (duplicate) return ApiResponse.failed("A schedule with this name, time, and repeat days already exists", "DUPLICATE_SCHEDULE", 409);
 
-    const [schedule] = await db
-      .update(customSchedulesTable)
-      .set({
-        ...input,
-        lastTriggeredOn: scheduleAlreadyPassedToday(input) ? todayInAppTimezone() : null,
-        lastTriggeredAt: null,
-        updatedAt: new Date(),
-      })
-      .where(and(eq(customSchedulesTable.id, id), eq(customSchedulesTable.userId, user.id)))
-      .returning();
+    const lastTriggeredOn = scheduleAlreadyPassedToday(input) ? todayInAppTimezone() : null;
+    const updatedAt = new Date();
+    const storage = getCustomScheduleStorage();
+    const schedule = storage.kind === "d1"
+      ? await updateD1CustomSchedule(storage.db, id, user.id, input, lastTriggeredOn, updatedAt)
+      : (await db
+        .update(customSchedulesTable)
+        .set({
+          ...input,
+          lastTriggeredOn,
+          lastTriggeredAt: null,
+          updatedAt,
+        })
+        .where(and(eq(customSchedulesTable.id, id), eq(customSchedulesTable.userId, user.id)))
+        .returning())[0];
     if (!schedule) return ApiResponse.failed("Schedule not found", "NOT_FOUND", 404);
-    await invalidateUserDataCache(user.id, "custom-schedules");
+    await invalidateCustomScheduleCache(user.id);
     return ApiResponse.success(schedule, "Schedule updated");
   } catch (error) {
     console.error("Unable to update custom schedule", error);
@@ -131,12 +137,15 @@ export async function DELETE(
     const id = Number((await context.params).id);
     if (!Number.isInteger(id) || id <= 0) return ApiResponse.failed("Schedule not found", "NOT_FOUND", 404);
 
-    const [schedule] = await db
-      .delete(customSchedulesTable)
-      .where(and(eq(customSchedulesTable.id, id), eq(customSchedulesTable.userId, user.id)))
-      .returning({ id: customSchedulesTable.id });
+    const storage = getCustomScheduleStorage();
+    const schedule = storage.kind === "d1"
+      ? await deleteD1CustomSchedule(storage.db, id, user.id)
+      : (await db
+        .delete(customSchedulesTable)
+        .where(and(eq(customSchedulesTable.id, id), eq(customSchedulesTable.userId, user.id)))
+        .returning({ id: customSchedulesTable.id }))[0];
     if (!schedule) return ApiResponse.failed("Schedule not found", "NOT_FOUND", 404);
-    await invalidateUserDataCache(user.id, "custom-schedules");
+    await invalidateCustomScheduleCache(user.id);
     return ApiResponse.success(schedule, "Schedule deleted");
   } catch (error) {
     console.error("Unable to delete custom schedule", error);

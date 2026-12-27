@@ -118,3 +118,10 @@ export async function invalidateUserDataCache(userId: string, domain: string): P
   userDataCacheVersions.set(cacheKey, (userDataCacheVersions.get(cacheKey) ?? 0) + 1);
   await deleteTemporaryCache(cacheKey);
 }
+
+export async function invalidateCustomScheduleCache(userId: string): Promise<void> {
+  await Promise.all([
+    invalidateUserDataCache(userId, "custom-schedules"),
+    invalidateUserDataCache(userId, "custom-schedules-d1"),
+  ]);
+}

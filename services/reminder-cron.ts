@@ -10,10 +10,41 @@ import { APP_TZ } from "@/utils/datetime";
 import { getRandomMovementReminder } from "@/utils/movement-reminder-messages";
 import { DEFAULT_EYE_REMINDER_MESSAGE } from "@/utils/eye-reminder-message";
 import { buildWaterReminderMessage } from "@/utils/water-reminder-message";
-import { invalidateUserDataCache } from "@/lib/temp-cache";
+import { invalidateCustomScheduleCache } from "@/lib/temp-cache";
+import {
+  claimD1ScheduleTrigger,
+  cleanupExpiredD1ScheduleActions,
+  deleteD1ScheduleAction,
+  insertD1ScheduleAction,
+  listAllD1CustomSchedules,
+  markD1ScheduleOneTimeComplete,
+  restoreD1ScheduleTrigger,
+  getCustomScheduleStorage,
+} from "@/services/custom-schedule-d1.server";
 
 type TelegramReplyMarkup = {
   inline_keyboard: Array<Array<{ text: string; callback_data: string }>>;
+};
+
+type CustomScheduleReminder = {
+  id: number;
+  userId: string;
+  title: string;
+  icon: string;
+  description: string;
+  scheduledTime: string;
+  scheduleDate: string | null;
+  repeatIntervalMinutes: number | null;
+  repeatUntilTime: string | null;
+  daysOfWeek: number[];
+  doneButtonEnabled: boolean;
+  lastTriggeredOn: string | null;
+  lastTriggeredAt: string | null;
+  telegramChatId: string | null;
+  telegramEnabled: boolean;
+  quietHoursEnabled: boolean;
+  quietHoursStart: string;
+  quietHoursEnd: string;
 };
 
 const escapeTelegramHtml = (value: string) =>
@@ -182,7 +213,7 @@ async function sendTelegramMessage(
   }
 }
 
-export async function runDueReminders(now = new Date()) {
+export async function runDueReminders(now = new Date(), env?: CloudflareEnv) {
   const isTelegramConfigured = Boolean(
     process.env.TELEGRAM_API_TOKEN && process.env.API_CENTER,
   );
@@ -192,22 +223,6 @@ export async function runDueReminders(now = new Date()) {
     );
     return;
   }
-
-  // Expired actions are rejected by their handlers, so cleanup only needs to run hourly.
-  if (now.getUTCMinutes() === 0) {
-    try {
-      await db
-        .delete(waterReminderActionsTable)
-        .where(lt(waterReminderActionsTable.expiresAt, now));
-      await db
-        .delete(customScheduleActionsTable)
-        .where(lt(customScheduleActionsTable.expiresAt, now));
-    } catch (error) {
-      // Reminder delivery should continue if callback-action cleanup is temporarily unavailable.
-      console.error("Unable to clean up expired Telegram reminder actions", error);
-    }
-  }
-
   const dueSettings = await db
     .select({
       userId: waterReminderSettingsTable.userId,
@@ -457,40 +472,98 @@ export async function runDueReminders(now = new Date()) {
     eq(healthReminderSettingsTable.nextMovementReminderAt, new Date(now.getTime() + settings.intervalMinutes * 60_000)),
   ))));
 
-  const customSchedules = await db
-    .select({
-      id: customSchedulesTable.id,
-      userId: customSchedulesTable.userId,
-      title: customSchedulesTable.title,
-      icon: customSchedulesTable.icon,
-      description: customSchedulesTable.description,
-      scheduledTime: customSchedulesTable.scheduledTime,
-      scheduleDate: customSchedulesTable.scheduleDate,
-      repeatIntervalMinutes: customSchedulesTable.repeatIntervalMinutes,
-      repeatUntilTime: customSchedulesTable.repeatUntilTime,
-      daysOfWeek: customSchedulesTable.daysOfWeek,
-      doneButtonEnabled: customSchedulesTable.doneButtonEnabled,
-      lastTriggeredOn: customSchedulesTable.lastTriggeredOn,
-      lastTriggeredAt: customSchedulesTable.lastTriggeredAt,
-      telegramChatId: waterReminderSettingsTable.telegramChatId,
-      telegramEnabled: waterReminderSettingsTable.telegramEnabled,
-      quietHoursEnabled: waterReminderSettingsTable.quietHoursEnabled,
-      quietHoursStart: waterReminderSettingsTable.quietHoursStart,
-      quietHoursEnd: waterReminderSettingsTable.quietHoursEnd,
-    })
-    .from(customSchedulesTable)
-    .innerJoin(
-      waterReminderSettingsTable,
-      eq(customSchedulesTable.userId, waterReminderSettingsTable.userId),
-    )
-    .where(
-      and(
-        eq(customSchedulesTable.enabled, true),
-        eq(customSchedulesTable.notificationEnabled, true),
-        eq(waterReminderSettingsTable.telegramEnabled, true),
-      ),
-    )
-    .limit(500);
+  const scheduleStorage = getCustomScheduleStorage(env);
+  // Expired actions are rejected by their handlers, so cleanup only needs to run hourly.
+  if (now.getUTCMinutes() === 0) {
+    try {
+      await db
+        .delete(waterReminderActionsTable)
+        .where(lt(waterReminderActionsTable.expiresAt, now));
+      if (scheduleStorage.kind === "d1") {
+        await cleanupExpiredD1ScheduleActions(scheduleStorage.db, now);
+      } else {
+        await db
+          .delete(customScheduleActionsTable)
+          .where(lt(customScheduleActionsTable.expiresAt, now));
+      }
+    } catch (error) {
+      // Reminder delivery should continue if callback-action cleanup is temporarily unavailable.
+      console.error("Unable to clean up expired Telegram reminder actions", error);
+    }
+  }
+
+  let customSchedules: CustomScheduleReminder[];
+  if (scheduleStorage.kind === "d1") {
+    const schedules = await listAllD1CustomSchedules(scheduleStorage.db);
+    const userIds = [...new Set(schedules.map(({ userId }) => userId))];
+    const telegramSettings = [];
+    for (let offset = 0; offset < userIds.length; offset += 500) {
+      telegramSettings.push(...await db
+        .select({
+          userId: waterReminderSettingsTable.userId,
+          telegramChatId: waterReminderSettingsTable.telegramChatId,
+          telegramEnabled: waterReminderSettingsTable.telegramEnabled,
+          quietHoursEnabled: waterReminderSettingsTable.quietHoursEnabled,
+          quietHoursStart: waterReminderSettingsTable.quietHoursStart,
+          quietHoursEnd: waterReminderSettingsTable.quietHoursEnd,
+        })
+        .from(waterReminderSettingsTable)
+        .where(and(
+          inArray(waterReminderSettingsTable.userId, userIds.slice(offset, offset + 500)),
+          eq(waterReminderSettingsTable.telegramEnabled, true),
+        )));
+    }
+    const settingsByUser = new Map(telegramSettings.map((settings) => [settings.userId, settings]));
+    customSchedules = [];
+    for (const schedule of schedules) {
+      const settings = settingsByUser.get(schedule.userId);
+      if (!settings) continue;
+      customSchedules.push({
+        ...schedule,
+        telegramChatId: settings.telegramChatId,
+        telegramEnabled: settings.telegramEnabled,
+        quietHoursEnabled: settings.quietHoursEnabled,
+        quietHoursStart: settings.quietHoursStart,
+        quietHoursEnd: settings.quietHoursEnd,
+      });
+      if (customSchedules.length === 500) break;
+    }
+  } else {
+    customSchedules = await db
+      .select({
+        id: customSchedulesTable.id,
+        userId: customSchedulesTable.userId,
+        title: customSchedulesTable.title,
+        icon: customSchedulesTable.icon,
+        description: customSchedulesTable.description,
+        scheduledTime: customSchedulesTable.scheduledTime,
+        scheduleDate: customSchedulesTable.scheduleDate,
+        repeatIntervalMinutes: customSchedulesTable.repeatIntervalMinutes,
+        repeatUntilTime: customSchedulesTable.repeatUntilTime,
+        daysOfWeek: customSchedulesTable.daysOfWeek,
+        doneButtonEnabled: customSchedulesTable.doneButtonEnabled,
+        lastTriggeredOn: customSchedulesTable.lastTriggeredOn,
+        lastTriggeredAt: customSchedulesTable.lastTriggeredAt,
+        telegramChatId: waterReminderSettingsTable.telegramChatId,
+        telegramEnabled: waterReminderSettingsTable.telegramEnabled,
+        quietHoursEnabled: waterReminderSettingsTable.quietHoursEnabled,
+        quietHoursStart: waterReminderSettingsTable.quietHoursStart,
+        quietHoursEnd: waterReminderSettingsTable.quietHoursEnd,
+      })
+      .from(customSchedulesTable)
+      .innerJoin(
+        waterReminderSettingsTable,
+        eq(customSchedulesTable.userId, waterReminderSettingsTable.userId),
+      )
+      .where(
+        and(
+          eq(customSchedulesTable.enabled, true),
+          eq(customSchedulesTable.notificationEnabled, true),
+          eq(waterReminderSettingsTable.telegramEnabled, true),
+        ),
+      )
+      .limit(500);
+  }
 
   const weekdayNumber: Record<string, number> = {
     Mon: 1,
@@ -558,40 +631,54 @@ export async function runDueReminders(now = new Date()) {
     )
       continue;
 
-    const claimConditions = [
-      eq(customSchedulesTable.id, schedule.id),
-      eq(customSchedulesTable.enabled, true),
-      eq(customSchedulesTable.notificationEnabled, true),
-      schedule.repeatIntervalMinutes && occurrenceKey
-        ? schedule.lastTriggeredAt
-          ? eq(customSchedulesTable.lastTriggeredAt, schedule.lastTriggeredAt)
-          : isNull(customSchedulesTable.lastTriggeredAt)
-        : schedule.lastTriggeredOn
-          ? eq(customSchedulesTable.lastTriggeredOn, schedule.lastTriggeredOn)
-          : isNull(customSchedulesTable.lastTriggeredOn),
-    ];
-    const [claimed] = await db
-      .update(customSchedulesTable)
-      .set({
-        ...(schedule.repeatIntervalMinutes && occurrenceKey
-          ? { lastTriggeredAt: occurrenceKey }
-          : { lastTriggeredOn: localDate }),
-        updatedAt: now,
-      })
-      .where(and(...claimConditions))
-      .returning({ id: customSchedulesTable.id });
+    const claimed = scheduleStorage.kind === "d1"
+      ? await claimD1ScheduleTrigger(
+        scheduleStorage.db,
+        schedule.id,
+        schedule.lastTriggeredAt,
+        schedule.lastTriggeredOn,
+        schedule.repeatIntervalMinutes && occurrenceKey ? occurrenceKey : null,
+        localDate,
+        now,
+      )
+      : (await db
+        .update(customSchedulesTable)
+        .set({
+          ...(schedule.repeatIntervalMinutes && occurrenceKey
+            ? { lastTriggeredAt: occurrenceKey }
+            : { lastTriggeredOn: localDate }),
+          updatedAt: now,
+        })
+        .where(and(
+          eq(customSchedulesTable.id, schedule.id),
+          eq(customSchedulesTable.enabled, true),
+          eq(customSchedulesTable.notificationEnabled, true),
+          schedule.repeatIntervalMinutes && occurrenceKey
+            ? schedule.lastTriggeredAt
+              ? eq(customSchedulesTable.lastTriggeredAt, schedule.lastTriggeredAt)
+              : isNull(customSchedulesTable.lastTriggeredAt)
+            : schedule.lastTriggeredOn
+              ? eq(customSchedulesTable.lastTriggeredOn, schedule.lastTriggeredOn)
+              : isNull(customSchedulesTable.lastTriggeredOn),
+        ))
+        .returning({ id: customSchedulesTable.id }))[0];
     if (!claimed) continue;
     changedScheduleUsers.add(schedule.userId);
 
     const actionId = schedule.doneButtonEnabled ? crypto.randomUUID() : null;
     if (actionId) {
-      await db.insert(customScheduleActionsTable).values({
+      const action = {
         id: actionId,
         customScheduleId: schedule.id,
         userId: schedule.userId,
         scheduledOn: localDate,
         expiresAt: new Date(now.getTime() + 7 * 24 * 60 * 60_000),
-      });
+      };
+      if (scheduleStorage.kind === "d1") {
+        await insertD1ScheduleAction(scheduleStorage.db, action);
+      } else {
+        await db.insert(customScheduleActionsTable).values(action);
+      }
     }
 
     const message = [
@@ -616,39 +703,61 @@ export async function runDueReminders(now = new Date()) {
         : undefined,
     );
     if (sent && schedule.scheduleDate) {
-      await db
-        .update(customSchedulesTable)
-        .set({ enabled: false, updatedAt: now })
-        .where(
-          and(
+      if (scheduleStorage.kind === "d1") {
+        await markD1ScheduleOneTimeComplete(
+          scheduleStorage.db,
+          schedule.id,
+          schedule.scheduleDate,
+          localDate,
+          now,
+        );
+      } else {
+        await db
+          .update(customSchedulesTable)
+          .set({ enabled: false, updatedAt: now })
+          .where(and(
             eq(customSchedulesTable.id, schedule.id),
             eq(customSchedulesTable.scheduleDate, schedule.scheduleDate),
             eq(customSchedulesTable.lastTriggeredOn, localDate),
-          ),
-        );
+          ));
+      }
     } else if (!sent) {
       if (actionId) {
-        await db
-          .delete(customScheduleActionsTable)
-          .where(eq(customScheduleActionsTable.id, actionId));
+        if (scheduleStorage.kind === "d1") {
+          await deleteD1ScheduleAction(scheduleStorage.db, actionId);
+        } else {
+          await db
+            .delete(customScheduleActionsTable)
+            .where(eq(customScheduleActionsTable.id, actionId));
+        }
       }
-      await db
-        .update(customSchedulesTable)
-        .set({
-          ...(schedule.repeatIntervalMinutes && occurrenceKey
-            ? { lastTriggeredAt: schedule.lastTriggeredAt }
-            : { lastTriggeredOn: schedule.lastTriggeredOn }),
-          updatedAt: now,
-        })
-        .where(
-          and(
+      if (scheduleStorage.kind === "d1") {
+        await restoreD1ScheduleTrigger(
+          scheduleStorage.db,
+          schedule.id,
+          schedule.lastTriggeredAt,
+          schedule.lastTriggeredOn,
+          schedule.repeatIntervalMinutes && occurrenceKey ? occurrenceKey : null,
+          localDate,
+          now,
+        );
+      } else {
+        await db
+          .update(customSchedulesTable)
+          .set({
+            ...(schedule.repeatIntervalMinutes && occurrenceKey
+              ? { lastTriggeredAt: schedule.lastTriggeredAt }
+              : { lastTriggeredOn: schedule.lastTriggeredOn }),
+            updatedAt: now,
+          })
+          .where(and(
             eq(customSchedulesTable.id, schedule.id),
             schedule.repeatIntervalMinutes && occurrenceKey
               ? eq(customSchedulesTable.lastTriggeredAt, occurrenceKey)
               : eq(customSchedulesTable.lastTriggeredOn, localDate),
-          ),
-        );
+          ));
+      }
     }
   }
-  await Promise.all([...changedScheduleUsers].map((userId) => invalidateUserDataCache(userId, "custom-schedules")));
+  await Promise.all([...changedScheduleUsers].map(invalidateCustomScheduleCache));
 }

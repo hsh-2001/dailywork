@@ -7,8 +7,15 @@ import { and, eq, gt, isNull } from "drizzle-orm";
 import type { NextRequest } from "next/server";
 import { trackingDayKey } from "@/utils/tracking-day";
 import { deleteTemporaryCache, wellnessProgressCacheKey } from "@/lib/temp-cache";
-import { invalidateUserDataCache } from "@/lib/temp-cache";
+import { invalidateCustomScheduleCache } from "@/lib/temp-cache";
 import { getWellnessTrackingConfig } from "@/services/daily-tracking-settings.server";
+import {
+  claimD1ScheduleAction,
+  completeD1CustomSchedule,
+  getCustomScheduleStorage,
+  getD1ScheduleAction,
+  getD1ScheduleAutoDisable,
+} from "@/services/custom-schedule-d1.server";
 
 type TelegramCallbackQuery = {
   id: string;
@@ -122,18 +129,34 @@ export async function POST(request: NextRequest) {
       const status = scheduleActionMatch[1].toLowerCase() as "done" | "rejected";
       const actionId = scheduleActionMatch[2];
       const now = new Date();
-      const [action] = await db
-        .select({
-          scheduledOn: customScheduleActionsTable.scheduledOn,
-          expiresAt: customScheduleActionsTable.expiresAt,
-          usedAt: customScheduleActionsTable.usedAt,
-          status: customScheduleActionsTable.status,
-          scheduleId: customScheduleActionsTable.customScheduleId,
-          userId: customScheduleActionsTable.userId,
-        })
-        .from(customScheduleActionsTable)
-        .where(eq(customScheduleActionsTable.id, actionId))
-        .limit(1);
+      const storage = getCustomScheduleStorage();
+      let action: {
+        scheduledOn: string;
+        expiresAt: Date;
+        usedAt: Date | null;
+        status: string;
+        scheduleId: number;
+        userId: string;
+      } | undefined;
+      if (storage.kind === "d1") {
+        const d1Action = await getD1ScheduleAction(storage.db, actionId);
+        if (d1Action) {
+          action = { ...d1Action, scheduleId: d1Action.customScheduleId };
+        }
+      } else {
+        action = (await db
+          .select({
+            scheduledOn: customScheduleActionsTable.scheduledOn,
+            expiresAt: customScheduleActionsTable.expiresAt,
+            usedAt: customScheduleActionsTable.usedAt,
+            status: customScheduleActionsTable.status,
+            scheduleId: customScheduleActionsTable.customScheduleId,
+            userId: customScheduleActionsTable.userId,
+          })
+          .from(customScheduleActionsTable)
+          .where(eq(customScheduleActionsTable.id, actionId))
+          .limit(1))[0];
+      }
       if (!action || action.expiresAt <= now) {
         return answerCallbackQuery(callbackQuery.id, "This reminder button has expired.", callbackQuery.forwarded);
       }
@@ -141,35 +164,48 @@ export async function POST(request: NextRequest) {
         return answerCallbackQuery(callbackQuery.id, `This reminder is already ${action.status === "rejected" ? "rejected" : "marked done"}.`, callbackQuery.forwarded);
       }
 
-      const [usedAction] = await db
-        .update(customScheduleActionsTable)
-        .set({ usedAt: now, status })
-        .where(and(
-          eq(customScheduleActionsTable.id, actionId),
-          isNull(customScheduleActionsTable.usedAt),
-          gt(customScheduleActionsTable.expiresAt, now),
-        ))
-        .returning({ id: customScheduleActionsTable.id });
+      const usedAction = storage.kind === "d1"
+        ? await claimD1ScheduleAction(storage.db, actionId, now, status)
+        : (await db
+          .update(customScheduleActionsTable)
+          .set({ usedAt: now, status })
+          .where(and(
+            eq(customScheduleActionsTable.id, actionId),
+            isNull(customScheduleActionsTable.usedAt),
+            gt(customScheduleActionsTable.expiresAt, now),
+          ))
+          .returning({ id: customScheduleActionsTable.id }))[0];
       if (!usedAction) {
         return answerCallbackQuery(callbackQuery.id, "This reminder already has a response.", callbackQuery.forwarded);
       }
 
       if (status === "done") {
-        const [schedule] = await db
-          .select({ autoDisableAfterDone: customSchedulesTable.autoDisableAfterDone })
-          .from(customSchedulesTable)
-          .where(eq(customSchedulesTable.id, action.scheduleId))
-          .limit(1);
-        await db
-          .update(customSchedulesTable)
-          .set({
-            completedOn: action.scheduledOn,
-            ...(schedule?.autoDisableAfterDone ? { enabled: false } : {}),
-            updatedAt: now,
-          })
-          .where(eq(customSchedulesTable.id, action.scheduleId));
+        if (storage.kind === "d1") {
+          const autoDisableAfterDone = await getD1ScheduleAutoDisable(storage.db, action.scheduleId);
+          await completeD1CustomSchedule(
+            storage.db,
+            action.scheduleId,
+            action.scheduledOn,
+            autoDisableAfterDone,
+            now,
+          );
+        } else {
+          const [schedule] = await db
+            .select({ autoDisableAfterDone: customSchedulesTable.autoDisableAfterDone })
+            .from(customSchedulesTable)
+            .where(eq(customSchedulesTable.id, action.scheduleId))
+            .limit(1);
+          await db
+            .update(customSchedulesTable)
+            .set({
+              completedOn: action.scheduledOn,
+              ...(schedule?.autoDisableAfterDone ? { enabled: false } : {}),
+              updatedAt: now,
+            })
+            .where(eq(customSchedulesTable.id, action.scheduleId));
+        }
       }
-      await invalidateUserDataCache(action.userId, "custom-schedules");
+      await invalidateCustomScheduleCache(action.userId);
       return answerCallbackQuery(callbackQuery.id, status === "done" ? "Marked done ✅" : "Reminder rejected.", callbackQuery.forwarded);
     }
 

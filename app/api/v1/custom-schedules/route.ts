@@ -5,8 +5,9 @@ import { ApiResponse } from "@/shares/types/apiResponse";
 import { CUSTOM_SCHEDULE_ICON_SET, DEFAULT_CUSTOM_SCHEDULE_ICON } from "@/utils/custom-schedule-icons";
 import { scheduleAlreadyPassedToday, todayInAppTimezone } from "@/utils/custom-schedule-time";
 import type { NextRequest } from "next/server";
-import { invalidateUserDataCache } from "@/lib/temp-cache";
+import { invalidateCustomScheduleCache } from "@/lib/temp-cache";
 import { getCachedCustomSchedules } from "@/services/custom-schedules.server";
+import { getCustomScheduleStorage, insertD1CustomSchedule } from "@/services/custom-schedule-d1.server";
 
 type ScheduleInput = {
   title: string;
@@ -125,12 +126,16 @@ export async function POST(request: NextRequest) {
       return ApiResponse.failed("A schedule with this name, time, and repeat days already exists", "DUPLICATE_SCHEDULE", 409);
     }
 
-    const [schedule] = await db
-      .insert(customSchedulesTable)
-      .values({ userId: user.id, ...input, lastTriggeredOn: scheduleAlreadyPassedToday(input) ? todayInAppTimezone() : null })
-      .returning();
+    const lastTriggeredOn = scheduleAlreadyPassedToday(input) ? todayInAppTimezone() : null;
+    const storage = getCustomScheduleStorage();
+    const schedule = storage.kind === "d1"
+      ? await insertD1CustomSchedule(storage.db, user.id, input, lastTriggeredOn)
+      : (await db
+        .insert(customSchedulesTable)
+        .values({ userId: user.id, ...input, lastTriggeredOn })
+        .returning())[0];
 
-    await invalidateUserDataCache(user.id, "custom-schedules");
+    await invalidateCustomScheduleCache(user.id);
     return ApiResponse.success(schedule, "Schedule created");
   } catch (error) {
     console.error("Unable to create custom schedule", error);

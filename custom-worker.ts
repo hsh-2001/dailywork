@@ -9,7 +9,7 @@ export default {
   fetch: openNextWorker.fetch,
   async scheduled(_controller: unknown, env: CloudflareEnv) {
     const jobs = [
-      { name: "reminders", run: runDueReminders() },
+      { name: "reminders", run: runDueReminders(new Date(), env) },
       { name: "data retention cleanup", run: runDataRetentionCleanup() },
     ];
     const results = await Promise.allSettled(jobs.map(({ run }) => run));
@@ -19,7 +19,7 @@ export default {
       }
     });
     try {
-      await syncCustomScheduleCacheIfDue(env.DAILY_WORK_CACHE, env.CF_VERSION_METADATA.id);
+      await syncCustomScheduleCacheIfDue(env.DAILY_WORK_CACHE, env.CF_VERSION_METADATA.id, new Date(), env);
     } catch (error) {
       console.error("Scheduled custom schedule KV refresh failed", error);
     }

@@ -4,6 +4,10 @@ import { customSchedulesTable } from "@/db/tables/custom_schedules";
 import { usersTable } from "@/db/tables/users";
 import { writeUserDataCacheSnapshot } from "@/lib/temp-cache";
 import { asc, desc } from "drizzle-orm";
+import {
+  getCustomScheduleStorage,
+  listAllD1CustomSchedulesWithActions,
+} from "@/services/custom-schedule-d1.server";
 
 const SYNC_STATE_KEY = "daily-work:custom-schedules:cache-sync";
 const SYNC_RETRY_KEY = `${SYNC_STATE_KEY}:retry`;
@@ -12,21 +16,18 @@ const RETRY_DELAY_SECONDS = 5 * 60;
 
 type SyncState = { versionId: string; slot: number };
 
-async function refreshCustomScheduleSnapshots(cache: DailyWorkKvNamespace) {
-  const [users, schedules, actions] = await Promise.all([
-    db.select({ userId: usersTable.userId }).from(usersTable),
+async function loadNeonCustomScheduleSnapshots() {
+  const [schedules, actions] = await Promise.all([
     db.select().from(customSchedulesTable)
       .orderBy(asc(customSchedulesTable.userId), asc(customSchedulesTable.scheduledTime), asc(customSchedulesTable.title)),
     db.select({
       scheduleId: customScheduleActionsTable.customScheduleId,
-      userId: customScheduleActionsTable.userId,
       status: customScheduleActionsTable.status,
       usedAt: customScheduleActionsTable.usedAt,
       createdAt: customScheduleActionsTable.createdAt,
     }).from(customScheduleActionsTable)
       .orderBy(desc(customScheduleActionsTable.createdAt)),
   ]);
-
   const latestActionBySchedule = new Map<number, string>();
   for (const action of actions) {
     if (!latestActionBySchedule.has(action.scheduleId)) {
@@ -36,6 +37,20 @@ async function refreshCustomScheduleSnapshots(cache: DailyWorkKvNamespace) {
       );
     }
   }
+  return schedules.map((schedule) => ({
+    ...schedule,
+    actionStatus: latestActionBySchedule.get(schedule.id) ?? "pending",
+  }));
+}
+
+async function refreshCustomScheduleSnapshots(cache: DailyWorkKvNamespace, env?: CloudflareEnv) {
+  const storage = getCustomScheduleStorage(env);
+  const [users, schedules] = await Promise.all([
+    db.select({ userId: usersTable.userId }).from(usersTable),
+    storage.kind === "d1"
+      ? listAllD1CustomSchedulesWithActions(storage.db)
+      : loadNeonCustomScheduleSnapshots(),
+  ]);
 
   const schedulesByUser = new Map<string, typeof schedules>();
   for (const { userId } of users) {
@@ -55,12 +70,9 @@ async function refreshCustomScheduleSnapshots(cache: DailyWorkKvNamespace) {
       writeUserDataCacheSnapshot(
         cache,
         userId,
-        "custom-schedules",
+        storage.kind === "d1" ? "custom-schedules-d1" : "custom-schedules",
         "list",
-        userSchedules.map((schedule) => ({
-          ...schedule,
-          actionStatus: latestActionBySchedule.get(schedule.id) ?? "pending",
-        })),
+        userSchedules,
       ),
     ));
     if (results.some((success) => !success)) {
@@ -77,6 +89,7 @@ export async function syncCustomScheduleCacheIfDue(
   cache: DailyWorkKvNamespace,
   versionId: string,
   now = new Date(),
+  env?: CloudflareEnv,
 ) {
   const slot = Math.floor(now.getTime() / SYNC_INTERVAL_MS);
   const [state, retryAt] = await Promise.all([
@@ -87,7 +100,7 @@ export async function syncCustomScheduleCacheIfDue(
   if (retryAt && Number(retryAt) > now.getTime()) return;
 
   try {
-    const cachedUserCount = await refreshCustomScheduleSnapshots(cache);
+    const cachedUserCount = await refreshCustomScheduleSnapshots(cache, env);
     await cache.put(SYNC_STATE_KEY, JSON.stringify({ versionId, slot } satisfies SyncState));
     await cache.delete(SYNC_RETRY_KEY);
     console.info("Custom schedule KV snapshots refreshed", { cachedUserCount, versionId, slot });
