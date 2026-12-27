@@ -28,9 +28,12 @@
 	"observability": {
 		"enabled": true
 	},
+	"vars": {
+		"CUSTOM_SCHEDULES_STORAGE": "d1"
+	},
 	"d1_databases": [
 		{
-			"binding": "dailywork_custom_schedules",
+			"binding": "CUSTOM_SCHEDULES_DB",
 			"database_name": "dailywork-custom-schedules",
 			"database_id": "e8881a49-9d5f-4ac0-b175-0385c4e71c93",
 			"remote": true
