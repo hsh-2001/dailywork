@@ -751,7 +751,7 @@ export default function SpendingClient() {
       >
         <div className="space-y-4 py-2">
           <p className="text-sm text-slate-600">
-            Export {monthExpenses.length} expenses from {monthLabel} as a CSV file.
+            Download {monthExpenses.length} expenses from {monthLabel} as a CSV file, or send it to Telegram.
           </p>
           <div className="grid gap-2 sm:grid-cols-2">
             <Button
