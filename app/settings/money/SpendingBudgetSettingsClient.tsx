@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Alert, App, Button, Input, InputNumber } from "antd";
-import { Archive, ArchiveRestore, Plus } from "lucide-react";
+import { Archive, ArchiveRestore, ArrowDown, ArrowUp, GripVertical, Plus } from "lucide-react";
 import { useMoneySettings, useSaveMoneySettings } from "@/hooks/money-settings.hook";
 import { useLanguage } from "@/i18n/LanguageProvider";
 import {
@@ -55,6 +55,7 @@ function SpendingCategorySettingsForm({ categories: initialCategories }: { categ
   const { notification } = App.useApp();
   const saveSettings = useSaveMoneySettings();
   const [categories, setCategories] = useState(initialCategories);
+  const [draggingCategoryId, setDraggingCategoryId] = useState<string | null>(null);
 
   const activeCategories = categories.filter(({ isActive }) => isActive);
   const archivedCategories = categories.filter(({ isActive }) => !isActive);
@@ -63,6 +64,29 @@ function SpendingCategorySettingsForm({ categories: initialCategories }: { categ
     setCategories((current) =>
       current.map((category) => category.id === id ? { ...category, ...updates } : category),
     );
+  };
+  const moveActiveCategory = (categoryId: string, destinationIndex: number) => {
+    setCategories((current) => {
+      const active = current.filter(({ isActive }) => isActive);
+      const archived = current.filter(({ isActive }) => !isActive);
+      const sourceIndex = active.findIndex(({ id }) => id === categoryId);
+      if (sourceIndex < 0) return current;
+
+      const [category] = active.splice(sourceIndex, 1);
+      const adjustedIndex = Math.max(
+        0,
+        Math.min(destinationIndex - (destinationIndex > sourceIndex ? 1 : 0), active.length),
+      );
+      active.splice(adjustedIndex, 0, category);
+      return [...active, ...archived];
+    });
+  };
+  const reorderCategory = (categoryId: string, targetId: string, insertAfter: boolean) => {
+    const targetIndex = activeCategories.findIndex(({ id }) => id === targetId);
+    if (targetIndex >= 0 && categoryId !== targetId) {
+      moveActiveCategory(categoryId, targetIndex + Number(insertAfter));
+    }
+    setDraggingCategoryId(null);
   };
 
   const addCategory = () => {
@@ -125,19 +149,65 @@ function SpendingCategorySettingsForm({ categories: initialCategories }: { categ
     );
   };
 
-  const renderCategory = (category: SpendingCategory, archived = false) => (
+  const renderCategory = (category: SpendingCategory, archived = false, index = 0) => (
     <li
       key={category.id}
-      className="grid gap-3 rounded-2xl border border-slate-200/80 bg-white p-3 sm:grid-cols-[minmax(0,1fr)_12rem_auto] sm:items-center sm:p-4"
+      onDragOver={(event) => {
+        if (!archived && draggingCategoryId) event.preventDefault();
+      }}
+      onDrop={(event) => {
+        event.preventDefault();
+        if (draggingCategoryId && !archived) {
+          const { top, height } = event.currentTarget.getBoundingClientRect();
+          reorderCategory(draggingCategoryId, category.id, event.clientY > top + height / 2);
+        }
+      }}
+      className={`grid gap-3 rounded-2xl border border-slate-200/80 bg-white p-3 transition-colors sm:grid-cols-[minmax(0,1fr)_12rem_auto] sm:items-center sm:p-4 ${draggingCategoryId === category.id ? "opacity-50" : ""} ${draggingCategoryId && !archived ? "hover:border-blue-300" : ""}`}
     >
-      <Input
-        size="large"
-        aria-label={t("Category name")}
-        value={category.label}
-        maxLength={50}
-        disabled={archived}
-        onChange={(event) => updateCategory(category.id, { label: event.target.value })}
-      />
+      <div className="flex min-w-0 items-center gap-1">
+        {!archived && (
+          <>
+            <span
+              draggable
+              onDragStart={(event) => {
+                event.dataTransfer.effectAllowed = "move";
+                event.dataTransfer.setData("text/plain", category.id);
+                setDraggingCategoryId(category.id);
+              }}
+              onDragEnd={() => setDraggingCategoryId(null)}
+              className="cursor-grab touch-none text-slate-400 active:cursor-grabbing"
+              aria-hidden="true"
+            >
+              <GripVertical size={18} />
+            </span>
+            <Button
+              size="small"
+              type="text"
+              icon={<ArrowUp size={15} />}
+              aria-label={`${t("Move up")} ${category.label}`}
+              disabled={index === 0}
+              onClick={() => moveActiveCategory(category.id, index - 1)}
+            />
+            <Button
+              size="small"
+              type="text"
+              icon={<ArrowDown size={15} />}
+              aria-label={`${t("Move down")} ${category.label}`}
+              disabled={index === activeCategories.length - 1}
+              onClick={() => moveActiveCategory(category.id, index + 2)}
+            />
+          </>
+        )}
+        <Input
+          size="large"
+          aria-label={t("Category name")}
+          value={category.label}
+          maxLength={50}
+          disabled={archived}
+          onChange={(event) => updateCategory(category.id, { label: event.target.value })}
+          className="min-w-0 flex-1"
+        />
+      </div>
       <InputNumber
         size="large"
         aria-label={`${category.label} ${t("Budget limit")}`}
@@ -181,6 +251,7 @@ function SpendingCategorySettingsForm({ categories: initialCategories }: { categ
         <p className="mt-1 text-xs leading-5 text-slate-500">
           {t("Update category names and limits, add categories, or archive ones you no longer use.")}
         </p>
+        <p className="mt-1 text-xs text-slate-500">{t("Drag and drop categories to change their order.")}</p>
       </div>
 
       <div className="flex flex-wrap items-end justify-between gap-3 rounded-2xl border border-blue-100 bg-linear-to-br from-blue-50/80 to-indigo-50/50 p-4">
@@ -198,7 +269,7 @@ function SpendingCategorySettingsForm({ categories: initialCategories }: { categ
       </div>
 
       <ul className="space-y-2.5">
-        {activeCategories.map((category) => renderCategory(category))}
+        {activeCategories.map((category, index) => renderCategory(category, false, index))}
       </ul>
 
       {archivedCategories.length > 0 && (
