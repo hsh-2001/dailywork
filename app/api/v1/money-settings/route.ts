@@ -1,11 +1,13 @@
 import { NextRequest } from "next/server";
+import { and, eq, inArray } from "drizzle-orm";
 import db from "@/db/db";
 import { moneySettingsTable } from "@/db/tables/money_settings";
+import { spendingExpensesTable } from "@/db/tables/spending_expenses";
 import { getCurrentAuthUser } from "@/lib/auth/current-user";
 import { invalidateUserDataCache } from "@/lib/temp-cache";
 import { ApiResponse } from "@/shares/types/apiResponse";
 import type { MoneySetting } from "@/shares/dtos/money-settings/moneySetting";
-import { getSpendingBudgetCents } from "@/app/tracking-spending/spending-data";
+import { EXPENSE_CATEGORIES, getSpendingBudgetCents } from "@/app/tracking-spending/spending-data";
 import { getUserSpendingCategories, parseSpendingCategories } from "@/lib/spending-categories";
 
 export async function GET() {
@@ -51,12 +53,32 @@ export async function PUT(request: NextRequest) {
     }
     const existingCategories = await getUserSpendingCategories(user.id);
     const submittedIds = new Set(categories.map(({ id }) => id));
-    if (existingCategories.some(({ id }) => !submittedIds.has(id))) {
+    const removedCategories = existingCategories.filter(({ id }) => !submittedIds.has(id));
+    const builtInCategoryIds = new Set(EXPENSE_CATEGORIES.map(({ id }) => id));
+    if (removedCategories.some(({ id }) => builtInCategoryIds.has(id))) {
       return ApiResponse.failed(
-        "Existing categories must be archived rather than removed.",
+        "Built-in categories cannot be deleted.",
         "INVALID_INPUT",
         400,
       );
+    }
+    const removedCustomCategoryIds = removedCategories.map(({ id }) => id);
+    if (removedCustomCategoryIds.length > 0) {
+      const [usedCategory] = await db
+        .select({ id: spendingExpensesTable.id })
+        .from(spendingExpensesTable)
+        .where(and(
+          eq(spendingExpensesTable.userId, user.id),
+          inArray(spendingExpensesTable.category, removedCustomCategoryIds),
+        ))
+        .limit(1);
+      if (usedCategory) {
+        return ApiResponse.failed(
+          "Custom categories used by transactions cannot be deleted. Archive them instead.",
+          "CATEGORY_IN_USE",
+          409,
+        );
+      }
     }
     const monthlyBudgetCents = getSpendingBudgetCents(categories);
 

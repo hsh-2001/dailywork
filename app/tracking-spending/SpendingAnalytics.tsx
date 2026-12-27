@@ -35,7 +35,7 @@ export default function SpendingAnalytics({
   monthKey,
   loading,
 }: SpendingAnalyticsProps) {
-  const { language } = useLanguage();
+  const { language, t } = useLanguage();
   const locale = language === "km" ? "km-KH" : "en-US";
   const dailySeries = useMemo(
     () => calculateDailySeries(expenses, monthKey),
@@ -57,9 +57,9 @@ export default function SpendingAnalytics({
     <section className="space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div>
-          <h2 className="text-lg font-bold text-slate-900">Spending analytics</h2>
+          <h2 className="text-lg font-bold text-slate-900">{t("Spending analytics")}</h2>
           <p className="mt-1 text-sm text-slate-500">
-            USD totals; KHR is converted at 1 USD = 4,000 KHR.
+            {t("USD totals; KHR is converted at 1 USD = 4,000 KHR.")}
           </p>
         </div>
         <span className="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600">
@@ -70,11 +70,11 @@ export default function SpendingAnalytics({
       <div className="grid gap-4 lg:grid-cols-2">
         <article className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm shadow-slate-900/[0.025] transition duration-200 hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-md sm:p-5 lg:col-span-2">
           <div className="mb-4">
-            <h3 className="text-sm font-semibold text-slate-800">Daily spending</h3>
-            <p className="mt-1 text-xs text-slate-500">Expense totals by day for {monthLabel}</p>
+            <h3 className="text-sm font-semibold text-slate-800">{t("Daily spending")}</h3>
+            <p className="mt-1 text-xs text-slate-500">{t("Expense totals by day for")} {monthLabel}</p>
           </div>
           {loading ? (
-            <ChartSkeleton variant="line" className="h-56 rounded-xl sm:h-64" label="Loading daily spending chart" />
+            <ChartSkeleton variant="line" className="h-56 rounded-xl sm:h-64" label={t("Loading daily spending chart")} />
           ) : <div className="h-56 sm:h-64">
             <Line
               role="img"
@@ -82,7 +82,7 @@ export default function SpendingAnalytics({
               data={{
                 labels: dailySeries.map(({ day }) => day),
                 datasets: [{
-                  label: "Daily spending",
+                  label: t("Daily spending"),
                   data: dailySeries.map(({ amountCents }) => amountCents),
                   borderColor: "#5266d8",
                   backgroundColor: "rgba(82, 102, 216, 0.12)",
@@ -105,7 +105,7 @@ export default function SpendingAnalytics({
                   tooltip: {
                     callbacks: {
                       title: (items) => `${monthLabel} ${items[0]?.label ?? ""}`,
-                      label: (context) => `Spent: ${formatTooltip(Number(context.raw))}`,
+                      label: (context) => `${t("Spent")}: ${formatTooltip(Number(context.raw))}`,
                     },
                   },
                 },
@@ -132,11 +132,11 @@ export default function SpendingAnalytics({
 
         <article className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm shadow-slate-900/[0.025] transition duration-200 hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-md sm:p-5">
           <div className="mb-4">
-            <h3 className="text-sm font-semibold text-slate-800">Monthly spending</h3>
-            <p className="mt-1 text-xs text-slate-500">Six-month comparison ending {monthLabel}</p>
+            <h3 className="text-sm font-semibold text-slate-800">{t("Monthly spending")}</h3>
+            <p className="mt-1 text-xs text-slate-500">{t("Six-month comparison ending")} {monthLabel}</p>
           </div>
           {loading ? (
-            <ChartSkeleton variant="bar" className="h-56 rounded-xl" label="Loading monthly spending chart" />
+            <ChartSkeleton variant="bar" className="h-56 rounded-xl" label={t("Loading monthly spending chart")} />
           ) : <div className="h-56">
             <Bar
               role="img"
@@ -144,7 +144,7 @@ export default function SpendingAnalytics({
               data={{
                 labels: monthlySeries.map(({ month }) => getMonthLabel(month, locale).split(" ")[0]),
                 datasets: [{
-                  label: "Monthly spending",
+                  label: t("Monthly spending"),
                   data: monthlySeries.map(({ amountCents }) => amountCents),
                   backgroundColor: monthlySeries.map(({ month }) =>
                     month === monthKey ? "#5266d8" : "rgba(82, 102, 216, 0.22)",
@@ -164,7 +164,7 @@ export default function SpendingAnalytics({
                         const month = monthlySeries[items[0]?.dataIndex ?? -1]?.month;
                         return month ? getMonthLabel(month, locale) : "";
                       },
-                      label: (context) => `Spent: ${formatTooltip(Number(context.raw))}`,
+                      label: (context) => `${t("Spent")}: ${formatTooltip(Number(context.raw))}`,
                     },
                   },
                 },
@@ -184,14 +184,14 @@ export default function SpendingAnalytics({
 
         <article className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm shadow-slate-900/[0.025] transition duration-200 hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-md sm:p-5">
           <div className="mb-4">
-            <h3 className="text-sm font-semibold text-slate-800">Spending by category</h3>
-            <p className="mt-1 text-xs text-slate-500">Where your money went this month</p>
+            <h3 className="text-sm font-semibold text-slate-800">{t("Spending by category")}</h3>
+            <p className="mt-1 text-xs text-slate-500">{t("Where your money went this month")}</p>
           </div>
           {loading ? (
-            <ChartSkeleton variant="donut" withLegend className="h-56 rounded-xl" label="Loading category spending chart" />
+            <ChartSkeleton variant="donut" withLegend className="h-56 rounded-xl" label={t("Loading category spending chart")} />
           ) : categorySeries.length === 0 ? (
             <div className="flex h-56 items-center justify-center text-sm text-slate-400">
-              No expenses in this month yet.
+              {t("No outcomes in this month yet.")}
             </div>
           ) : (
             <div className="grid min-h-56 gap-4 sm:grid-cols-[minmax(9rem,0.8fr)_minmax(0,1.2fr)] sm:items-center">

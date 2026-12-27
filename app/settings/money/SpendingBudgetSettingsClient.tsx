@@ -2,7 +2,26 @@
 
 import { useState } from "react";
 import { Alert, App, Button, Input, InputNumber } from "antd";
-import { Archive, ArchiveRestore, ArrowDown, ArrowUp, GripVertical, Plus } from "lucide-react";
+import {
+  Archive,
+  ArchiveRestore,
+  ArrowDown,
+  ArrowUp,
+  BusFront,
+  Clapperboard,
+  Ellipsis,
+  GraduationCap,
+  GripVertical,
+  HeartPulse,
+  Plus,
+  ReceiptText,
+  Search,
+  ShoppingBag,
+  Trash2,
+  Utensils,
+  WalletCards,
+} from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 import { useMoneySettings, useSaveMoneySettings } from "@/hooks/money-settings.hook";
 import { useLanguage } from "@/i18n/LanguageProvider";
 import {
@@ -13,6 +32,16 @@ import {
 
 const MAX_CATEGORY_COUNT = 32;
 const CATEGORY_COLORS = EXPENSE_CATEGORIES.map(({ color }) => color);
+const CATEGORY_ICONS: Record<string, LucideIcon> = {
+  food: Utensils,
+  transportation: BusFront,
+  shopping: ShoppingBag,
+  bills: ReceiptText,
+  entertainment: Clapperboard,
+  healthcare: HeartPulse,
+  education: GraduationCap,
+  other: Ellipsis,
+};
 
 function formatBudget(cents: number, locale: string) {
   return new Intl.NumberFormat(locale, {
@@ -52,14 +81,29 @@ export default function SpendingBudgetSettingsClient() {
 
 function SpendingCategorySettingsForm({ categories: initialCategories }: { categories: SpendingCategory[] }) {
   const { t, language } = useLanguage();
-  const { notification } = App.useApp();
+  const { notification, modal } = App.useApp();
   const saveSettings = useSaveMoneySettings();
   const [categories, setCategories] = useState(initialCategories);
   const [draggingCategoryId, setDraggingCategoryId] = useState<string | null>(null);
+  const [searchText, setSearchText] = useState("");
+  const [pendingDeleteIds, setPendingDeleteIds] = useState<Set<string>>(new Set());
 
-  const activeCategories = categories.filter(({ isActive }) => isActive);
-  const archivedCategories = categories.filter(({ isActive }) => !isActive);
-  const monthlyBudgetCents = getSpendingBudgetCents(categories);
+  const activeCategories = categories.filter(({ id, isActive }) =>
+    isActive && !pendingDeleteIds.has(id),
+  );
+  const archivedCategories = categories.filter(({ id, isActive }) =>
+    !isActive && !pendingDeleteIds.has(id),
+  );
+  const query = searchText.trim().toLocaleLowerCase();
+  const visibleActiveCategories = activeCategories.filter(({ label }) =>
+    label.toLocaleLowerCase().includes(query),
+  );
+  const visibleArchivedCategories = archivedCategories.filter(({ label }) =>
+    label.toLocaleLowerCase().includes(query),
+  );
+  const monthlyBudgetCents = getSpendingBudgetCents(
+    categories.filter(({ id }) => !pendingDeleteIds.has(id)),
+  );
   const updateCategory = (id: string, updates: Partial<SpendingCategory>) => {
     setCategories((current) =>
       current.map((category) => category.id === id ? { ...category, ...updates } : category),
@@ -73,24 +117,29 @@ function SpendingCategorySettingsForm({ categories: initialCategories }: { categ
       if (sourceIndex < 0) return current;
 
       const [category] = active.splice(sourceIndex, 1);
-      const adjustedIndex = Math.max(
-        0,
-        Math.min(destinationIndex - (destinationIndex > sourceIndex ? 1 : 0), active.length),
-      );
+      const adjustedIndex = Math.max(0, Math.min(destinationIndex, active.length));
       active.splice(adjustedIndex, 0, category);
       return [...active, ...archived];
     });
   };
   const reorderCategory = (categoryId: string, targetId: string, insertAfter: boolean) => {
-    const targetIndex = activeCategories.findIndex(({ id }) => id === targetId);
-    if (targetIndex >= 0 && categoryId !== targetId) {
-      moveActiveCategory(categoryId, targetIndex + Number(insertAfter));
-    }
+    setCategories((current) => {
+      const active = current.filter(({ isActive }) => isActive);
+      const archived = current.filter(({ isActive }) => !isActive);
+      const sourceIndex = active.findIndex(({ id }) => id === categoryId);
+      const targetIndex = active.findIndex(({ id }) => id === targetId);
+      if (sourceIndex < 0 || targetIndex < 0 || sourceIndex === targetIndex) return current;
+
+      const [category] = active.splice(sourceIndex, 1);
+      const adjustedTargetIndex = active.findIndex(({ id }) => id === targetId);
+      active.splice(adjustedTargetIndex + Number(insertAfter), 0, category);
+      return [...active, ...archived];
+    });
     setDraggingCategoryId(null);
   };
 
   const addCategory = () => {
-    if (categories.length >= MAX_CATEGORY_COUNT) {
+    if (categories.length - pendingDeleteIds.size >= MAX_CATEGORY_COUNT) {
       notification.error({ title: t("You can have up to 32 spending categories.") });
       return;
     }
@@ -123,11 +172,24 @@ function SpendingCategorySettingsForm({ categories: initialCategories }: { categ
     updateCategory(category.id, { isActive: false });
   };
 
+  const deleteCategory = (category: SpendingCategory) => {
+    modal.confirm({
+      title: t("Delete custom category?"),
+      content: t("This removes the category when you save. Categories used by transactions must be archived."),
+      okText: t("Delete"),
+      cancelText: t("Cancel"),
+      okButtonProps: { danger: true },
+      onOk: () => setPendingDeleteIds((current) => new Set(current).add(category.id)),
+    });
+  };
+
   const saveCategories = () => {
-    const normalizedCategories = categories.map((category) => ({
+    const normalizedCategories = categories
+      .filter(({ id }) => !pendingDeleteIds.has(id))
+      .map((category) => ({
       ...category,
       label: category.label.trim(),
-    }));
+      }));
     const labels = normalizedCategories.map(({ label }) => label.toLocaleLowerCase());
     const budget = getSpendingBudgetCents(normalizedCategories);
 
@@ -143,13 +205,24 @@ function SpendingCategorySettingsForm({ categories: initialCategories }: { categ
     saveSettings.mutate(
       { currency: "USD", monthlyBudgetCents: budget, categories: normalizedCategories },
       {
-        onSuccess: () => notification.success({ title: t("Spending categories saved.") }),
-        onError: () => notification.error({ title: t("Unable to save spending categories.") }),
+        onSuccess: () => {
+          setCategories(normalizedCategories);
+          setPendingDeleteIds(new Set());
+          notification.success({ title: t("Spending categories saved.") });
+        },
+        onError: (error) => {
+          setPendingDeleteIds(new Set());
+          notification.error({
+            title: t(error.message) || t("Unable to save spending categories."),
+          });
+        },
       },
     );
   };
 
-  const renderCategory = (category: SpendingCategory, archived = false, index = 0) => (
+  const renderCategory = (category: SpendingCategory, archived = false, index = 0) => {
+    const Icon = CATEGORY_ICONS[category.id] ?? WalletCards;
+    return (
     <li
       key={category.id}
       onDragOver={(event) => {
@@ -162,13 +235,11 @@ function SpendingCategorySettingsForm({ categories: initialCategories }: { categ
           reorderCategory(draggingCategoryId, category.id, event.clientY > top + height / 2);
         }
       }}
-      className={`grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2.5 rounded-xl border border-slate-200/80 bg-white p-3 shadow-sm shadow-slate-900/[0.025] transition-colors sm:grid-cols-[auto_minmax(0,1fr)_12rem_auto] sm:gap-3 sm:rounded-2xl sm:p-4 ${draggingCategoryId === category.id ? "opacity-50" : ""} ${draggingCategoryId && !archived ? "hover:border-blue-300" : ""}`}
+      className={`grid grid-cols-[1.5rem_minmax(0,1fr)] gap-2.5 py-3.5 transition-colors sm:grid-cols-[2rem_minmax(0,1fr)_10rem_7.5rem] sm:items-center sm:gap-4 sm:py-4 ${draggingCategoryId === category.id ? "opacity-50" : ""} ${draggingCategoryId && !archived ? "bg-blue-50/50" : ""}`}
     >
-      <div className="col-span-2 flex min-w-0 items-center gap-1 sm:contents">
-        {archived ? (
-          <span className="hidden sm:block" />
-        ) : (
-          <div className="flex shrink-0 items-center gap-0.5 sm:gap-1">
+      <div className="flex items-center gap-1 sm:gap-2">
+        {!archived && (
+          <div className="flex flex-col items-center text-slate-400">
             <span
               draggable
               onDragStart={(event) => {
@@ -177,119 +248,171 @@ function SpendingCategorySettingsForm({ categories: initialCategories }: { categ
                 setDraggingCategoryId(category.id);
               }}
               onDragEnd={() => setDraggingCategoryId(null)}
-              className="cursor-grab touch-none text-slate-400 active:cursor-grabbing"
-              aria-hidden="true"
+              className="hidden cursor-grab touch-none sm:inline-flex"
+              aria-label={`${t("Drag to reorder")} ${category.label}`}
             >
-              <GripVertical size={18} />
+              <GripVertical size={17} aria-hidden="true" />
             </span>
-            <Button
-              size="small"
-              type="text"
-              icon={<ArrowUp size={15} />}
-              aria-label={`${t("Move up")} ${category.label}`}
-              disabled={index === 0}
-              onClick={() => moveActiveCategory(category.id, index - 1)}
-              className="!h-7 !w-7 !p-0 text-slate-500"
-            />
-            <Button
-              size="small"
-              type="text"
-              icon={<ArrowDown size={15} />}
-              aria-label={`${t("Move down")} ${category.label}`}
-              disabled={index === activeCategories.length - 1}
-              onClick={() => moveActiveCategory(category.id, index + 2)}
-              className="!h-7 !w-7 !p-0 text-slate-500"
-            />
+            <span className="text-xs tabular-nums">{index + 1}</span>
+            <div className="mt-1 flex sm:hidden">
+              <Button
+                size="small"
+                type="text"
+                icon={<ArrowUp size={13} />}
+                aria-label={`${t("Move up")} ${category.label}`}
+                disabled={index === 0}
+                onClick={() => moveActiveCategory(category.id, index - 1)}
+                className="!h-6 !w-6 !p-0 text-slate-500"
+              />
+              <Button
+                size="small"
+                type="text"
+                icon={<ArrowDown size={13} />}
+                aria-label={`${t("Move down")} ${category.label}`}
+                disabled={index === activeCategories.length - 1}
+                onClick={() => moveActiveCategory(category.id, index + 1)}
+                className="!h-6 !w-6 !p-0 text-slate-500"
+              />
+            </div>
           </div>
         )}
-        <Input
-          size="large"
-          aria-label={t("Category name")}
-          value={category.label}
-          maxLength={50}
-          disabled={archived}
-          onChange={(event) => updateCategory(category.id, { label: event.target.value })}
-          className="w-full! min-w-0 flex-1 sm:flex-none"
-        />
       </div>
-      <InputNumber
-        size="large"
-        aria-label={`${category.label} ${t("Budget limit")}`}
-        min={0}
-        max={10_000_000}
-        precision={2}
-        step={25}
-        prefix="$"
-        value={category.budgetCents / 100}
-        disabled={archived}
-        onChange={(value) =>
-          updateCategory(category.id, { budgetCents: Math.round((value ?? 0) * 100) })
-        }
-        className="w-full!"
-      />
-      {archived ? (
-        <Button
-          size="large"
-          icon={<ArchiveRestore size={16} />}
-          onClick={() => updateCategory(category.id, { isActive: true })}
-        >
-          {t("Restore")}
-        </Button>
-      ) : (
-        <Button
-          size="large"
-          icon={<Archive size={16} />}
-          onClick={() => archiveCategory(category)}
-          disabled={activeCategories.length <= 1}
-        >
-          {t("Archive")}
-        </Button>
-      )}
+      <div className="grid min-w-0 gap-2 sm:contents">
+        <div className="flex min-w-0 items-center gap-2">
+          <span className="flex size-7 shrink-0 items-center justify-center rounded-full" style={{ backgroundColor: `${category.color}20`, color: category.color }}>
+            <Icon size={15} aria-hidden="true" />
+          </span>
+          <Input
+            size="middle"
+            aria-label={t("Category name")}
+            value={category.label}
+            maxLength={50}
+            disabled={archived}
+            onChange={(event) => updateCategory(category.id, { label: event.target.value })}
+            variant="borderless"
+            className="min-w-0 flex-1! font-medium text-slate-800"
+          />
+        </div>
+        <div className="flex items-center justify-between gap-2 sm:contents">
+          <span className="text-xs text-slate-400 sm:hidden">{t("Monthly budget")}</span>
+          <InputNumber
+            size="middle"
+            aria-label={`${category.label} ${t("Budget limit")}`}
+            min={0}
+            max={10_000_000}
+            precision={2}
+            step={25}
+            prefix="$"
+            value={category.budgetCents / 100}
+            disabled={archived}
+            onChange={(value) =>
+              updateCategory(category.id, { budgetCents: Math.round((value ?? 0) * 100) })
+            }
+            variant="borderless"
+            className="w-28! text-right font-semibold tabular-nums sm:w-full!"
+          />
+        </div>
+        <div className="col-span-2 flex justify-end gap-1 sm:col-span-1">
+          {archived ? (
+            <Button
+              size="middle"
+              type="text"
+              icon={<ArchiveRestore size={15} />}
+              onClick={() => updateCategory(category.id, { isActive: true })}
+              className="text-slate-500"
+            >
+              {t("Restore")}
+            </Button>
+          ) : (
+            <Button
+              size="middle"
+              type="text"
+              icon={<Archive size={15} />}
+              onClick={() => archiveCategory(category)}
+              disabled={activeCategories.length <= 1}
+              className="text-slate-500"
+            >
+              {t("Archive")}
+            </Button>
+          )}
+          {!EXPENSE_CATEGORIES.some(({ id }) => id === category.id) && (
+            <Button
+              size="middle"
+              type="text"
+              danger
+              icon={<Trash2 size={15} />}
+              aria-label={`${t("Delete")} ${category.label}`}
+              title={t("Delete custom category")}
+              onClick={() => deleteCategory(category)}
+              className="text-slate-500"
+            />
+          )}
+        </div>
+      </div>
     </li>
-  );
+    );
+  };
 
   return (
-    <div className="space-y-5 px-4 py-4 sm:px-5">
-      <div className="space-y-1">
-        <p className="mt-1 text-xs leading-5 text-slate-500">
-          {t("Update category names and limits, add categories, or archive ones you no longer use.")}
-        </p>
-        <p className="mt-1 text-xs text-slate-500">{t("Drag and drop categories to change their order.")}</p>
-      </div>
-
-      <div className="flex flex-wrap items-end justify-between gap-3 rounded-2xl border border-blue-100 bg-linear-to-br from-blue-50/80 to-indigo-50/50 p-4">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-wide text-blue-700">
-            {t("Monthly budget")}
-          </p>
-          <p className="mt-1 text-2xl font-bold tabular-nums tracking-tight text-slate-950">
-            {formatBudget(monthlyBudgetCents, language === "km" ? "km-KH" : "en-US")}
-          </p>
+    <div className="overflow-hidden">
+      <div className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:py-5">
+        <div className="flex flex-wrap items-center gap-2">
+          <h2 className="mr-1 text-lg font-bold tracking-tight text-slate-900">{t("Budget categories")}</h2>
+          <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600">
+            {activeCategories.length} {t("categories")}
+          </span>
+          <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium tabular-nums text-slate-600">
+            {formatBudget(monthlyBudgetCents, language === "km" ? "km-KH" : "en-US")} {t("total")}
+          </span>
         </div>
-        <p className="max-w-sm text-xs leading-5 text-slate-600">
-          {t("Monthly budget is the sum of active category budgets.")}
-        </p>
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <Button type="primary" icon={<Plus size={16} />} onClick={addCategory}>
+            {t("Add category")}
+          </Button>
+          <Input
+            allowClear
+            prefix={<Search size={15} className="text-slate-400" />}
+            placeholder={t("Search categories")}
+            aria-label={t("Search categories")}
+            value={searchText}
+            onChange={(event) => setSearchText(event.target.value)}
+            className="sm:w-52"
+          />
+        </div>
       </div>
 
-      <ul className="space-y-2.5">
-        {activeCategories.map((category, index) => renderCategory(category, false, index))}
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 border-y border-slate-200 bg-slate-50/70 px-4 py-3 text-xs font-medium text-slate-500 sm:grid-cols-[2rem_minmax(0,1fr)_10rem_7.5rem] sm:gap-4 sm:px-6">
+        <span className="hidden sm:block" />
+        <span>{t("Category")}</span>
+        <span className="text-right">{t("Monthly budget")}</span>
+        <span className="hidden text-right sm:block">{t("Actions")}</span>
+      </div>
+      <ul className="divide-y divide-slate-100 px-4 sm:px-6">
+        {visibleActiveCategories.map((category) =>
+          renderCategory(category, false, activeCategories.findIndex(({ id }) => id === category.id)),
+        )}
+        {visibleActiveCategories.length === 0 && (
+          <li className="py-8 text-center text-sm text-slate-500">{t("No categories found.")}</li>
+        )}
       </ul>
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 bg-slate-50/70 px-4 py-4 sm:px-6">
+        <span className="font-semibold text-slate-900">{t("Total monthly budget")}</span>
+        <div className="flex items-center gap-4">
+          <span className="font-bold tabular-nums text-slate-900">{formatBudget(monthlyBudgetCents, language === "km" ? "km-KH" : "en-US")}</span>
+          <span className="text-xs text-slate-500">{activeCategories.length} {t("items active")}</span>
+        </div>
+      </div>
 
       {archivedCategories.length > 0 && (
-        <div className="space-y-2.5">
-          <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-            {t("Archived categories")}
-          </h3>
-          <ul className="space-y-2.5">
-            {archivedCategories.map((category) => renderCategory(category, true))}
+        <div className="space-y-2 px-4 py-4 sm:px-6">
+          <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500">{t("Archived categories")}</h3>
+          <ul className="divide-y divide-slate-100">
+            {visibleArchivedCategories.map((category) => renderCategory(category, true))}
           </ul>
         </div>
       )}
 
-      <div className="flex flex-col-reverse gap-2 border-t border-slate-100 pt-4 sm:flex-row sm:justify-between">
-        <Button size="large" icon={<Plus size={16} />} onClick={addCategory}>
-          {t("Add category")}
-        </Button>
+      <div className="flex justify-end px-4 pb-4 sm:px-6">
         <Button
           size="large"
           type="primary"

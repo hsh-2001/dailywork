@@ -262,30 +262,30 @@ export default function SpendingClient() {
     try {
       if (editingExpense) {
         await updateExpense({ id: editingExpense.id, expense });
-        message.success("Expense updated.");
+        message.success(t("Transaction updated."));
       } else {
         await addExpense(expense);
-        message.success("Expense added.");
+        message.success(t("Transaction added."));
       }
       closeExpenseModal();
     } catch (saveError) {
-      message.error(saveError instanceof Error ? saveError.message : "Could not save this expense.");
+      message.error(saveError instanceof Error ? saveError.message : t("Could not save this transaction."));
     }
   };
 
   const confirmDelete = (expense: Expense) => {
     Modal.confirm({
-      title: "Delete this expense?",
-      content: `“${expense.name}” will be permanently removed from your account.`,
-      okText: "Delete",
-      cancelText: "Cancel",
+      title: t("Delete this transaction?"),
+      content: `“${expense.name}” ${t("will be permanently removed from your account.")}`,
+      okText: t("Delete"),
+      cancelText: t("Cancel"),
       okButtonProps: { danger: true },
       onOk: async () => {
         try {
           await deleteExpense(expense.id);
-          message.success("Expense deleted.");
+          message.success(t("Transaction deleted."));
         } catch (deleteError) {
-          message.error(deleteError instanceof Error ? deleteError.message : "Could not delete this expense.");
+          message.error(deleteError instanceof Error ? deleteError.message : t("Could not delete this transaction."));
           throw deleteError;
         }
       },
@@ -302,10 +302,10 @@ export default function SpendingClient() {
       });
       if (!response.ok) {
         const result = await response.json().catch(() => null);
-        throw new Error(result?.message ?? "Unable to export spending report.");
+        throw new Error(result?.message ?? t("Unable to export money records report."));
       }
       if (sendToTelegram) {
-        message.success("Spending CSV sent to Telegram.");
+        message.success(t("Money records CSV sent to Telegram."));
       } else {
         const csv = await response.blob();
         const url = URL.createObjectURL(csv);
@@ -318,7 +318,7 @@ export default function SpendingClient() {
       }
       setExportDialogOpen(false);
     } catch (error) {
-      message.error(error instanceof Error ? error.message : "Unable to export spending report.");
+      message.error(error instanceof Error ? error.message : t("Unable to export money records report."));
     } finally {
       setIsExporting(false);
     }
@@ -326,7 +326,7 @@ export default function SpendingClient() {
 
   const columns: TableColumnsType<Expense> = [
     {
-      title: "Date",
+      title: t("Date"),
       dataIndex: "date",
       key: "date",
       width: 130,
@@ -335,7 +335,7 @@ export default function SpendingClient() {
       render: (date: string) => <span className="whitespace-nowrap text-slate-600">{formatDate(date, locale)}</span>,
     },
     {
-      title: "Description",
+      title: t("Description"),
       dataIndex: "name",
       key: "name",
       width: 220,
@@ -343,23 +343,23 @@ export default function SpendingClient() {
         <div className="min-w-0">
           <p className="truncate font-semibold text-slate-800">{expense.name}</p>
           {expense.note && <p className="mt-0.5 truncate text-xs text-slate-400">{expense.note}</p>}
-          {expense.receiptName && <p className="mt-0.5 truncate text-xs text-blue-600">Receipt: {expense.receiptName}</p>}
+          {expense.receiptName && <p className="mt-0.5 truncate text-xs text-blue-600">{t("Receipt")}: {expense.receiptName}</p>}
         </div>
       ),
     },
     {
-      title: "Type",
+      title: t("Type"),
       dataIndex: "transactionType",
       key: "transactionType",
       width: 100,
       render: (type: Expense["transactionType"]) => (
         <Tag color={type === "INCOME" ? "green" : "orange"} className="!mr-0 rounded-full! px-2.5!">
-          {type === "INCOME" ? "Income" : "Outcome"}
+          {type === "INCOME" ? t("Income") : t("Outcome")}
         </Tag>
       ),
     },
     {
-      title: "Category",
+      title: t("Category"),
       dataIndex: "category",
       key: "category",
       width: 170,
@@ -375,14 +375,14 @@ export default function SpendingClient() {
       },
     },
     {
-      title: "Payment method",
+      title: t("Payment method"),
       dataIndex: "paymentMethod",
       key: "paymentMethod",
       width: 155,
       render: (method: string) => <span className="whitespace-nowrap text-slate-600">{method}</span>,
     },
     {
-      title: "Amount",
+      title: t("Amount"),
       dataIndex: "amountCents",
       key: "amountCents",
       width: 135,
@@ -396,20 +396,20 @@ export default function SpendingClient() {
       ),
     },
     {
-      title: "Status",
+      title: t("Status"),
       dataIndex: "status",
       key: "status",
       width: 100,
-      render: () => <Tag color="green" className="!mr-0 rounded-full! px-2.5!">Paid</Tag>,
+      render: () => <Tag color="green" className="!mr-0 rounded-full! px-2.5!">{t("Paid")}</Tag>,
     },
     {
-      title: "Actions",
+      title: t("Actions"),
       key: "actions",
       width: 100,
       align: "right",
       render: (_value: unknown, expense) => (
         <div className="flex justify-end gap-1">
-          <Tooltip title="Edit expense">
+          <Tooltip title={t("Edit transaction")}>
             <Button
               type="text"
               size="middle"
@@ -418,7 +418,7 @@ export default function SpendingClient() {
               onClick={() => openEditExpense(expense)}
             />
           </Tooltip>
-          <Tooltip title="Delete expense">
+          <Tooltip title={t("Delete transaction")}>
             <Button
               type="text"
               danger
@@ -434,20 +434,20 @@ export default function SpendingClient() {
   ];
 
   const comparisonDetail = percentChange === null ? (
-    <span>No previous month data</span>
+    <span>{t("No previous month data")}</span>
   ) : (
     <span className={`inline-flex items-center gap-1 font-medium ${percentChange > 0 ? "text-rose-600" : "text-emerald-600"}`}>
       {percentChange > 0 ? <ArrowUpRight size={14} /> : <ArrowDownRight size={14} />}
-      {getPercentLabel(percentChange)} vs previous month
+      {getPercentLabel(percentChange)} {t("vs previous month")}
     </span>
   );
 
   const averageDetail = averageChange === null ? (
-    <span>Compared with the previous month</span>
+    <span>{t("Compared with the previous month")}</span>
   ) : (
     <span className={`inline-flex items-center gap-1 font-medium ${averageChange > 0 ? "text-rose-600" : "text-emerald-600"}`}>
       {averageChange > 0 ? <ArrowUpRight size={14} /> : <ArrowDownRight size={14} />}
-      {getPercentLabel(averageChange)} vs previous period
+      {getPercentLabel(averageChange)} {t("vs previous period")}
     </span>
   );
 
@@ -460,19 +460,19 @@ export default function SpendingClient() {
               <WalletCards size={13} aria-hidden="true" />
               Personal finance
             </p>
-            <h1 className="mt-1 text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl">Money records</h1>
-            <p className="mt-1.5 text-sm text-slate-500">Monitor income and outcomes, and manage your monthly budget.</p>
+            <h1 className="mt-1 text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl">{t("Money records")}</h1>
+            <p className="mt-1.5 text-sm text-slate-500">{t("Monitor income and outcomes, and manage your monthly budget.")}</p>
             <p className="mt-1.5 flex items-center gap-2 text-xs text-slate-400">
-              Your expenses are securely stored with your account.
+              {t("Your transactions are securely stored with your account.")}
               <span className="hidden size-1 rounded-full bg-slate-300 sm:inline-block" aria-hidden="true" />
-              <span className="hidden sm:inline">KHR converts at 1 USD = 4,000 KHR</span>
+              <span className="hidden sm:inline">{t("KHR converts at 1 USD = 4,000 KHR")}</span>
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {isMobile ? (
               <MobileDatePicker
-                title="Select spending month"
-                placeholder="Select month"
+                title={t("Select money record month")}
+                placeholder={t("Select month")}
                 precision="month"
                 value={dayjs(`${monthKey}-01`)}
                 onChange={(date) => {
@@ -484,7 +484,7 @@ export default function SpendingClient() {
             ) : (
               <DatePicker
                 size="large"
-                aria-label="Select spending month"
+                aria-label={t("Select money record month")}
                 picker="month"
                 format="MMM YYYY"
                 value={dayjs(`${monthKey}-01`)}
@@ -498,10 +498,10 @@ export default function SpendingClient() {
               />
             )}
             <Button size="middle" icon={<ArrowDownToLine size={16} />} onClick={() => setExportDialogOpen(true)} className={secondaryActionClass} disabled={!isReady || Boolean(loadError) || monthExpenses.length === 0}>
-              Export CSV
+              {t("Export CSV")}
             </Button>
             <Button size="middle" type="primary" icon={<Plus size={16} />} onClick={openNewExpense} className={primaryActionClass}>
-              Add transaction
+              {t("Add transaction")}
             </Button>
           </div>
         </header>
@@ -510,7 +510,7 @@ export default function SpendingClient() {
           <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span>
-                {expensesError ? "Expenses could not be loaded." : "Money settings could not be loaded."}{" "}
+                {expensesError ? t("Transactions could not be loaded.") : t("Money settings could not be loaded.")}{" "}
                 {loadError instanceof Error ? loadError.message : "Please try again."}
               </span>
               <Button
@@ -526,7 +526,7 @@ export default function SpendingClient() {
           </div>
         )}
 
-        <div role="group" aria-label="Spending views" className="grid w-full max-w-md grid-cols-2 rounded-full border border-slate-200/90 bg-slate-100/80 p-1 sm:mx-auto">
+        <div role="group" aria-label={t("Money views")} className="grid w-full max-w-md grid-cols-2 rounded-full border border-slate-200/90 bg-slate-100/80 p-1 sm:mx-auto">
           <button
             type="button"
             aria-pressed={activeTab === "data-table"}
@@ -535,7 +535,7 @@ export default function SpendingClient() {
             style={activeTab === "data-table" ? { color: "var(--app-accent)" } : undefined}
           >
             <TableProperties size={16} strokeWidth={activeTab === "data-table" ? 2.2 : 1.8} aria-hidden="true" />
-            Data table
+            {t("Data table")}
           </button>
           <button
             type="button"
@@ -545,7 +545,7 @@ export default function SpendingClient() {
             style={activeTab === "details" ? { color: "var(--app-accent)" } : undefined}
           >
             <ChartNoAxesCombined size={16} strokeWidth={activeTab === "details" ? 2.2 : 1.8} aria-hidden="true" />
-            Details
+            {t("Details")}
           </button>
         </div>
 
@@ -553,7 +553,7 @@ export default function SpendingClient() {
         <section aria-label={`Financial summary for ${monthLabel}`} className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
           <SummaryCard
             icon={WalletCards}
-            label={`Total outcome · ${monthLabel}`}
+            label={`${t("Total outcome")} · ${monthLabel}`}
             value={formatMoney(summary.spendingCents, locale)}
             detail={comparisonDetail}
             tone={percentChange !== null && percentChange > 0 ? "red" : "blue"}
@@ -561,15 +561,15 @@ export default function SpendingClient() {
           />
           <SummaryCard
             icon={Banknote}
-            label={`Total income · ${monthLabel}`}
+            label={`${t("Total income")} · ${monthLabel}`}
             value={formatMoney(summary.incomeCents, locale)}
-            detail={`${formatMoney(summary.balanceCents, locale)} net balance`}
+            detail={`${formatMoney(summary.balanceCents, locale)} ${t("net balance")}`}
             tone="green"
             loading={!isReady}
           />
           <SummaryCard
             icon={Target}
-            label="Monthly budget"
+            label={t("Monthly budget")}
             value={formatMoney(summary.monthlyBudgetCents, locale)}
             detail={(
               <span>
@@ -581,7 +581,7 @@ export default function SpendingClient() {
           />
           <SummaryCard
             icon={Banknote}
-            label="Remaining balance"
+            label={t("Remaining balance")}
             value={formatMoney(summary.remainingCents, locale)}
             detail={
               <div>
@@ -605,7 +605,7 @@ export default function SpendingClient() {
           />
           <SummaryCard
             icon={Activity}
-            label="Daily average spending"
+            label={t("Daily average outcome")}
             value={formatMoney(Math.round(summary.dailyAverageCents), locale)}
             detail={averageDetail}
             tone={averageChange !== null && averageChange > 0 ? "amber" : "green"}
@@ -623,7 +623,7 @@ export default function SpendingClient() {
         <section className="space-y-4">
           <div className="flex flex-wrap items-end justify-between gap-2">
             <div>
-              <h2 className="text-lg font-bold text-slate-900">Expense categories</h2>
+              <h2 className="text-lg font-bold text-slate-900">{t("Outcome categories")}</h2>
               <p className="mt-1 text-sm text-slate-500">
                 Monthly totals shown in USD equivalent; KHR converts at 1 USD = 4,000 KHR.
               </p>
@@ -660,7 +660,7 @@ export default function SpendingClient() {
                       {!category.isActive ? (
                         <Tag className="!mr-0 rounded-full! text-[10px]!">{t("Archived")}</Tag>
                       ) : exceeded && (
-                        <Tag color="red" className="!mr-0 rounded-full! text-[10px]!">Over budget</Tag>
+                        <Tag color="red" className="!mr-0 rounded-full! text-[10px]!">{t("Over budget")}</Tag>
                       )}
                       <ArrowRight size={15} aria-hidden="true" className="text-slate-400 transition-transform group-hover:translate-x-0.5 group-hover:text-blue-600" />
                     </span>
@@ -696,8 +696,8 @@ export default function SpendingClient() {
           <div className="flex flex-col gap-3 border-b border-slate-100 bg-white px-4 py-3 sm:px-5 sm:py-4">
             <div className="flex flex-wrap items-end justify-between gap-2">
               <div>
-                <h2 className="text-lg font-bold text-slate-900">Recent transactions</h2>
-                <p className="mt-1 text-sm text-slate-500">{monthExpenses.length} expenses in {monthLabel}</p>
+                <h2 className="text-lg font-bold text-slate-900">{t("Recent transactions")}</h2>
+                  <p className="mt-1 text-sm text-slate-500">{monthExpenses.length} {t("transactions in")} {monthLabel}</p>
               </div>
             </div>
             <div className="rounded-2xl border border-slate-200/70 bg-slate-50/70 p-2.5">
@@ -756,14 +756,14 @@ export default function SpendingClient() {
                   size="large"
                   allowClear
                   prefix={<Search size={15} className="text-slate-400" />}
-                  placeholder="Search expenses"
+                  placeholder={t("Search transactions")}
                   value={searchText}
                   onChange={(event) => setSearchText(event.target.value)}
                 />
                 {isMobile ? (
                   <MobileSelect
-                    title="Category"
-                    placeholder="All categories"
+                    title={t("Category")}
+                    placeholder={t("All categories")}
                     allowClear
                     value={categoryFilter === "all" ? undefined : categoryFilter}
                     onChange={(value) => setCategoryFilter(value ?? "all")}
@@ -775,7 +775,7 @@ export default function SpendingClient() {
                     value={categoryFilter}
                     onChange={setCategoryFilter}
                     options={[
-                      { value: "all", label: "All categories" },
+                      { value: "all", label: t("All categories") },
                       ...categories.map(({ id, label }) => ({ value: id, label })),
                     ]}
                   />
@@ -783,8 +783,8 @@ export default function SpendingClient() {
                 {isMobile ? (
                   <div className="grid grid-cols-2 gap-2">
                     <MobileDatePicker
-                      title="Start date"
-                      placeholder="Start date"
+                      title={t("Start date")}
+                      placeholder={t("Start date")}
                       allowClear
                       value={dateRange ? dayjs(dateRange[0]) : null}
                       onChange={(value) => {
@@ -798,8 +798,8 @@ export default function SpendingClient() {
                       }}
                     />
                     <MobileDatePicker
-                      title="End date"
-                      placeholder="End date"
+                      title={t("End date")}
+                      placeholder={t("End date")}
                       allowClear
                       value={dateRange ? dayjs(dateRange[1]) : null}
                       onChange={(value) => {
@@ -818,7 +818,7 @@ export default function SpendingClient() {
                     size="large"
                     className="w-full"
                     format="MMM D, YYYY"
-                    placeholder={["Start date", "End date"]}
+                    placeholder={[t("Start date"), t("End date")]}
                     onChange={(_, dateStrings) =>
                       setDateRange(dateStrings[0] && dateStrings[1] ? [dateStrings[0], dateStrings[1]] : null)
                     }
@@ -835,16 +835,17 @@ export default function SpendingClient() {
             scroll={{ x: 960 }}
             pagination={{
               pageSize: 8,
-              showSizeChanger: false,
-              showTotal: (total, range) => `${range[0]}-${range[1]} of ${total} expenses`,
+              showSizeChanger: true,
+              pageSizeOptions: [8, 16, 32, 50],
+              showTotal: (total, range) => `${range[0]}-${range[1]} ${t("of")} ${total} ${t("transactions")}`,
             }}
             locale={{
               emptyText: (
                 <Empty
                   image={Empty.PRESENTED_IMAGE_SIMPLE}
                   description={monthExpenses.length === 0
-                    ? "No expenses this month yet. Use Add expense above to start tracking."
-                    : "No expenses match these filters."}
+                    ? t("No transactions this month yet. Use Add transaction above to start tracking.")
+                    : t("No transactions match these filters.")}
                 />
               ),
             }}
@@ -862,7 +863,7 @@ export default function SpendingClient() {
       />
 
       <Modal
-        title="Export spending report"
+        title={t("Export money records report")}
         open={exportDialogOpen}
         onCancel={() => !isExporting && setExportDialogOpen(false)}
         footer={null}
@@ -873,7 +874,7 @@ export default function SpendingClient() {
       >
         <div className="space-y-4 py-2">
           <p className="text-sm text-slate-600">
-            Download {monthExpenses.length} expenses from {monthLabel} as a CSV file, or send it to Telegram.
+            {t("Download")} {monthExpenses.length} {t("transactions from")} {monthLabel} {t("as a CSV file, or send it to Telegram.")}
           </p>
           <div className="grid gap-2 sm:grid-cols-2">
             <Button
@@ -884,7 +885,7 @@ export default function SpendingClient() {
               onClick={() => void exportReport(false)}
               className="rounded-xl!"
             >
-              Download CSV
+              {t("Download CSV")}
             </Button>
             <Button
               block
@@ -895,7 +896,7 @@ export default function SpendingClient() {
               onClick={() => void exportReport(true)}
               className="rounded-xl!"
             >
-              Send to Telegram
+              {t("Send to Telegram")}
             </Button>
           </div>
         </div>

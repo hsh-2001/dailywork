@@ -33,14 +33,14 @@ type ExpenseFormValues = {
 
 const MAX_RECEIPT_SIZE_BYTES = 1_048_576;
 
-function readReceipt(file: File) {
+function readReceipt(file: File, readErrorMessage: string) {
   return new Promise<string>((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => {
       if (typeof reader.result === "string") resolve(reader.result);
-      else reject(new Error("Could not read the selected receipt."));
+      else reject(new Error(readErrorMessage));
     };
-    reader.onerror = () => reject(new Error("Could not read the selected receipt."));
+    reader.onerror = () => reject(new Error(readErrorMessage));
     reader.readAsDataURL(file);
   });
 }
@@ -97,10 +97,10 @@ export default function ExpenseModal({
       try {
         receiptFields = {
           receiptName: selectedReceipt.name,
-          receiptDataUrl: await readReceipt(selectedReceipt.originFileObj),
+          receiptDataUrl: await readReceipt(selectedReceipt.originFileObj, t("Could not read the selected receipt.")),
         };
       } catch (error) {
-        message.error(error instanceof Error ? error.message : "Could not read the selected receipt.");
+        message.error(error instanceof Error ? error.message : t("Could not read the selected receipt."));
         return;
       }
     } else if (expense?.receiptName && !selectedReceipt) {
@@ -124,19 +124,19 @@ export default function ExpenseModal({
     <Modal
       open={open}
       onCancel={onClose}
-      title={expense ? "Edit transaction" : "Add income or outcome"}
+      title={expense ? t("Edit transaction") : t("Add income or outcome")}
       footer={null}
       width={560}
       destroyOnHidden
     >
       <p className="mb-5 text-sm text-slate-500">
-        Enter the details of this transaction. Your records are saved to your account.
+        {t("Enter the details of this transaction. Your records are saved to your account.")}
       </p>
       <Form form={form} layout="vertical" onFinish={handleSave} requiredMark={false}>
         <div className="grid gap-x-4 sm:grid-cols-2">
           <Form.Item
             name="transactionType"
-            label="Transaction type"
+            label={t("Transaction type")}
             rules={[{ required: true }]}
           >
             <Radio.Group
@@ -146,21 +146,21 @@ export default function ExpenseModal({
               style={{ display: "flex", width: "100%" }}
             >
               <Radio.Button value="INCOME" style={{ flex: 1, textAlign: "center", color: "inherit" }}>
-                Income
+                {t("Income")}
               </Radio.Button>
               <Radio.Button value="OUTCOME" style={{ flex: 1, textAlign: "center", color: "inherit" }}>
-                Outcome
+                {t("Outcome")}
               </Radio.Button>
             </Radio.Group>
           </Form.Item>
           <Form.Item
             name="name"
-            label="Expense name"
-            rules={[{ required: true, whitespace: true, message: "Enter an expense name." }]}
+            label={t("Transaction name")}
+            rules={[{ required: true, whitespace: true, message: t("Enter a transaction name.") }]}
           >
-            <Input size="large" maxLength={80} placeholder="e.g. Weekly groceries" />
+            <Input size="large" maxLength={80} placeholder={t("e.g. Weekly groceries")} />
           </Form.Item>
-          <Form.Item name="currency" label="Currency" rules={[{ required: true }]}>
+          <Form.Item name="currency" label={t("Currency")} rules={[{ required: true }]}>
             <Radio.Group
               optionType="button"
               buttonStyle="solid"
@@ -177,9 +177,9 @@ export default function ExpenseModal({
           </Form.Item>
           <Form.Item
             name="amount"
-            label={`Amount (${currency})`}
+            label={`${t("Amount")} (${currency})`}
             rules={[
-              { required: true, message: "Enter an amount." },
+              { required: true, message: t("Enter an amount.") },
               {
                 validator: (_, value: unknown) =>
                   typeof value === "number" &&
@@ -190,7 +190,7 @@ export default function ExpenseModal({
                     : Promise.reject(new Error(
                       currency === "KHR"
                         ? "Enter a whole amount greater than zero for KHR."
-                        : "Amount must be greater than zero.",
+                        : t("Amount must be greater than zero."),
                     )),
               },
             ]}
@@ -206,7 +206,7 @@ export default function ExpenseModal({
               className="w-full!"
             />
           </Form.Item>
-          <Form.Item name="category" label="Category" rules={[{ required: true }]}>
+          <Form.Item name="category" label={t("Category")} rules={[{ required: true }]}>
             {isMobile ? (
               <MobileSelect
                 title={t("Category")}
@@ -225,14 +225,14 @@ export default function ExpenseModal({
               />
             )}
           </Form.Item>
-          <Form.Item name="date" label="Date" rules={[{ required: true, message: "Choose a date." }]}>
+          <Form.Item name="date" label={t("Date")} rules={[{ required: true, message: t("Choose a date.") }]}>
             {isMobile ? (
               <MobileDatePicker title={t("Date")} />
             ) : (
               <DatePicker size="large" className="w-full" format="MMM D, YYYY" />
             )}
           </Form.Item>
-          <Form.Item name="paymentMethod" label="Payment method" rules={[{ required: true }]}>
+          <Form.Item name="paymentMethod" label={t("Payment method")} rules={[{ required: true }]}>
             {isMobile ? (
               <MobileSelect
                 title={t("Payment method")}
@@ -247,7 +247,7 @@ export default function ExpenseModal({
           </Form.Item>
           <Form.Item
             name="receipt"
-            label="Receipt (optional)"
+            label={t("Receipt (optional)")}
             valuePropName="fileList"
             getValueFromEvent={normalizeReceiptList}
           >
@@ -256,29 +256,29 @@ export default function ExpenseModal({
               maxCount={1}
               beforeUpload={(file) => {
                 if (file.size > MAX_RECEIPT_SIZE_BYTES) {
-                  message.error("Receipt files must be 1 MB or smaller.");
+                  message.error(t("Receipt files must be 1 MB or smaller."));
                   return Upload.LIST_IGNORE;
                 }
                 return false;
               }}
             >
-              <Button size="large" icon={<Paperclip size={15} />}>Attach receipt</Button>
+              <Button size="large" icon={<Paperclip size={15} />}>{t("Attach receipt")}</Button>
             </Upload>
             <p className="mt-1 text-xs text-slate-400">PNG, JPEG, WebP, or PDF up to 1 MB.</p>
           </Form.Item>
-          <Form.Item name="note" label="Note" className="sm:col-span-2">
+          <Form.Item name="note" label={t("Note")} className="sm:col-span-2">
             <Input.TextArea
               rows={3}
               maxLength={240}
-              placeholder="Add a note (optional)"
+              placeholder={t("Add a note (optional)")}
               showCount
             />
           </Form.Item>
         </div>
         <div className="flex flex-col-reverse justify-end gap-2 border-t border-slate-100 pt-4 sm:flex-row">
-          <Button size="large" onClick={onClose}>Cancel</Button>
+          <Button size="large" onClick={onClose}>{t("Cancel")}</Button>
           <Button size="large" type="primary" htmlType="submit">
-            {expense ? "Save changes" : "Save transaction"}
+            {expense ? t("Save changes") : t("Save transaction")}
           </Button>
         </div>
       </Form>
