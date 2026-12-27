@@ -162,11 +162,13 @@ function SpendingCategorySettingsForm({ categories: initialCategories }: { categ
           reorderCategory(draggingCategoryId, category.id, event.clientY > top + height / 2);
         }
       }}
-      className={`grid gap-3 rounded-2xl border border-slate-200/80 bg-white p-3 transition-colors sm:grid-cols-[minmax(0,1fr)_12rem_auto] sm:items-center sm:p-4 ${draggingCategoryId === category.id ? "opacity-50" : ""} ${draggingCategoryId && !archived ? "hover:border-blue-300" : ""}`}
+      className={`grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2.5 rounded-xl border border-slate-200/80 bg-white p-3 shadow-sm shadow-slate-900/[0.025] transition-colors sm:grid-cols-[auto_minmax(0,1fr)_12rem_auto] sm:gap-3 sm:rounded-2xl sm:p-4 ${draggingCategoryId === category.id ? "opacity-50" : ""} ${draggingCategoryId && !archived ? "hover:border-blue-300" : ""}`}
     >
-      <div className="flex min-w-0 items-center gap-1">
-        {!archived && (
-          <>
+      <div className="col-span-2 flex min-w-0 items-center gap-1 sm:contents">
+        {archived ? (
+          <span className="hidden sm:block" />
+        ) : (
+          <div className="flex shrink-0 items-center gap-0.5 sm:gap-1">
             <span
               draggable
               onDragStart={(event) => {
@@ -187,6 +189,7 @@ function SpendingCategorySettingsForm({ categories: initialCategories }: { categ
               aria-label={`${t("Move up")} ${category.label}`}
               disabled={index === 0}
               onClick={() => moveActiveCategory(category.id, index - 1)}
+              className="!h-7 !w-7 !p-0 text-slate-500"
             />
             <Button
               size="small"
@@ -195,8 +198,9 @@ function SpendingCategorySettingsForm({ categories: initialCategories }: { categ
               aria-label={`${t("Move down")} ${category.label}`}
               disabled={index === activeCategories.length - 1}
               onClick={() => moveActiveCategory(category.id, index + 2)}
+              className="!h-7 !w-7 !p-0 text-slate-500"
             />
-          </>
+          </div>
         )}
         <Input
           size="large"
@@ -205,7 +209,7 @@ function SpendingCategorySettingsForm({ categories: initialCategories }: { categ
           maxLength={50}
           disabled={archived}
           onChange={(event) => updateCategory(category.id, { label: event.target.value })}
-          className="min-w-0 flex-1"
+          className="w-full! min-w-0 flex-1 sm:flex-none"
         />
       </div>
       <InputNumber
@@ -246,8 +250,7 @@ function SpendingCategorySettingsForm({ categories: initialCategories }: { categ
 
   return (
     <div className="space-y-5 px-4 py-4 sm:px-5">
-      <div>
-        <h2 className="text-sm font-semibold text-slate-900">{t("Spending categories")}</h2>
+      <div className="space-y-1">
         <p className="mt-1 text-xs leading-5 text-slate-500">
           {t("Update category names and limits, add categories, or archive ones you no longer use.")}
         </p>

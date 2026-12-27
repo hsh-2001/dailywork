@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   App as AntdApp,
   Button,
@@ -20,6 +20,7 @@ import type { TableColumnsType } from "antd";
 import dayjs from "dayjs";
 import {
   Activity,
+  ArrowRight,
   ArrowDownRight,
   ArrowDownToLine,
   ArrowUpRight,
@@ -27,7 +28,9 @@ import {
   ChartNoAxesCombined,
   CarFront,
   Clapperboard,
+  ChevronDown,
   Ellipsis,
+  Filter,
   GraduationCap,
   HeartPulse,
   Pencil,
@@ -160,6 +163,16 @@ export default function SpendingClient() {
   const [searchText, setSearchText] = useState("");
   const [categoryFilter, setCategoryFilter] = useState<ExpenseCategoryId | "all">("all");
   const [dateRange, setDateRange] = useState<[string, string] | null>(null);
+  const [isFilterOpen, setIsFilterOpen] = useState(false);
+  const shouldFocusExpenseFilters = useRef(false);
+  const transactionsSectionRef = useRef<HTMLElement>(null);
+  const filterToggleRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (activeTab !== "data-table" || !shouldFocusExpenseFilters.current) return;
+    shouldFocusExpenseFilters.current = false;
+    transactionsSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    filterToggleRef.current?.focus({ preventScroll: true });
+  }, [activeTab]);
   const monthRange = useMemo(() => getMonthRange(monthKey), [monthKey]);
   const {
     expenses,
@@ -203,6 +216,28 @@ export default function SpendingClient() {
       return matchesSearch && matchesCategory && matchesDates;
     });
   }, [categories, categoryFilter, dateRange, monthExpenses, searchText]);
+  const activeFilterLabels = [
+    searchText.trim() ? `${t("Search")}: ${searchText.trim()}` : null,
+    categoryFilter !== "all"
+      ? `${t("Category")}: ${categories.find(({ id }) => id === categoryFilter)?.label ?? categoryFilter}`
+      : null,
+    dateRange
+      ? `${t("Date")}: ${dayjs(dateRange[0]).format("MMM D, YYYY")} – ${dayjs(dateRange[1]).format("MMM D, YYYY")}`
+      : null,
+  ].filter((label): label is string => Boolean(label));
+  const clearFilters = () => {
+    setSearchText("");
+    setCategoryFilter("all");
+    setDateRange(null);
+  };
+  const showCategoryExpenses = (categoryId: ExpenseCategoryId) => {
+    shouldFocusExpenseFilters.current = true;
+    setSearchText("");
+    setCategoryFilter(categoryId);
+    setDateRange(null);
+    setIsFilterOpen(true);
+    setActiveTab("data-table");
+  };
   const monthLabel = getMonthLabel(monthKey, locale);
   const overBudget = summary.remainingCents < 0;
   const percentChange = summary.percentChange;
@@ -407,16 +442,16 @@ export default function SpendingClient() {
 
   return (
     <main className="min-h-screen bg-[linear-gradient(145deg,#f8fafc_0%,#f8fafc_55%,#eff6ff_100%)]">
-      <div className="mx-auto max-w-7xl space-y-7 px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
-        <header className="flex flex-col justify-between gap-5 rounded-3xl border border-slate-200/80 bg-white/90 p-5 shadow-sm shadow-slate-900/[0.025] backdrop-blur-sm sm:p-7 md:flex-row md:items-end">
+      <div className="mx-auto max-w-7xl space-y-5 px-4 py-4 sm:px-6 sm:py-6 lg:px-8">
+        <header className="flex flex-col justify-between gap-4 rounded-3xl border border-slate-200/80 bg-white/90 p-4 shadow-sm shadow-slate-900/[0.025] backdrop-blur-sm sm:p-5 md:flex-row md:items-center">
           <div>
             <p className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.14em] text-blue-700">
               <WalletCards size={13} aria-hidden="true" />
               Personal finance
             </p>
-            <h1 className="mt-2 text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl">Tracking Spending</h1>
-            <p className="mt-2 text-sm text-slate-500">Monitor your expenses and manage your monthly budget.</p>
-            <p className="mt-2 flex items-center gap-2 text-xs text-slate-400">
+            <h1 className="mt-1 text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl">Tracking Spending</h1>
+            <p className="mt-1.5 text-sm text-slate-500">Monitor your expenses and manage your monthly budget.</p>
+            <p className="mt-1.5 flex items-center gap-2 text-xs text-slate-400">
               Your expenses are securely stored with your account.
               <span className="hidden size-1 rounded-full bg-slate-300 sm:inline-block" aria-hidden="true" />
               <span className="hidden sm:inline">KHR converts at 1 USD = 4,000 KHR</span>
@@ -485,7 +520,7 @@ export default function SpendingClient() {
             type="button"
             aria-pressed={activeTab === "data-table"}
             onClick={() => setActiveTab("data-table")}
-            className={`flex h-10 items-center justify-center gap-2 rounded-full px-3 text-sm font-semibold transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 ${activeTab === "data-table" ? "border border-white bg-white shadow-sm" : "text-slate-500 hover:bg-white/70 hover:text-slate-900"}`}
+            className={`flex h-9 items-center justify-center gap-2 rounded-full px-3 text-sm font-semibold transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 ${activeTab === "data-table" ? "border border-white bg-white shadow-sm" : "text-slate-500 hover:bg-white/70 hover:text-slate-900"}`}
             style={activeTab === "data-table" ? { color: "var(--app-accent)" } : undefined}
           >
             <TableProperties size={16} strokeWidth={activeTab === "data-table" ? 2.2 : 1.8} aria-hidden="true" />
@@ -495,7 +530,7 @@ export default function SpendingClient() {
             type="button"
             aria-pressed={activeTab === "details"}
             onClick={() => setActiveTab("details")}
-            className={`flex h-10 items-center justify-center gap-2 rounded-full px-3 text-sm font-semibold transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 ${activeTab === "details" ? "border border-white bg-white shadow-sm" : "text-slate-500 hover:bg-white/70 hover:text-slate-900"}`}
+            className={`flex h-9 items-center justify-center gap-2 rounded-full px-3 text-sm font-semibold transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 ${activeTab === "details" ? "border border-white bg-white shadow-sm" : "text-slate-500 hover:bg-white/70 hover:text-slate-900"}`}
             style={activeTab === "details" ? { color: "var(--app-accent)" } : undefined}
           >
             <ChartNoAxesCombined size={16} strokeWidth={activeTab === "details" ? 2.2 : 1.8} aria-hidden="true" />
@@ -581,7 +616,20 @@ export default function SpendingClient() {
               const Icon = CATEGORY_ICONS[category.id] ?? WalletCards;
               const exceeded = category.isActive && category.amountCents > category.budgetCents;
               return (
-                <article key={category.id} className="group min-w-0 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm shadow-slate-900/[0.025] transition duration-200 hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-md">
+                <article
+                  key={category.id}
+                  role="button"
+                  tabIndex={0}
+                  aria-label={`${t("Filter by category")} ${category.label}`}
+                  onClick={() => showCategoryExpenses(category.id)}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter" || event.key === " ") {
+                      event.preventDefault();
+                      showCategoryExpenses(category.id);
+                    }
+                  }}
+                  className="group min-w-0 cursor-pointer rounded-2xl border border-slate-200/80 bg-white p-4 text-left shadow-sm shadow-slate-900/[0.025] transition duration-200 hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500"
+                >
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex min-w-0 items-center gap-2.5">
                       <span className="flex size-9 shrink-0 items-center justify-center rounded-xl" style={{ backgroundColor: `${category.color}16`, color: category.color }}>
@@ -589,11 +637,14 @@ export default function SpendingClient() {
                       </span>
                       <h3 className="truncate text-sm font-semibold text-slate-800">{category.label}</h3>
                     </div>
-                    {!category.isActive ? (
-                      <Tag className="!mr-0 rounded-full! text-[10px]!">{t("Archived")}</Tag>
-                    ) : exceeded && (
-                      <Tag color="red" className="!mr-0 rounded-full! text-[10px]!">Over budget</Tag>
-                    )}
+                    <span className="flex shrink-0 items-center gap-2">
+                      {!category.isActive ? (
+                        <Tag className="!mr-0 rounded-full! text-[10px]!">{t("Archived")}</Tag>
+                      ) : exceeded && (
+                        <Tag color="red" className="!mr-0 rounded-full! text-[10px]!">Over budget</Tag>
+                      )}
+                      <ArrowRight size={15} aria-hidden="true" className="text-slate-400 transition-transform group-hover:translate-x-0.5 group-hover:text-blue-600" />
+                    </span>
                   </div>
                   <div className="mt-4 flex items-baseline justify-between gap-2">
                     <p className="truncate text-lg font-bold tabular-nums text-slate-900">{formatMoney(category.amountCents, locale)}</p>
@@ -622,87 +673,139 @@ export default function SpendingClient() {
         </div>}
 
         {activeTab === "data-table" && <div role="tabpanel">
-        <section className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm shadow-slate-900/[0.025]">
-          <div className="flex flex-col gap-4 border-b border-slate-100 bg-white px-4 py-4 sm:px-5 sm:py-5">
+        <section ref={transactionsSectionRef} className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm shadow-slate-900/[0.025]">
+          <div className="flex flex-col gap-3 border-b border-slate-100 bg-white px-4 py-3 sm:px-5 sm:py-4">
             <div className="flex flex-wrap items-end justify-between gap-2">
               <div>
                 <h2 className="text-lg font-bold text-slate-900">Recent transactions</h2>
                 <p className="mt-1 text-sm text-slate-500">{monthExpenses.length} expenses in {monthLabel}</p>
               </div>
             </div>
-            <div className="grid gap-2 rounded-2xl border border-slate-200/70 bg-slate-50/70 p-3 sm:grid-cols-2 lg:grid-cols-[minmax(12rem,1fr)_12rem_18rem]">
-              <Input
-                size="large"
-                allowClear
-                prefix={<Search size={15} className="text-slate-400" />}
-                placeholder="Search expenses"
-                value={searchText}
-                onChange={(event) => setSearchText(event.target.value)}
-              />
-              {isMobile ? (
-                <MobileSelect
-                  title="Category"
-                  placeholder="All categories"
-                  allowClear
-                  value={categoryFilter === "all" ? undefined : categoryFilter}
-                  onChange={(value) => setCategoryFilter(value ?? "all")}
-                  options={categories.map(({ id, label }) => ({ value: id, label }))}
-                />
-              ) : (
-                <Select
-                  size="large"
-                  value={categoryFilter}
-                  onChange={setCategoryFilter}
-                  options={[
-                    { value: "all", label: "All categories" },
-                    ...categories.map(({ id, label }) => ({ value: id, label })),
-                  ]}
-                />
-              )}
-              {isMobile ? (
-                <div className="grid grid-cols-2 gap-2">
-                  <MobileDatePicker
-                    title="Start date"
-                    placeholder="Start date"
-                    allowClear
-                    value={dateRange ? dayjs(dateRange[0]) : null}
-                    onChange={(value) => {
-                      const from = value?.format("YYYY-MM-DD") ?? null;
-                      if (!from) {
-                        setDateRange(null);
-                      } else {
-                        const to = dateRange?.[1] ?? null;
-                        setDateRange(to ? [from, from > to ? from : to] : null);
-                      }
-                    }}
+            <div className="rounded-2xl border border-slate-200/70 bg-slate-50/70 p-2.5">
+              <button
+                ref={filterToggleRef}
+                type="button"
+                aria-expanded={isFilterOpen}
+                aria-controls="spending-expense-filters"
+                aria-label={`${t(isFilterOpen ? "Hide" : "Show")} ${t("filters")}`}
+                onClick={() => setIsFilterOpen((isOpen) => !isOpen)}
+                className={`flex w-full items-center justify-between text-left text-xs font-semibold text-slate-700 ${isFilterOpen ? "mb-3" : ""}`}
+              >
+                <span className="flex items-center gap-1.5">
+                  <Filter size={14} className="text-slate-500" aria-hidden="true" />
+                  {t("Filter expenses")}
+                  {activeFilterLabels.length > 0 && (
+                    <span
+                      aria-label={`${activeFilterLabels.length} ${t("active filters")}`}
+                      className="rounded-full bg-slate-200 px-1.5 py-0.5 text-[10px] font-semibold leading-none text-slate-800"
+                    >
+                      {activeFilterLabels.length} {t("active")}
+                    </span>
+                  )}
+                </span>
+                <span className="flex items-center gap-1 text-[11px] font-medium text-slate-500">
+                  {t(isFilterOpen ? "Hide" : "Show")}
+                  <ChevronDown
+                    size={14}
+                    aria-hidden="true"
+                    className={`transition-transform ${isFilterOpen ? "rotate-180" : ""}`}
                   />
-                  <MobileDatePicker
-                    title="End date"
-                    placeholder="End date"
-                    allowClear
-                    value={dateRange ? dayjs(dateRange[1]) : null}
-                    onChange={(value) => {
-                      const to = value?.format("YYYY-MM-DD") ?? null;
-                      if (!to) {
-                        setDateRange(null);
-                      } else {
-                        const from = dateRange?.[0] ?? null;
-                        setDateRange(from ? [to < from ? to : from, to] : null);
-                      }
-                    }}
-                  />
+                </span>
+              </button>
+              {!isFilterOpen && activeFilterLabels.length > 0 && (
+                <div className="flex flex-wrap items-center gap-1.5" aria-label={t("Applied filters")}>
+                  {activeFilterLabels.map((label) => (
+                    <span key={label} title={label} className="max-w-full truncate rounded-full border border-slate-200 bg-white px-2 py-1 text-[10px] font-medium text-slate-700">
+                      {label}
+                    </span>
+                  ))}
+                  <button
+                    type="button"
+                    onClick={clearFilters}
+                    className="rounded px-1 py-1 text-[10px] font-semibold text-slate-500 underline decoration-slate-300 underline-offset-2 hover:text-slate-900"
+                  >
+                    {t("Clear")}
+                  </button>
                 </div>
-              ) : (
-                <DatePicker.RangePicker
-                  size="large"
-                  className="w-full"
-                  format="MMM D, YYYY"
-                  placeholder={["Start date", "End date"]}
-                  onChange={(_, dateStrings) =>
-                    setDateRange(dateStrings[0] && dateStrings[1] ? [dateStrings[0], dateStrings[1]] : null)
-                  }
-                />
               )}
+              <div
+                id="spending-expense-filters"
+                hidden={!isFilterOpen}
+                className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-[minmax(12rem,1fr)_12rem_18rem]"
+              >
+                <Input
+                  size="large"
+                  allowClear
+                  prefix={<Search size={15} className="text-slate-400" />}
+                  placeholder="Search expenses"
+                  value={searchText}
+                  onChange={(event) => setSearchText(event.target.value)}
+                />
+                {isMobile ? (
+                  <MobileSelect
+                    title="Category"
+                    placeholder="All categories"
+                    allowClear
+                    value={categoryFilter === "all" ? undefined : categoryFilter}
+                    onChange={(value) => setCategoryFilter(value ?? "all")}
+                    options={categories.map(({ id, label }) => ({ value: id, label }))}
+                  />
+                ) : (
+                  <Select
+                    size="large"
+                    value={categoryFilter}
+                    onChange={setCategoryFilter}
+                    options={[
+                      { value: "all", label: "All categories" },
+                      ...categories.map(({ id, label }) => ({ value: id, label })),
+                    ]}
+                  />
+                )}
+                {isMobile ? (
+                  <div className="grid grid-cols-2 gap-2">
+                    <MobileDatePicker
+                      title="Start date"
+                      placeholder="Start date"
+                      allowClear
+                      value={dateRange ? dayjs(dateRange[0]) : null}
+                      onChange={(value) => {
+                        const from = value?.format("YYYY-MM-DD") ?? null;
+                        if (!from) {
+                          setDateRange(null);
+                        } else {
+                          const to = dateRange?.[1] ?? null;
+                          setDateRange(to ? [from, from > to ? from : to] : null);
+                        }
+                      }}
+                    />
+                    <MobileDatePicker
+                      title="End date"
+                      placeholder="End date"
+                      allowClear
+                      value={dateRange ? dayjs(dateRange[1]) : null}
+                      onChange={(value) => {
+                        const to = value?.format("YYYY-MM-DD") ?? null;
+                        if (!to) {
+                          setDateRange(null);
+                        } else {
+                          const from = dateRange?.[0] ?? null;
+                          setDateRange(from ? [to < from ? to : from, to] : null);
+                        }
+                      }}
+                    />
+                  </div>
+                ) : (
+                  <DatePicker.RangePicker
+                    size="large"
+                    className="w-full"
+                    format="MMM D, YYYY"
+                    placeholder={["Start date", "End date"]}
+                    onChange={(_, dateStrings) =>
+                      setDateRange(dateStrings[0] && dateStrings[1] ? [dateStrings[0], dateStrings[1]] : null)
+                    }
+                  />
+                )}
+                </div>
             </div>
           </div>
           <Table<Expense>
