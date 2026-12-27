@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Alert, App, Button, Card, Checkbox, Col, DatePicker, Divider, Empty, Flex, Form, Grid, Input, Modal, Popconfirm, Radio, Row, Select, Skeleton, Space, Switch, Table, Tabs, Tag, TimePicker, Typography } from "antd";
+import { Alert, App, Button, Card, Checkbox, Col, DatePicker, Divider, Empty, Flex, Form, Grid, Input, Modal, Pagination, Popconfirm, Radio, Row, Select, Skeleton, Space, Switch, Table, Tabs, Tag, TimePicker, Typography } from "antd";
 import { Bell, Clock3, Eye, Pencil, Plus, Trash2 } from "lucide-react";
 import dayjs from "dayjs";
 import { APP_TZ } from "@/utils/datetime";
@@ -83,6 +83,16 @@ function formatDays(days: number[], translate: (text: string) => string = (text)
   }).filter(Boolean).join(", ");
 }
 
+function formatScheduleTiming(schedule: CustomSchedule, translate: (text: string) => string) {
+  if (schedule.scheduleDate) {
+    return `${translate("Once")} · ${dayjs(schedule.scheduleDate).format("D MMM YYYY")}`;
+  }
+  if (schedule.repeatIntervalMinutes && schedule.repeatUntilTime) {
+    return `${schedule.scheduledTime}–${schedule.repeatUntilTime} · ${formatDays(schedule.daysOfWeek, translate)}`;
+  }
+  return formatDays(schedule.daysOfWeek, translate);
+}
+
 function getTimeOfDay(time: string) {
   const hour = Number(time.slice(0, 2));
   if (hour >= 5 && hour < 12) return "Morning";
@@ -152,6 +162,7 @@ export default function CustomSchedulesPanel() {
   const [linkPreviewLoading, setLinkPreviewLoading] = useState(false);
   const [linkPreviewError, setLinkPreviewError] = useState(false);
   const [scheduleStatusTab, setScheduleStatusTab] = useState<ScheduleStatusTab>("active");
+  const [mobilePage, setMobilePage] = useState(1);
 
   useEffect(() => {
     const url = viewingSchedule ? firstHttpUrl(viewingSchedule.description) : "";
@@ -230,6 +241,9 @@ export default function CustomSchedulesPanel() {
   const activeSchedules = sortedSchedules.filter((schedule) => schedule.enabled);
   const inactiveSchedules = sortedSchedules.filter((schedule) => !schedule.enabled);
   const visibleSchedules = scheduleStatusTab === "active" ? activeSchedules : inactiveSchedules;
+  const mobilePageCount = Math.max(1, Math.ceil(visibleSchedules.length / 10));
+  const currentMobilePage = Math.min(mobilePage, mobilePageCount);
+  const mobileSchedules = visibleSchedules.slice((currentMobilePage - 1) * 10, currentMobilePage * 10);
 
   const openCreate = () => {
     setEditingId(null);
@@ -415,7 +429,10 @@ export default function CustomSchedulesPanel() {
         <Card variant="borderless" className="!shadow-none" styles={{ body: { padding: 0 } }} style={{ borderRadius: 20, overflow: "hidden" }}>
           <Tabs
             activeKey={scheduleStatusTab}
-            onChange={(key) => setScheduleStatusTab(key as ScheduleStatusTab)}
+            onChange={(key) => {
+              setScheduleStatusTab(key as ScheduleStatusTab);
+              setMobilePage(1);
+            }}
             style={{ paddingInline: 24, marginBottom: -1 }}
             items={[
               { key: "active", label: <Space size={8}>{t("Active")}<Tag bordered={false}>{activeSchedules.length}</Tag></Space> },
@@ -428,10 +445,92 @@ export default function CustomSchedulesPanel() {
               description={t(scheduleStatusTab === "active" ? "No active schedules." : "No inactive schedules.")}
               style={{ padding: "24px 0" }}
             />
+          ) : isMobile ? (
+            <div className="space-y-3 px-3 pb-3">
+              {mobileSchedules.map((schedule) => (
+                <article key={schedule.id} className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+                  <div className="flex items-start gap-3">
+                    <span aria-hidden="true" className="shrink-0 text-2xl">{schedule.icon || DEFAULT_CUSTOM_SCHEDULE_ICON}</span>
+                    <div className="min-w-0 flex-1">
+                      <p className="break-words text-base font-semibold leading-6 text-slate-900">{schedule.title}</p>
+                      <p className="mt-1 text-sm font-medium text-slate-700">{schedule.scheduledTime}</p>
+                      <p className="mt-0.5 break-words text-sm text-slate-500">{formatScheduleTiming(schedule, t)}</p>
+                    </div>
+                    <Switch
+                      size="small"
+                      checked={schedule.enabled}
+                      loading={busyScheduleId === schedule.id}
+                      aria-label={`${t(schedule.enabled ? "Disable" : "Enable")} ${schedule.title}`}
+                      onChange={(enabled) => void toggleSchedule(schedule, enabled)}
+                    />
+                  </div>
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    <Tag color={schedule.actionStatus === "done" ? "success" : schedule.actionStatus === "rejected" ? "error" : "default"}>
+                      {schedule.actionStatus === "done" ? t("Done") : schedule.actionStatus === "rejected" ? t("Rejected") : t("No response")}
+                    </Tag>
+                    <Tag icon={<Bell size={13} />}>{t(schedule.notificationEnabled ? "On" : "Off")}</Tag>
+                    {schedule.doneButtonEnabled && <Tag>{t("Done / Reject")}</Tag>}
+                  </div>
+                  <div className="mt-3 grid grid-cols-3 gap-2">
+                    <Button
+                      block
+                      size="middle"
+                      style={{ height: 40, fontSize: 13, paddingInline: 4 }}
+                      icon={<Eye size={14} />}
+                      aria-label={`${t("View")} ${schedule.title}`}
+                      onClick={() => setViewingSchedule(schedule)}
+                    >
+                      {t("View")}
+                    </Button>
+                    <Button
+                      block
+                      size="middle"
+                      style={{ height: 40, fontSize: 13, paddingInline: 4 }}
+                      icon={<Pencil size={14} />}
+                      aria-label={`${t("Edit")} ${schedule.title}`}
+                      onClick={() => openEdit(schedule)}
+                    >
+                      {t("Edit")}
+                    </Button>
+                    <Popconfirm
+                      title={t("Delete this schedule?")}
+                      description={t("This action cannot be undone.")}
+                      okText={t("Delete")}
+                      okButtonProps={{ danger: true }}
+                      onConfirm={() => deleteSchedule(schedule)}
+                    >
+                      <Button
+                        block
+                        danger
+                        size="middle"
+                        style={{ height: 40, fontSize: 13, paddingInline: 4 }}
+                        icon={<Trash2 size={14} />}
+                        aria-label={`${t("Delete")} ${schedule.title}`}
+                        loading={busyScheduleId === schedule.id}
+                      >
+                        {t("Delete")}
+                      </Button>
+                    </Popconfirm>
+                  </div>
+                </article>
+              ))}
+              {visibleSchedules.length > 10 && (
+                <div className="flex justify-center pt-1">
+                  <Pagination
+                    size="small"
+                    current={currentMobilePage}
+                    pageSize={10}
+                    total={visibleSchedules.length}
+                    showSizeChanger={false}
+                    onChange={setMobilePage}
+                  />
+                </div>
+              )}
+            </div>
           ) : <Table<CustomSchedule> rowKey="id" dataSource={visibleSchedules} scroll={{ x: 920 }} pagination={{ pageSize: 10, showSizeChanger: false }}
             columns={[
               { title: t("Routine"), dataIndex: "title", key: "title", render: (_: unknown, schedule) => <Space><span style={{ fontSize: 22 }}>{schedule.icon || DEFAULT_CUSTOM_SCHEDULE_ICON}</span><Text strong>{schedule.title}</Text></Space> },
-              { title: t("Time"), dataIndex: "scheduledTime", key: "time", render: (_: unknown, schedule) => <Space orientation="vertical" size={0}><Text>{schedule.scheduledTime}</Text><Text type="secondary">{schedule.scheduleDate ? `${t("Once")} · ${dayjs(schedule.scheduleDate).format("D MMM YYYY")}` : schedule.repeatIntervalMinutes && schedule.repeatUntilTime ? `${schedule.scheduledTime}–${schedule.repeatUntilTime} · ${formatDays(schedule.daysOfWeek, t)}` : formatDays(schedule.daysOfWeek, t)}</Text></Space> },
+              { title: t("Time"), dataIndex: "scheduledTime", key: "time", render: (_: unknown, schedule) => <Space orientation="vertical" size={0}><Text>{schedule.scheduledTime}</Text><Text type="secondary">{formatScheduleTiming(schedule, t)}</Text></Space> },
               { title: t("Status"), key: "status", render: (_: unknown, schedule) => <Space wrap><Switch size="small" checked={schedule.enabled} loading={busyScheduleId === schedule.id} aria-label={`${t(schedule.enabled ? "Disable" : "Enable")} ${schedule.title}`} onChange={(enabled) => void toggleSchedule(schedule, enabled)} /><Tag color={schedule.actionStatus === "done" ? "success" : schedule.actionStatus === "rejected" ? "error" : "default"}>{schedule.actionStatus === "done" ? t("Done") : schedule.actionStatus === "rejected" ? t("Rejected") : t("No response")}</Tag></Space> },
               { title: t("Telegram"), key: "telegram", render: (_: unknown, schedule) => <Space><Tag icon={<Bell size={13} />}>{t(schedule.notificationEnabled ? "On" : "Off")}</Tag>{schedule.doneButtonEnabled && <Tag>{t("Done / Reject")}</Tag>}</Space> },
               { title: t("Actions"), key: "actions", fixed: "right", render: (_: unknown, schedule) => <Space size={0}><Button type="text" icon={<Eye size={16} />} aria-label={`${t("View")} ${schedule.title}`} title={t("View details")} onClick={() => setViewingSchedule(schedule)} /><Button type="text" icon={<Pencil size={16} />} aria-label={`${t("Edit")} ${schedule.title}`} title={t("Edit")} onClick={() => openEdit(schedule)} /><Popconfirm title={t("Delete this schedule?")} description={t("This action cannot be undone.")} okText={t("Delete")} okButtonProps={{ danger: true }} onConfirm={() => deleteSchedule(schedule)}><Button type="text" danger icon={<Trash2 size={16} />} aria-label={`${t("Delete")} ${schedule.title}`} title={t("Delete")} loading={busyScheduleId === schedule.id} /></Popconfirm></Space> },
