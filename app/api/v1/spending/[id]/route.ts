@@ -54,6 +54,7 @@ export async function PUT(request: NextRequest) {
         transactionType: expense.transactionType,
         category: expense.category,
         expenseDate: expense.date,
+        expenseTime: expense.time ?? null,
         paymentMethod: expense.paymentMethod,
         note: expense.note ?? null,
         ...(expense.receiptName === undefined ? {} : { receiptName: expense.receiptName }),

@@ -162,7 +162,7 @@ export default function SpendingClient() {
   const [editingExpense, setEditingExpense] = useState<Expense | null>(null);
   const [searchText, setSearchText] = useState("");
   const [categoryFilter, setCategoryFilter] = useState<ExpenseCategoryId | "all">("all");
-  const [dateRange, setDateRange] = useState<[string, string] | null>(null);
+  const [dateRange, setDateRange] = useState<[string | null, string | null] | null>(null);
   const [isFilterOpen, setIsFilterOpen] = useState(false);
   const shouldFocusExpenseFilters = useRef(false);
   const transactionsSectionRef = useRef<HTMLElement>(null);
@@ -212,7 +212,8 @@ export default function SpendingClient() {
         categoryLabel.toLocaleLowerCase().includes(query);
       const matchesCategory = categoryFilter === "all" || expense.category === categoryFilter;
       const matchesDates = !dateRange ||
-        (expense.date >= dateRange[0] && expense.date <= dateRange[1]);
+        ((!dateRange[0] || expense.date >= dateRange[0]) &&
+          (!dateRange[1] || expense.date <= dateRange[1]));
       return matchesSearch && matchesCategory && matchesDates;
     });
   }, [categories, categoryFilter, dateRange, monthExpenses, searchText]);
@@ -221,8 +222,8 @@ export default function SpendingClient() {
     categoryFilter !== "all"
       ? `${t("Category")}: ${categories.find(({ id }) => id === categoryFilter)?.label ?? categoryFilter}`
       : null,
-    dateRange
-      ? `${t("Date")}: ${dayjs(dateRange[0]).format("MMM D, YYYY")} – ${dayjs(dateRange[1]).format("MMM D, YYYY")}`
+    dateRange && (dateRange[0] || dateRange[1])
+      ? `${t("Date")}: ${dateRange[0] ? dayjs(dateRange[0]).format("MMM D, YYYY") : "…"} – ${dateRange[1] ? dayjs(dateRange[1]).format("MMM D, YYYY") : "…"}`
       : null,
   ].filter((label): label is string => Boolean(label));
   const clearFilters = () => {
@@ -786,14 +787,14 @@ export default function SpendingClient() {
                       title={t("Start date")}
                       placeholder={t("Start date")}
                       allowClear
-                      value={dateRange ? dayjs(dateRange[0]) : null}
+                      value={dateRange?.[0] ? dayjs(dateRange[0]) : null}
                       onChange={(value) => {
                         const from = value?.format("YYYY-MM-DD") ?? null;
-                        if (!from) {
+                        if (!from && !dateRange?.[1]) {
                           setDateRange(null);
                         } else {
                           const to = dateRange?.[1] ?? null;
-                          setDateRange(to ? [from, from > to ? from : to] : null);
+                          setDateRange([from, to && from && from > to ? from : to]);
                         }
                       }}
                     />
@@ -801,14 +802,14 @@ export default function SpendingClient() {
                       title={t("End date")}
                       placeholder={t("End date")}
                       allowClear
-                      value={dateRange ? dayjs(dateRange[1]) : null}
+                      value={dateRange?.[1] ? dayjs(dateRange[1]) : null}
                       onChange={(value) => {
                         const to = value?.format("YYYY-MM-DD") ?? null;
-                        if (!to) {
+                        if (!to && !dateRange?.[0]) {
                           setDateRange(null);
                         } else {
                           const from = dateRange?.[0] ?? null;
-                          setDateRange(from ? [to < from ? to : from, to] : null);
+                          setDateRange([from && to && to < from ? to : from, to]);
                         }
                       }}
                     />
@@ -819,8 +820,16 @@ export default function SpendingClient() {
                     className="w-full"
                     format="MMM D, YYYY"
                     placeholder={[t("Start date"), t("End date")]}
-                    onChange={(_, dateStrings) =>
-                      setDateRange(dateStrings[0] && dateStrings[1] ? [dateStrings[0], dateStrings[1]] : null)
+                    value={[
+                      dateRange?.[0] ? dayjs(dateRange[0]) : null,
+                      dateRange?.[1] ? dayjs(dateRange[1]) : null,
+                    ]}
+                    onChange={(dates) =>
+                      setDateRange(
+                        dates?.[0] && dates[1]
+                          ? [dates[0].format("YYYY-MM-DD"), dates[1].format("YYYY-MM-DD")]
+                          : null,
+                      )
                     }
                   />
                 )}

@@ -15,6 +15,7 @@ export const spendingExpensesTable = pgTable(
     transactionType: varchar("transaction_type", { length: 7 }).notNull().default("OUTCOME"),
     category: varchar("category", { length: 32 }).notNull(),
     expenseDate: date("expense_date").notNull(),
+    expenseTime: varchar("expense_time", { length: 5 }),
     paymentMethod: varchar("payment_method", { length: 32 }).notNull(),
     note: varchar("note", { length: 240 }),
     receiptName: varchar("receipt_name", { length: 255 }),

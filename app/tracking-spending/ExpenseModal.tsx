@@ -26,6 +26,7 @@ type ExpenseFormValues = {
   transactionType: TransactionType;
   category: ExpenseCategoryId;
   date: Dayjs;
+  time: string;
   paymentMethod: PaymentMethod;
   note?: string;
   receipt?: UploadFile[];
@@ -80,6 +81,7 @@ export default function ExpenseModal({
       transactionType: expense?.transactionType ?? "OUTCOME",
       category: expense?.category ?? categories.find(({ isActive }) => isActive)?.id ?? "food",
       date: expense ? dayjs(expense.date) : dayjs(),
+      time: expense?.time ?? dayjs().format("HH:mm"),
       paymentMethod: expense?.paymentMethod ?? "Debit card",
       note: expense?.note ?? "",
       receipt: expense?.receiptName
@@ -114,6 +116,7 @@ export default function ExpenseModal({
       transactionType: values.transactionType,
       category: values.category,
       date: values.date.format("YYYY-MM-DD"),
+      time: values.time || undefined,
       paymentMethod: values.paymentMethod,
       note: values.note?.trim() || undefined,
       ...receiptFields,
@@ -231,6 +234,9 @@ export default function ExpenseModal({
             ) : (
               <DatePicker size="large" className="w-full" format="MMM D, YYYY" />
             )}
+          </Form.Item>
+          <Form.Item name="time" label={t("Time")}>
+            <Input type="time" size="large" step={60} />
           </Form.Item>
           <Form.Item name="paymentMethod" label={t("Payment method")} rules={[{ required: true }]}>
             {isMobile ? (

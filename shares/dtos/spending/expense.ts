@@ -17,6 +17,7 @@ export type ExpenseInput = {
   transactionType: TransactionType;
   category: ExpenseCategoryId;
   date: string;
+  time?: string;
   paymentMethod: PaymentMethod;
   note?: string;
   receiptName?: string | null;

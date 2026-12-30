@@ -30,6 +30,11 @@ export function isValidDate(value: string) {
   return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
 }
 
+function isValidTime(value: unknown): value is string {
+  return typeof value === "string" &&
+    /^([01]\d|2[0-3]):[0-5]\d$/.test(value);
+}
+
 function isValidReceiptDataUrl(value: string) {
   return value.length <= 1_400_000 &&
     /^data:(?:image\/(?:png|jpeg|webp)|application\/pdf);base64,[A-Za-z0-9+/]+={0,2}$/.test(value);
@@ -43,6 +48,7 @@ export function parseExpenseInput(
   const body = value as Record<string, unknown>;
   const name = typeof body.name === "string" ? body.name.trim() : "";
   const date = typeof body.date === "string" ? body.date : "";
+  const time = body.time;
   const currency = body.currency === undefined ? "USD" : body.currency;
   const transactionType = body.transactionType === undefined ? "OUTCOME" : body.transactionType;
   const note = body.note;
@@ -63,6 +69,7 @@ export function parseExpenseInput(
     typeof body.category !== "string" ||
     !isExpenseCategory(body.category, allowedCategoryIds) ||
     !isValidDate(date) ||
+    (time !== undefined && time !== null && !isValidTime(time)) ||
     typeof body.paymentMethod !== "string" ||
     !isPaymentMethod(body.paymentMethod) ||
     (note !== undefined && note !== null && (typeof note !== "string" || note.length > 240)) ||
@@ -82,6 +89,7 @@ export function parseExpenseInput(
     transactionType,
     category: body.category,
     date,
+    time: isValidTime(time) ? time : time === null ? undefined : undefined,
     paymentMethod: body.paymentMethod,
     note: typeof note === "string" && note.trim() ? note.trim() : undefined,
     receiptName: typeof receiptName === "string"
@@ -96,7 +104,7 @@ export function parseExpenseInput(
 type ExpenseRow = Pick<
   typeof spendingExpensesTable.$inferSelect,
   "id" | "name" | "amountCents" | "currency" | "transactionType" | "category" | "expenseDate" |
-  "paymentMethod" | "note" | "receiptName" | "status" | "createdAt"
+  "expenseTime" | "paymentMethod" | "note" | "receiptName" | "status" | "createdAt"
 >;
 
 export function toExpenseResponse(
@@ -120,6 +128,7 @@ export function toExpenseResponse(
     transactionType: row.transactionType,
     category: row.category,
     date: row.expenseDate,
+    time: row.expenseTime ?? undefined,
     paymentMethod: row.paymentMethod,
     note: row.note ?? undefined,
     receiptName: row.receiptName ?? undefined,
