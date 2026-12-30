@@ -44,7 +44,11 @@ export async function GET(request: NextRequest) {
       })
       .from(spendingExpensesTable)
       .where(and(...conditions))
-      .orderBy(desc(spendingExpensesTable.expenseDate), desc(spendingExpensesTable.createdAt));
+      .orderBy(
+        desc(spendingExpensesTable.expenseDate),
+        desc(spendingExpensesTable.expenseTime),
+        desc(spendingExpensesTable.createdAt),
+      );
 
     return ApiResponse.success(rows.map(toExpenseResponse), "Expenses retrieved successfully");
   } catch (error) {

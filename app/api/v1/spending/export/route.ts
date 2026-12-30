@@ -73,7 +73,11 @@ export async function POST(request: NextRequest) {
           gte(spendingExpensesTable.expenseDate, dateFrom),
           lte(spendingExpensesTable.expenseDate, dateTo),
         ))
-        .orderBy(desc(spendingExpensesTable.expenseDate), desc(spendingExpensesTable.createdAt)),
+        .orderBy(
+          desc(spendingExpensesTable.expenseDate),
+          desc(spendingExpensesTable.expenseTime),
+          desc(spendingExpensesTable.createdAt),
+        ),
       getUserSpendingCategories(user.id),
     ]);
     if (rows.length === 0) return ApiResponse.failed("There are no expenses to export for this month.", "NO_EXPENSES", 404);

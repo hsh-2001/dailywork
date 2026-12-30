@@ -331,9 +331,15 @@ export default function SpendingClient() {
       dataIndex: "date",
       key: "date",
       width: 130,
-      sorter: (left, right) => left.date.localeCompare(right.date),
+      sorter: (left, right) =>
+        left.date.localeCompare(right.date) || (left.time ?? "").localeCompare(right.time ?? ""),
       defaultSortOrder: "descend",
-      render: (date: string) => <span className="whitespace-nowrap text-slate-600">{formatDate(date, locale)}</span>,
+      render: (date: string, expense) => (
+        <span className="whitespace-nowrap text-slate-600">
+          {formatDate(date, locale)}
+          {expense.time && <span className="mt-0.5 block text-xs text-slate-400">{expense.time}</span>}
+        </span>
+      ),
     },
     {
       title: t("Description"),
