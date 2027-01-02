@@ -4,12 +4,14 @@ import { readJsonBody } from "@/app/api/utils/request";
 import db from "@/db/db";
 import { usersTable } from "@/db/tables/users";
 import { getCurrentAuthUser } from "@/lib/auth/current-user";
+import { hasPermission } from "@/lib/auth/permissions";
 import { hashPassword, verifyPassword } from "@/lib/auth/password";
 
 export async function PATCH(request: Request) {
   try {
     const currentUser = await getCurrentAuthUser();
     if (!currentUser) return NextResponse.json({ message: "Sign in to change your password." }, { status: 401 });
+    if (!hasPermission(currentUser, "settings.view")) return NextResponse.json({ message: "Permission denied." }, { status: 403 });
     const parsedBody = await readJsonBody(request);
     if (!parsedBody.ok) return NextResponse.json({ message: "A valid JSON body is required." }, { status: 400 });
     const body = parsedBody.value as { currentPassword?: unknown; newPassword?: unknown };

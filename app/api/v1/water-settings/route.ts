@@ -45,7 +45,7 @@ export async function GET() {
   try {
     const user = await getCurrentAuthUser();
     if (!user) return ApiResponse.failed("Authentication required", "UNAUTHORIZED", 401);
-    if (!hasPermission(user, "daily-tracking.view")) return ApiResponse.failed("Permission denied", "FORBIDDEN", 403);
+    if (!hasPermission(user, "daily-tracking.view") && !hasPermission(user, "settings.view")) return ApiResponse.failed("Permission denied", "FORBIDDEN", 403);
 
     const storage = getCustomScheduleStorage();
     const cacheDomain = storage.kind === "d1" ? "water-settings-d1" : "water-settings";
@@ -143,7 +143,7 @@ export async function PUT(request: NextRequest) {
   try {
     const user = await getCurrentAuthUser();
     if (!user) return ApiResponse.failed("Authentication required", "UNAUTHORIZED", 401);
-    if (!hasPermission(user, "daily-tracking.view")) return ApiResponse.failed("Permission denied", "FORBIDDEN", 403);
+    if (!hasPermission(user, "daily-tracking.view") && !hasPermission(user, "settings.view")) return ApiResponse.failed("Permission denied", "FORBIDDEN", 403);
 
     const parsedBody = await readJsonBody(request);
     if (!parsedBody.ok) {
