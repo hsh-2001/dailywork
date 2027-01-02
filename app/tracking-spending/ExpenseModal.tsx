@@ -3,8 +3,10 @@
 import { useEffect } from "react";
 import { App as AntdApp, Button, Form, Grid, Modal, Upload } from "antd";
 import type { UploadProps } from "antd";
-import dayjs, { type Dayjs } from "dayjs";
+import dayjs from "dayjs";
 import { CircleDollarSign } from "lucide-react";
+import { useAuthSession } from "@/hooks/auth-session.hook";
+import { useRecentSpendingTitles } from "@/hooks/tracking-spending.hook";
 import {
   type Expense,
   type ExpenseInput,
@@ -33,6 +35,8 @@ export default function ExpenseModal({
   const { t } = useLanguage();
   const screens = Grid.useBreakpoint();
   const isMobile = screens.md === false;
+  const session = useAuthSession();
+  const recentTitlesQuery = useRecentSpendingTitles(session.data?.id ?? null, open && !expense);
   const [form] = Form.useForm<ExpenseFormValues>();
   const currency = Form.useWatch("currency", form) ?? "USD";
   const selectableCategories = categories.filter(
@@ -123,6 +127,9 @@ export default function ExpenseModal({
           categories={selectableCategories}
           beforeReceiptUpload={beforeReceiptUpload}
           isMobile={isMobile}
+          recentTitles={recentTitlesQuery.data ?? []}
+          isLoadingRecentTitles={recentTitlesQuery.isLoading}
+          recentTitlesError={recentTitlesQuery.isError}
         />
         <div className="flex flex-col-reverse justify-end gap-2 border-t border-slate-100 pt-4 sm:flex-row">
           <Button size="large" onClick={onClose} className="sm:min-w-28">{t("Cancel")}</Button>

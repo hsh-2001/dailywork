@@ -28,5 +28,6 @@ export const spendingExpensesTable = pgTable(
     check("spending_expenses_amount_cents_check", sql`${table.amountCents} > 0`),
     check("spending_expenses_currency_check", sql`${table.currency} in ('USD', 'KHR')`),
     index("spending_expenses_user_date_idx").on(table.userId, table.expenseDate),
+    index("spending_expenses_user_created_at_idx").on(table.userId, table.createdAt),
   ],
 );

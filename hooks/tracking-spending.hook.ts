@@ -8,6 +8,8 @@ import {
 import type { ExpenseInput } from "@/shares/dtos/spending/expense";
 import spendingService from "@/services/spending.service";
 
+export const recentSpendingTitlesQueryKey = ["spending-recent-titles"] as const;
+
 export function useTrackingSpending(dateFrom: string, dateTo: string) {
   const queryClient = useQueryClient();
   const expensesQuery = useQuery({
@@ -16,7 +18,12 @@ export function useTrackingSpending(dateFrom: string, dateTo: string) {
   });
   const createMutation = useMutation({
     mutationFn: (expense: ExpenseInput) => spendingService.createExpense(expense),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["spending-expenses"] }),
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["spending-expenses"] }),
+        queryClient.invalidateQueries({ queryKey: recentSpendingTitlesQueryKey }),
+      ]);
+    },
   });
   const updateMutation = useMutation({
     mutationFn: ({ id, expense }: { id: string; expense: ExpenseInput }) =>
@@ -37,4 +44,12 @@ export function useTrackingSpending(dateFrom: string, dateTo: string) {
     updateExpense: updateMutation.mutateAsync,
     deleteExpense: deleteMutation.mutateAsync,
   };
+}
+
+export function useRecentSpendingTitles(userId: string | null, enabled: boolean) {
+  return useQuery({
+    queryKey: [...recentSpendingTitlesQueryKey, userId],
+    queryFn: spendingService.getRecentTitles,
+    enabled: enabled && userId !== null,
+  });
 }

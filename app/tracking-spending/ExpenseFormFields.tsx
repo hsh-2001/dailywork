@@ -1,6 +1,6 @@
 "use client";
 
-import { Button, DatePicker, Form, Input, InputNumber, Radio, Select, Upload } from "antd";
+import { AutoComplete, Button, DatePicker, Form, Input, InputNumber, Radio, Select, Upload } from "antd";
 import type { UploadProps } from "antd";
 import { Paperclip } from "lucide-react";
 import { PAYMENT_METHODS, type ExpenseCurrency, type SpendingCategory } from "./spending-data";
@@ -14,6 +14,9 @@ type ExpenseFormFieldsProps = {
   categories: SpendingCategory[];
   beforeReceiptUpload: NonNullable<UploadProps["beforeUpload"]>;
   isMobile: boolean;
+  recentTitles: string[];
+  isLoadingRecentTitles: boolean;
+  recentTitlesError: boolean;
 };
 
 export default function ExpenseFormFields({
@@ -21,6 +24,9 @@ export default function ExpenseFormFields({
   categories,
   beforeReceiptUpload,
   isMobile,
+  recentTitles,
+  isLoadingRecentTitles,
+  recentTitlesError,
 }: ExpenseFormFieldsProps) {
   const { t } = useLanguage();
   const categoryOptions = categories.map(({ id, label, isActive }) => ({
@@ -88,9 +94,21 @@ export default function ExpenseFormFields({
         <Form.Item
           name="name"
           label={t("Transaction name")}
+          extra={recentTitlesError
+            ? t("Unable to load recent transaction titles.")
+            : isLoadingRecentTitles
+              ? t("Loading recent transaction titles...")
+              : recentTitles.length > 0
+                ? t("Select a recent title or enter a new one.")
+                : undefined}
           rules={[{ required: true, whitespace: true, message: t("Enter a transaction name.") }]}
         >
-          <Input size="large" maxLength={80} placeholder={t("e.g. Weekly groceries")} />
+          <AutoComplete
+            options={recentTitles.map((title) => ({ value: title }))}
+            filterOption={(input, option) => (option?.value ?? "").toLowerCase().includes(input.toLowerCase())}
+          >
+            <Input size="large" maxLength={80} placeholder={t("e.g. Weekly groceries")} />
+          </AutoComplete>
         </Form.Item>
 
         <Form.Item name="category" label={t("Category")} rules={[{ required: true }]}>

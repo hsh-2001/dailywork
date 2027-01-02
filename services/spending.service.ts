@@ -27,6 +27,10 @@ const getExpenses = async (dateFrom: string, dateTo: string): Promise<Expense[]>
   return requestData(api.get("/spending", { params: { dateFrom, dateTo } }));
 };
 
+const getRecentTitles = async (): Promise<string[]> => {
+  return requestData(api.get("/spending/recent-titles"));
+};
+
 const createExpense = async (expense: ExpenseInput): Promise<Expense> => {
   return requestData(api.post("/spending", expense));
 };
@@ -39,6 +43,6 @@ const deleteExpense = async (id: string): Promise<void> => {
   await requestData(api.delete<ApiResult<{ id: string }>>(`/spending/${id}`));
 };
 
-const spendingService = { getExpenses, createExpense, updateExpense, deleteExpense };
+const spendingService = { getExpenses, getRecentTitles, createExpense, updateExpense, deleteExpense };
 
 export default spendingService;
