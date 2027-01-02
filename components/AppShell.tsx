@@ -101,9 +101,6 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const isOvertimeRoute = ["/ot-record", "/reports"].some((href) => isRouteActive(pathname, href));
   const [overtimeOpen, setOvertimeOpen] = useState(isOvertimeRoute);
   const { language, setLanguage, t } = useLanguage();
-  useEffect(() => {
-    if (isOvertimeRoute) setOvertimeOpen(true);
-  }, [isOvertimeRoute]);
 
   useEffect(() => {
     if (!mobileNavigationOpen) return;
@@ -235,7 +232,10 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                           <Link
                             href={href}
                             aria-current={active ? "page" : undefined}
-                            onClick={closeMobileNavigation}
+                            onClick={() => {
+                              if (href === "/ot-record" || href === "/reports") setOvertimeOpen(true);
+                              closeMobileNavigation();
+                            }}
                             className={`group relative flex min-h-12 items-center gap-3 overflow-hidden rounded-xl border px-3.5 text-[13px] font-bold transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 ${
                               active
                                 ? "border-indigo-100 bg-gradient-to-r from-indigo-50 to-white text-indigo-700 shadow-[0_3px_10px_rgba(67,56,202,0.07)]"
