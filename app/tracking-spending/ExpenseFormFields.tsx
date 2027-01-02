@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { AutoComplete, Button, DatePicker, Form, Input, InputNumber, Segmented, Select, Upload } from "antd";
+import { Button, DatePicker, Form, Input, InputNumber, Segmented, Select, Upload } from "antd";
 import type { UploadProps } from "antd";
 import dayjs from "dayjs";
 import { Paperclip } from "lucide-react";
@@ -84,12 +84,12 @@ export default function ExpenseFormFields({
             style={{ gridTemplateColumns: "104px minmax(0, 1fr)" }}
           >
             <Form.Item name="currency" noStyle rules={[{ required: true }]}>
-              <Select
+              <Segmented
                 aria-label={t("Currency")}
-                style={{ width: "100%" }}
+                block
                 options={[
-                  { value: "USD", label: "USD $" },
-                  { value: "KHR", label: "KHR ៛" },
+                  { value: "USD", label: "$" },
+                  { value: "KHR", label: "៛" },
                 ]}
               />
             </Form.Item>
@@ -152,12 +152,7 @@ export default function ExpenseFormFields({
               </div>
             )}
       >
-        <AutoComplete
-          options={recentTitles.map((title) => ({ value: title }))}
-          filterOption={(input, option) => String(option?.value ?? "").toLowerCase().includes(input.toLowerCase())}
-        >
-          <Input maxLength={80} placeholder={t("Transaction name")} />
-        </AutoComplete>
+        <Input maxLength={80} placeholder={t("Transaction name")} />
       </Form.Item>
 
       <div className={pairClassName}>
