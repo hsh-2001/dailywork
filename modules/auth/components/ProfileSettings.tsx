@@ -1,5 +1,7 @@
 "use client";
 
+import { fetchWithAuthGuard } from "@/modules/auth/client/clear-session-and-redirect";
+
 import { Button, Input } from "antd";
 import { useState } from "react";
 import { useLanguage } from "@/i18n/LanguageProvider";
@@ -23,7 +25,7 @@ export default function ProfileSettings({ name, email }: { name: string; email: 
     setMessage("");
     setSaving(true);
     try {
-      const response = await fetch("/api/auth/profile", {
+      const response = await fetchWithAuthGuard("/api/auth/profile", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ name: displayName }),
@@ -53,7 +55,7 @@ export default function ProfileSettings({ name, email }: { name: string; email: 
 
     setPasswordSaving(true);
     try {
-      const response = await fetch("/api/auth/password", {
+      const response = await fetchWithAuthGuard("/api/auth/password", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ currentPassword, newPassword }),

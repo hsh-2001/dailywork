@@ -1,5 +1,7 @@
 "use client";
 
+import { fetchWithAuthGuard } from "@/modules/auth/client/clear-session-and-redirect";
+
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Alert, App, Button, Card, Col, InputNumber, Progress, Row, Select, Space, Statistic, Switch, Tabs, Tag, TimePicker, Typography } from "antd";
 import { CalendarDays, Check, Droplets, Eye, Minus, PersonStanding, Plus } from "lucide-react";
@@ -76,7 +78,7 @@ export default function DailyTrackingClient() {
     setSettingsSaveState("saving");
     localStorage.setItem(WATER_SETTINGS_KEY, JSON.stringify(waterSettings));
     localStorage.setItem(WELLNESS_SETTINGS_KEY, JSON.stringify(healthSettings));
-    void fetch("/api/v1/water-settings", {
+    void fetchWithAuthGuard("/api/v1/water-settings", {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ ...waterSettings, ...healthSettings }),
@@ -122,7 +124,7 @@ export default function DailyTrackingClient() {
       });
       setWellnessSettings(localWellnessSettings);
     });
-    void fetch("/api/v1/water-settings")
+    void fetchWithAuthGuard("/api/v1/water-settings")
       .then(async (response) => {
         if (!response.ok) throw new Error("Could not load water settings");
         const result = await response.json();
@@ -161,7 +163,7 @@ export default function DailyTrackingClient() {
           setSettingsSaveState("saved");
         } else if (localSaved) {
           setSettingsSaveState("saving");
-          await fetch("/api/v1/water-settings", {
+          await fetchWithAuthGuard("/api/v1/water-settings", {
             method: "PUT",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ ...localSettings, ...localWellnessSettings }),
@@ -188,7 +190,7 @@ export default function DailyTrackingClient() {
     setAmount(nextAmount);
     localStorage.setItem(WATER_PROGRESS_KEY, JSON.stringify({ date: trackingDayKey(settings.dailyResetAt), amountMl: nextAmount }));
     if (delta !== 0) {
-      void fetch("/api/v1/water-log", {
+      void fetchWithAuthGuard("/api/v1/water-log", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ amountMl: delta, totalMl: nextAmount }),
@@ -219,14 +221,14 @@ export default function DailyTrackingClient() {
         const currentDay = trackingDayKey(settings.dailyResetAt);
         const local = readJson<Progress>(WATER_PROGRESS_KEY, { date: "", amountMl: 0 });
         const localAmount = local.date === currentDay ? local.amountMl : 0;
-        const response = await fetch("/api/v1/water-log");
+        const response = await fetchWithAuthGuard("/api/v1/water-log");
         if (!response.ok) throw new Error("Could not load today's water intake");
         const result = await response.json();
         let remoteAmount = Number(result.data?.totalMl ?? 0);
         if (!hasSynced && localAmount > remoteAmount) {
           let pendingImport = localAmount - remoteAmount;
           while (pendingImport > 0) {
-            const importResponse = await fetch("/api/v1/water-log", {
+            const importResponse = await fetchWithAuthGuard("/api/v1/water-log", {
               method: "POST",
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify({ amountMl: Math.min(pendingImport, 1000), silent: true }),
@@ -287,7 +289,7 @@ export default function DailyTrackingClient() {
       ["movement", updates.movementMinutes, wellnessProgress.movementDate === next.movementDate ? wellnessProgress.movementMinutes : 0],
     ] as const) {
       if (value === undefined || value === previous) continue;
-      void fetch("/api/v1/wellness-progress", {
+      void fetchWithAuthGuard("/api/v1/wellness-progress", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ activity, amount: value - previous }),
@@ -302,7 +304,7 @@ export default function DailyTrackingClient() {
       if (cancelled || syncing || document.visibilityState !== "visible") return;
       syncing = true;
       try {
-        const response = await fetch("/api/v1/wellness-progress");
+        const response = await fetchWithAuthGuard("/api/v1/wellness-progress");
         if (!response.ok) return;
         const result = await response.json();
         const progress = result.data;

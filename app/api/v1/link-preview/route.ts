@@ -58,7 +58,7 @@ async function readLimited(response: Response, maxBytes: number) {
 export async function GET(request: Request) {
   const user = await getCurrentAuthUser();
   if (!user) return ApiResponse.failed("Authentication required", "UNAUTHORIZED", 401);
-    if (!hasPermission(user, "money-records.view")) return ApiResponse.failed("Permission denied", "FORBIDDEN", 403);
+  if (!hasPermission(user, "daily-tracking.view")) return ApiResponse.failed("Permission denied", "FORBIDDEN", 403);
 
   const initial = safePublicUrl(new URL(request.url).searchParams.get("url") ?? "");
   if (!initial || initial.href.length > 2048) return ApiResponse.failed("Invalid URL", "INVALID_URL", 400);

@@ -3,11 +3,14 @@ import { NextResponse } from "next/server";
 import db from "@/db/db";
 import { menusTable, permissionsTable } from "@/modules/auth/db/tables/permissions";
 import { getCurrentAuthUser } from "@/modules/auth/server/current-user";
-import { setSession } from "@/modules/auth/server/server";
+import { clearSession, setSession } from "@/modules/auth/server/server";
 
 export async function GET() {
   const user = await getCurrentAuthUser();
-  if (!user) return NextResponse.json({ data: null });
+  if (!user) {
+    await clearSession();
+    return NextResponse.json({ data: null });
+  }
   await setSession(user.id);
 
   const menus = await db

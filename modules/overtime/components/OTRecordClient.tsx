@@ -1,4 +1,6 @@
 "use client";
+
+import { fetchWithAuthGuard } from "@/modules/auth/client/clear-session-and-redirect";
 import { useState } from "react";
 import {
   useDeleteRecord,
@@ -161,7 +163,7 @@ export default function OTRecordClient() {
   const exportWorkLogs = async (sendToTelegram: boolean) => {
     setIsExporting(true);
     try {
-      const response = await fetch("/api/v1/record/export", {
+      const response = await fetchWithAuthGuard("/api/v1/record/export", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ filters, sendToTelegram }),

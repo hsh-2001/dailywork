@@ -1,5 +1,7 @@
 "use client";
 
+import { fetchWithAuthGuard } from "@/modules/auth/client/clear-session-and-redirect";
+
 import { useEffect, useState } from "react";
 import { App, Button, Input, Switch, TimePicker } from "antd";
 import { APP_TZ } from "@/utils/datetime";
@@ -42,7 +44,7 @@ export default function TelegramSettingsClient() {
   const [saved, setSaved] = useState(false);
 
   useEffect(() => {
-    void fetch("/api/v1/water-settings")
+    void fetchWithAuthGuard("/api/v1/water-settings")
       .then(async (response) => {
         const result = await response.json().catch(() => null);
         if (!response.ok) {
@@ -74,7 +76,7 @@ export default function TelegramSettingsClient() {
     setSaving(true);
     setSaved(false);
     try {
-      const response = await fetch("/api/v1/water-settings", {
+      const response = await fetchWithAuthGuard("/api/v1/water-settings", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(settings),
@@ -103,7 +105,7 @@ export default function TelegramSettingsClient() {
   const sendTestMessage = async () => {
     setTesting(true);
     try {
-      const response = await fetch("/api/v1/telegram-settings/test", { method: "POST" });
+      const response = await fetchWithAuthGuard("/api/v1/telegram-settings/test", { method: "POST" });
       const result = await response.json().catch(() => null);
       if (!response.ok) throw new Error(result?.message ?? "Unable to send the Telegram test message.");
       notification.success({

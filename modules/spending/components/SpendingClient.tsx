@@ -1,5 +1,7 @@
 "use client";
 
+import { fetchWithAuthGuard } from "@/modules/auth/client/clear-session-and-redirect";
+
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   App as AntdApp,
@@ -236,7 +238,7 @@ export default function SpendingClient() {
   const exportReport = async (sendToTelegram: boolean) => {
     setIsExporting(true);
     try {
-      const response = await fetch("/api/v1/spending/export", {
+      const response = await fetchWithAuthGuard("/api/v1/spending/export", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ monthKey, sendToTelegram }),

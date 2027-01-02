@@ -1,5 +1,7 @@
 "use client";
 
+import { fetchWithAuthGuard } from "@/modules/auth/client/clear-session-and-redirect";
+
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Alert, App, Button, Card, Checkbox, Col, DatePicker, Divider, Empty, Flex, Form, Grid, Input, Modal, Pagination, Popconfirm, Radio, Row, Select, Skeleton, Space, Switch, Table, Tabs, Tag, TimePicker, Typography } from "antd";
 import { Bell, Clock3, Eye, Pencil, Plus, Trash2 } from "lucide-react";
@@ -124,7 +126,7 @@ async function readResponse(response: Response) {
 }
 
 async function fetchSchedules(): Promise<CustomSchedule[]> {
-  const data = await readResponse(await fetch("/api/v1/custom-schedules"));
+  const data = await readResponse(await fetchWithAuthGuard("/api/v1/custom-schedules"));
   return Array.isArray(data) ? data as CustomSchedule[] : [];
 }
 
@@ -179,7 +181,7 @@ export default function CustomSchedulesPanel() {
     }
     const controller = new AbortController();
     setLinkPreviewLoading(true);
-    fetch(`/api/v1/link-preview?url=${encodeURIComponent(url)}`, { signal: controller.signal })
+    fetchWithAuthGuard(`/api/v1/link-preview?url=${encodeURIComponent(url)}`, { signal: controller.signal })
       .then(async (response) => {
         const result = await response.json() as { data?: LinkPreview };
         if (!response.ok) throw new Error("Preview unavailable");
@@ -195,7 +197,7 @@ export default function CustomSchedulesPanel() {
     setLoading(true);
     setLoadError("");
     try {
-      const data = await readResponse(await fetch("/api/v1/custom-schedules"));
+      const data = await readResponse(await fetchWithAuthGuard("/api/v1/custom-schedules"));
       setSchedules(Array.isArray(data) ? data as CustomSchedule[] : []);
     } catch (error) {
       setLoadError(error instanceof Error ? error.message : "Unable to load your schedules.");
@@ -299,7 +301,7 @@ export default function CustomSchedulesPanel() {
     setSaving(true);
     setFormError("");
     try {
-      const response = await fetch(editingId === null
+      const response = await fetchWithAuthGuard(editingId === null
         ? "/api/v1/custom-schedules"
         : `/api/v1/custom-schedules/${editingId}`, {
         method: editingId === null ? "POST" : "PUT",
@@ -327,7 +329,7 @@ export default function CustomSchedulesPanel() {
   const toggleSchedule = async (schedule: CustomSchedule, enabled: boolean) => {
     setBusyScheduleId(schedule.id);
     try {
-      const response = await fetch(`/api/v1/custom-schedules/${schedule.id}`, {
+      const response = await fetchWithAuthGuard(`/api/v1/custom-schedules/${schedule.id}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ ...schedule, enabled }),
@@ -351,7 +353,7 @@ export default function CustomSchedulesPanel() {
   const deleteSchedule = async (schedule: CustomSchedule) => {
     setBusyScheduleId(schedule.id);
     try {
-      await readResponse(await fetch(`/api/v1/custom-schedules/${schedule.id}`, { method: "DELETE" }));
+      await readResponse(await fetchWithAuthGuard(`/api/v1/custom-schedules/${schedule.id}`, { method: "DELETE" }));
       setSchedules((current) => current.filter((item) => item.id !== schedule.id));
       notification.success({ title: t("Schedule deleted"), placement: "topRight" });
     } catch (error) {

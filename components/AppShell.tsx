@@ -7,6 +7,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Grid } from "antd";
 import { useLanguage } from "@/i18n/LanguageProvider";
 import { useAuthSession } from "@/modules/auth/hooks/auth-session.hook";
+import { clearSessionAndRedirect } from "@/modules/auth/client/clear-session-and-redirect";
 import {
   ChartNoAxesCombined,
   ChevronDown,
@@ -140,8 +141,8 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   }, []);
 
   useEffect(() => {
-    if (authSession.isSuccess && !hasRequiredPermission) {
-      router.replace("/settings");
+    if (authSession.isSuccess && authSession.data && !hasRequiredPermission) {
+      void clearSessionAndRedirect();
       return;
     }
     if (isLandingPage && authSession.isSuccess && authSession.data) {
@@ -152,7 +153,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       const next = `${pathname}${window.location.search}${window.location.hash}`;
       router.replace(`/auth/sign-in?next=${encodeURIComponent(next)}`);
     }
-  }, [authSession.data, authSession.isSuccess, hasRequiredPermission, isLandingPage, isPublicRoute, pathname, router]);
+  }, [authSession.data, authSession.isSuccess, clearSessionAndRedirect, hasRequiredPermission, isLandingPage, isPublicRoute, pathname, router]);
 
   return (
     <div className={`min-h-screen ${isPublicRoute ? "" : "lg:pl-[17rem]"}`}>
