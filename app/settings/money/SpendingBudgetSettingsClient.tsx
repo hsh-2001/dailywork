@@ -7,33 +7,18 @@ import {
   ArchiveRestore,
   ArrowDown,
   ArrowUp,
-  BusFront,
-  BriefcaseBusiness,
-  Clapperboard,
-  Dumbbell,
-  Ellipsis,
-  Gift,
-  GraduationCap,
   GripVertical,
-  HeartPulse,
-  House,
-  Music,
   Pencil,
-  Plane,
   Plus,
-  ReceiptText,
   Search,
-  ShoppingBag,
   Trash2,
-  Utensils,
-  WalletCards,
 } from "lucide-react";
-import type { LucideIcon } from "lucide-react";
 import {
   getDefaultSpendingCategoryIcon,
   SPENDING_CATEGORY_ICON_IDS,
   type SpendingCategoryIcon,
 } from "@/shares/dtos/spending/spendingCategory";
+import { getSpendingCategoryIcon } from "@/app/tracking-spending/category-icons";
 import { useMoneySettings, useSaveMoneySettings } from "@/hooks/money-settings.hook";
 import { useLanguage } from "@/i18n/LanguageProvider";
 import {
@@ -44,23 +29,6 @@ import {
 
 const MAX_CATEGORY_COUNT = 32;
 const CATEGORY_COLORS = EXPENSE_CATEGORIES.map(({ color }) => color);
-const CATEGORY_ICONS: Record<SpendingCategoryIcon, LucideIcon> = {
-  utensils: Utensils,
-  "bus-front": BusFront,
-  "shopping-bag": ShoppingBag,
-  "receipt-text": ReceiptText,
-  clapperboard: Clapperboard,
-  "heart-pulse": HeartPulse,
-  "graduation-cap": GraduationCap,
-  ellipsis: Ellipsis,
-  "wallet-cards": WalletCards,
-  house: House,
-  "briefcase-business": BriefcaseBusiness,
-  plane: Plane,
-  dumbbell: Dumbbell,
-  music: Music,
-  gift: Gift,
-};
 
 function formatBudget(cents: number, locale: string) {
   return new Intl.NumberFormat(locale, {
@@ -103,7 +71,9 @@ function SpendingCategorySettingsForm({ categories: initialCategories }: { categ
   const { notification, modal } = App.useApp();
   const saveSettings = useSaveMoneySettings();
   const [categoryForm] = Form.useForm<{ label: string; budget: number; icon: SpendingCategoryIcon }>();
+  const selectedCategoryIcon = Form.useWatch("icon", categoryForm);
   const [categories, setCategories] = useState(initialCategories);
+  const [isCategoryDialogOpen, setIsCategoryDialogOpen] = useState(false);
   const [editingCategoryId, setEditingCategoryId] = useState<string | null>(null);
   const [draggingCategoryId, setDraggingCategoryId] = useState<string | null>(null);
   const [searchText, setSearchText] = useState("");
@@ -131,12 +101,14 @@ function SpendingCategorySettingsForm({ categories: initialCategories }: { categ
     );
   };
   const openCategoryEditor = (category: SpendingCategory) => {
+    categoryForm.resetFields();
     categoryForm.setFieldsValue({
       label: category.label,
       budget: category.budgetCents / 100,
       icon: category.icon ?? getDefaultSpendingCategoryIcon(category.id),
     });
     setEditingCategoryId(category.id);
+    setIsCategoryDialogOpen(true);
   };
   const moveActiveCategory = (categoryId: string, destinationIndex: number) => {
     setCategories((current) => {
@@ -180,18 +152,10 @@ function SpendingCategorySettingsForm({ categories: initialCategories }: { categ
       label = `${baseName} ${suffix}`;
       suffix += 1;
     }
-
-    setCategories((current) => [
-      ...current,
-      {
-        id: crypto.randomUUID().replaceAll("-", ""),
-        label,
-        budgetCents: 0,
-        color: CATEGORY_COLORS[current.length % CATEGORY_COLORS.length],
-        icon: "wallet-cards",
-        isActive: true,
-      },
-    ]);
+    categoryForm.resetFields();
+    setEditingCategoryId(null);
+    categoryForm.setFieldsValue({ label, budget: 0, icon: "wallet-cards" });
+    setIsCategoryDialogOpen(true);
   };
 
   const archiveCategory = (category: SpendingCategory) => {
@@ -213,10 +177,7 @@ function SpendingCategorySettingsForm({ categories: initialCategories }: { categ
     });
   };
 
-  const saveCategories = (editedCategory?: SpendingCategory) => {
-    const categoriesToSave = editedCategory
-      ? categories.map((category) => category.id === editedCategory.id ? editedCategory : category)
-      : categories;
+  const saveCategories = (categoriesToSave: SpendingCategory[] = categories, closeDialog = false) => {
     const normalizedCategories = categoriesToSave
       .filter(({ id }) => !pendingDeleteIds.has(id))
       .map((category) => ({
@@ -241,7 +202,10 @@ function SpendingCategorySettingsForm({ categories: initialCategories }: { categ
         onSuccess: () => {
           setCategories(normalizedCategories);
           setPendingDeleteIds(new Set());
-          if (editedCategory) setEditingCategoryId(null);
+          if (closeDialog) {
+            setEditingCategoryId(null);
+            setIsCategoryDialogOpen(false);
+          }
           notification.success({ title: t("Spending categories saved.") });
         },
         onError: (error) => {
@@ -254,19 +218,31 @@ function SpendingCategorySettingsForm({ categories: initialCategories }: { categ
     );
   };
 
-  const submitCategoryEdit = (values: { label: string; budget: number; icon: SpendingCategoryIcon }) => {
-    const category = categories.find(({ id }) => id === editingCategoryId);
-    if (!category) return;
-    saveCategories({
-      ...category,
-      label: values.label.trim(),
-      budgetCents: Math.round(values.budget * 100),
-      icon: values.icon,
-    });
+  const submitCategoryForm = (values: { label: string; budget: number; icon: SpendingCategoryIcon }) => {
+    const existingCategory = categories.find(({ id }) => id === editingCategoryId);
+    const updatedCategory: SpendingCategory = existingCategory
+      ? {
+          ...existingCategory,
+          label: values.label.trim(),
+          budgetCents: Math.round(values.budget * 100),
+          icon: values.icon,
+        }
+      : {
+          id: crypto.randomUUID().replaceAll("-", ""),
+          label: values.label.trim(),
+          budgetCents: Math.round(values.budget * 100),
+          color: CATEGORY_COLORS[categories.length % CATEGORY_COLORS.length],
+          icon: values.icon,
+          isActive: true,
+        };
+    const nextCategories = existingCategory
+      ? categories.map((category) => category.id === updatedCategory.id ? updatedCategory : category)
+      : [...categories, updatedCategory];
+    saveCategories(nextCategories, true);
   };
 
   const renderCategory = (category: SpendingCategory, archived = false, index = 0) => {
-    const Icon = CATEGORY_ICONS[category.icon ?? getDefaultSpendingCategoryIcon(category.id)];
+    const Icon = getSpendingCategoryIcon(category.icon ?? getDefaultSpendingCategoryIcon(category.id));
     return (
     <li
       key={category.id}
@@ -451,47 +427,78 @@ function SpendingCategorySettingsForm({ categories: initialCategories }: { categ
       </div>
 
       <Modal
-        open={Boolean(editingCategoryId)}
-        title={t("Update category")}
-        okText={t("Save changes")}
+        open={isCategoryDialogOpen}
+        title={t(editingCategoryId ? "Update category" : "Add category")}
+        okText={t(editingCategoryId ? "Save changes" : "Add category")}
         cancelText={t("Cancel")}
+        width={520}
         confirmLoading={saveSettings.isPending}
-        onCancel={() => setEditingCategoryId(null)}
+        okButtonProps={{ style: { background: "var(--app-accent)", borderColor: "var(--app-accent)" } }}
+        cancelButtonProps={{ style: { borderColor: "var(--app-line)", color: "var(--app-ink)" } }}
+        onCancel={() => {
+          setIsCategoryDialogOpen(false);
+          setEditingCategoryId(null);
+        }}
         onOk={() => categoryForm.submit()}
         destroyOnHidden
       >
-        <Form form={categoryForm} layout="vertical" onFinish={submitCategoryEdit}>
-          <Form.Item
-            name="label"
-            label={t("Category name")}
-            rules={[{ required: true, whitespace: true, message: t("Category names must be non-empty and unique.") }]}
-          >
-            <Input maxLength={50} />
-          </Form.Item>
-          <Form.Item
-            name="budget"
-            label={t("Monthly budget")}
-            rules={[{ required: true, message: t("Enter a budget limit.") }]}
-          >
-            <InputNumber
-              min={0}
-              max={10_000_000}
-              precision={2}
-              step={25}
-              prefix="$"
-              className="w-full"
-            />
-          </Form.Item>
+        <Form form={categoryForm} layout="vertical" onFinish={submitCategoryForm}>
+          <div className="grid gap-x-4 sm:grid-cols-[minmax(0,1fr)_180px]">
+            <Form.Item
+              name="label"
+              label={t("Category name")}
+              rules={[{ required: true, whitespace: true, message: t("Category names must be non-empty and unique.") }]}
+            >
+              <Input maxLength={50} />
+            </Form.Item>
+            <Form.Item
+              name="budget"
+              label={t("Monthly budget")}
+              rules={[{ required: true, message: t("Enter a budget limit.") }]}
+            >
+              <InputNumber
+                min={0}
+                max={10_000_000}
+                precision={2}
+                step={25}
+                prefix="$"
+                className="w-full"
+                style={{ width: "100%" }}
+              />
+            </Form.Item>
+          </div>
           <Form.Item name="icon" label={t("Category icon")} rules={[{ required: true }]}>
-            <Radio.Group className="grid grid-cols-5 gap-2">
+            <Radio.Group
+              aria-label={t("Category icon")}
+              style={{
+                display: "grid",
+                gridTemplateColumns: "repeat(5, 42px)",
+                gap: 8,
+                maxHeight: 194,
+                overflowY: "auto",
+                padding: "2px 4px 2px 2px",
+              }}
+            >
               {SPENDING_CATEGORY_ICON_IDS.map((iconId) => {
-                const Icon = CATEGORY_ICONS[iconId];
+                const Icon = getSpendingCategoryIcon(iconId);
+                const selected = selectedCategoryIcon === iconId;
                 return (
                   <Radio.Button
                     key={iconId}
                     value={iconId}
                     aria-label={`${t("Category icon")} ${iconId}`}
-                    className="flex! h-10! w-10! items-center! justify-center! p-0!"
+                    style={{
+                      display: "flex",
+                      width: 42,
+                      height: 42,
+                      alignItems: "center",
+                      justifyContent: "center",
+                      padding: 0,
+                      border: `1px solid ${selected ? "var(--app-accent)" : "var(--app-line)"}`,
+                      borderRadius: 10,
+                      color: selected ? "var(--app-accent)" : "var(--app-ink)",
+                      background: selected ? "color-mix(in srgb, var(--app-accent) 9%, white)" : "white",
+                    }}
                   >
                     <Icon size={17} aria-hidden="true" />
                   </Radio.Button>
