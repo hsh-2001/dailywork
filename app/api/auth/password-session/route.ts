@@ -18,7 +18,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ message: "Invalid email or password." }, { status: 401 });
     }
     if (!user.userId) {
-      return NextResponse.json({ message: "This account needs to be linked to a Daily Work profile." }, { status: 409 });
+      return NextResponse.json({ message: "This account needs to be linked to a Your Daily profile." }, { status: 409 });
     }
     await setSession(user.userId);
     return NextResponse.json({ data: { id: user.userId, email: user.email, name: user.name } });

@@ -461,21 +461,14 @@ export default function SpendingClient() {
   return (
     <main className="min-h-screen bg-[linear-gradient(145deg,#f8fafc_0%,#f8fafc_55%,#eff6ff_100%)]">
       <div className="mx-auto max-w-7xl space-y-5 px-4 py-4 sm:px-6 sm:py-6 lg:px-8">
-        <header className="flex flex-col justify-between gap-4 rounded-3xl border border-slate-200/80 bg-white/90 p-4 shadow-sm shadow-slate-900/[0.025] backdrop-blur-sm sm:p-5 md:flex-row md:items-center">
-          <div>
-            <p className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.14em] text-blue-700">
-              <WalletCards size={13} aria-hidden="true" />
-              Personal finance
-            </p>
-            <h1 className="mt-1 text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl">{t("Money records")}</h1>
-            <p className="mt-1.5 text-sm text-slate-500">{t("Monitor income and outcomes, and manage your monthly budget.")}</p>
-            <p className="mt-1.5 flex items-center gap-2 text-xs text-slate-400">
-              {t("Your transactions are securely stored with your account.")}
-              <span className="hidden size-1 rounded-full bg-slate-300 sm:inline-block" aria-hidden="true" />
-              <span className="hidden sm:inline">{t("KHR converts at 1 USD = 4,000 KHR")}</span>
-            </p>
+        <header className="flex flex-col justify-between gap-4 rounded-2xl border border-slate-200/80 bg-white/95 p-4 shadow-sm shadow-slate-900/[0.025] sm:p-5 md:flex-row md:items-center">
+          <div className="flex min-w-0 items-center gap-3">
+            <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-700 ring-1 ring-inset ring-blue-100">
+              <WalletCards size={21} aria-hidden="true" />
+            </span>
+            <h1 className="truncate text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">{t("Money records")}</h1>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 md:justify-end">
             {isMobile ? (
               <MobileDatePicker
                 title={t("Select money record month")}

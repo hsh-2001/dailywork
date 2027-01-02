@@ -6,7 +6,7 @@ import type { IRecordResponse } from "@/shares/dtos/record/recordResponse";
 import { calculateRecordBonus } from "@/utils/bonus-estimate";
 import { useLanguage } from "@/i18n/LanguageProvider";
 
-export default function RecordBonusEstimate({ record }: { record: IRecordResponse }) {
+export default function RecordBonusEstimate({ record, compact = false }: { record: IRecordResponse; compact?: boolean }) {
   const session = useAuthSession();
   const settings = useBonusCalculationSettings();
   const { t } = useLanguage();
@@ -20,5 +20,5 @@ export default function RecordBonusEstimate({ record }: { record: IRecordRespons
   });
   if (!record.endTime || result.multiplied <= 0) return null;
   const minutes = Math.round(result.multiplied);
-  return <p className="mt-1 text-[11px] font-medium text-emerald-700">{t("OT budget credit")}: {Math.floor(minutes / 60)}h {minutes % 60}m</p>;
+  return <p className={`${compact ? "text-[10px]" : "mt-1 text-[11px]"} font-medium text-emerald-700`}>{t("OT budget credit")}: {Math.floor(minutes / 60)}h {minutes % 60}m</p>;
 }

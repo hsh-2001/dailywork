@@ -125,7 +125,7 @@ export default function DashboardClient() {
               <Button type="primary" icon={<Plus size={16} />} className="h-10! rounded-xl! px-4! text-sm!">{t("Add OT Record")}</Button>
             </Link>}
           </div>
-          <p className="mt-2 text-sm text-slate-500">{t(isUseBonus ? "Recent work and monthly OT budget estimate." : "Your Daily Work workspace.")}</p>
+          <p className="mt-2 text-sm text-slate-500">{t(isUseBonus ? "Recent work and monthly OT budget estimate." : "Your Daily workspace.")}</p>
         </header>
 
         {isUseBonus && isError && (

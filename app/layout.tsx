@@ -54,10 +54,10 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://dailywork-one.pages.dev"),
-  applicationName: "Daily Work",
+  applicationName: "Your Daily",
   title: {
-    default: "Daily Work — Work Hours and Wellness Tracker",
-    template: "%s | Daily Work",
+    default: "Your Daily — Work Hours and Wellness Tracker",
+    template: "%s | Your Daily",
   },
   description: "Track work hours and projects, review overtime estimates, and build daily water, eye-break, and movement reminders in one personal workspace.",
   keywords: [
@@ -71,14 +71,14 @@ export const metadata: Metadata = {
   ],
   openGraph: {
     type: "website",
-    siteName: "Daily Work",
-    title: "Daily Work — Work Hours and Wellness Tracker",
+    siteName: "Your Daily",
+    title: "Your Daily — Work Hours and Wellness Tracker",
     description: "Track work hours and projects, review overtime estimates, and build daily wellness reminders in one personal workspace.",
-    images: [{ url: "/daily-work-icon.png", width: 1254, height: 1254, alt: "Daily Work app icon" }],
+    images: [{ url: "/daily-work-icon.png", width: 1254, height: 1254, alt: "Your Daily app icon" }],
   },
   twitter: {
     card: "summary",
-    title: "Daily Work — Work Hours and Wellness Tracker",
+    title: "Your Daily — Work Hours and Wellness Tracker",
     description: "OT Records, overtime estimates, project tracking, and daily wellness reminders in one personal workspace.",
     images: ["/daily-work-icon.png"],
   },

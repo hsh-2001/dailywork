@@ -31,7 +31,7 @@ export default function SettingsPage() {
           {t("Settings")}
         </h1>
         <p className="mt-0.5 max-w-2xl text-xs text-slate-500 sm:text-sm">
-          {t("Manage your Daily Work preferences and account options.")}
+          {t("Manage your preferences and account options in Your Daily.")}
         </p>
 
         <section className="mt-4 rounded-xl border border-slate-200 bg-white p-4 sm:p-5">

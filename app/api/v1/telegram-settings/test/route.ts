@@ -57,7 +57,7 @@ export async function POST() {
       },
       body: JSON.stringify({
         chatId,
-        text: "✅ <b>Telegram test message</b> from Daily Work. Your group destination is connected.",
+        text: "✅ <b>Telegram test message</b> from Your Daily. Your group destination is connected.",
         parse_mode: "HTML",
       }),
       signal: AbortSignal.timeout(10_000),

@@ -116,7 +116,7 @@ export default function AuthPage({ isSignUp }: { isSignUp: boolean }) {
       if (!enteredEmail) throw new Error("Enter a valid email address.");
 
       if (isResettingPassword) {
-        setNotice("Daily Work password accounts can be changed from Profile after signing in with the current password. Email reset is not available for these accounts.");
+        setNotice("Passwords for Your Daily accounts can be changed from Profile after signing in with the current password. Email reset is not available for these accounts.");
         return;
       }
 
@@ -176,7 +176,7 @@ export default function AuthPage({ isSignUp }: { isSignUp: boolean }) {
   return (
     <main className="flex min-h-svh items-center justify-center px-4 py-6 sm:py-10">
       <section className="w-full max-w-md rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-7 md:p-9">
-        <Link href="/" className="text-sm font-bold tracking-tight text-indigo-700">Daily Work</Link>
+        <Link href="/" className="text-sm font-bold tracking-tight text-indigo-700">Your Daily</Link>
         <h1 className="mt-6 text-2xl font-bold tracking-tight text-slate-900 sm:mt-7">
           {t(isCompletingLink ? "Complete sign-in" : isResettingPassword ? "Password help" : isSignUp ? "Create your account" : "Welcome back")}
         </h1>
@@ -184,11 +184,11 @@ export default function AuthPage({ isSignUp }: { isSignUp: boolean }) {
           {t(isCompletingLink
             ? "Enter the same email address that received this link."
             : isResettingPassword
-              ? "To change a Daily Work password, sign in and update it from Profile using your current password."
+              ? "To change your password, sign in to Your Daily and update it from Profile using your current password."
             : isSignUp
               ? "Create an account with any valid email format and a password. Email verification is not required."
               : signInMethod === "password"
-                ? "Sign in with the email and password saved for your Daily Work account."
+                ? "Sign in with the email and password saved for your account."
               : "We’ll email you a one-time sign-in link. No password needed.")}
         </p>
         {!isSignUp && !isCompletingLink && !isResettingPassword && (
@@ -224,7 +224,7 @@ export default function AuthPage({ isSignUp }: { isSignUp: boolean }) {
         </form>
         {!isSignUp && !isCompletingLink && !isResettingPassword && signInMethod === "password" && <button type="button" onClick={() => { setIsResettingPassword(true); setError(""); setNotice(""); }} className="mt-4 block w-full text-center text-sm font-semibold text-slate-700 hover:text-slate-950">{t("Forgot password?")}</button>}
         {isResettingPassword && <button type="button" onClick={() => { setIsResettingPassword(false); setError(""); setNotice(""); }} className="mt-4 block w-full text-center text-sm font-semibold text-slate-700 hover:text-slate-950">{t("Back to sign in")}</button>}
-        {!isCompletingLink && <p className="mt-6 text-center text-sm text-slate-500">{t(isSignUp ? "Already have an account? " : "New to Daily Work? ")}<Link className="font-semibold text-slate-700 hover:text-slate-950" href={isSignUp ? "/auth/sign-in" : "/auth/sign-up"}>{t(isSignUp ? "Sign in" : "Create an account")}</Link></p>}
+        {!isCompletingLink && <p className="mt-6 text-center text-sm text-slate-500">{t(isSignUp ? "Already have an account? " : "New to Your Daily? ")}<Link className="font-semibold text-slate-700 hover:text-slate-950" href={isSignUp ? "/auth/sign-in" : "/auth/sign-up"}>{t(isSignUp ? "Sign in" : "Create an account")}</Link></p>}
       </section>
     </main>
   );

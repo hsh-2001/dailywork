@@ -24,7 +24,7 @@ export default function HomePageClient() {
             {t("Work and wellbeing, in one place")}
           </span>
           <h1 className="mt-6 text-4xl font-medium tracking-tight text-slate-950 sm:text-5xl lg:text-6xl">{t("Make your workday easier to track and easier to balance.")}</h1>
-          <p className="mx-auto mt-6 max-w-2xl text-lg leading-8 text-slate-600 sm:text-xl">{t("Daily Work brings together work-hour logs, project tracking, overtime estimates, and personal wellness reminders in a simple workspace.")}</p>
+          <p className="mx-auto mt-6 max-w-2xl text-lg leading-8 text-slate-600 sm:text-xl">{t("Your Daily brings together work-hour logs, project tracking, overtime estimates, and personal wellness reminders in a simple workspace.")}</p>
           <div className="mt-9 flex flex-col justify-center gap-3 sm:flex-row">
             <Link href="/auth/sign-up" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-indigo-600 px-6 py-3 font-semibold text-white shadow-lg shadow-indigo-600/20 transition hover:bg-indigo-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600">{t("Create your account")} <ArrowRight size={17} aria-hidden="true" /></Link>
             <Link href="/auth/sign-in" className="inline-flex min-h-12 items-center justify-center rounded-xl border border-slate-200 bg-white px-6 py-3 font-semibold text-slate-700 shadow-sm transition hover:border-slate-300 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600">{t("Sign in")}</Link>

@@ -8,6 +8,7 @@ import { useLanguage } from "@/i18n/LanguageProvider";
 import { useAuthSession } from "@/hooks/auth-session.hook";
 import {
   ChartNoAxesCombined,
+  ChevronDown,
   ClipboardList,
   Droplets,
   LayoutDashboard,
@@ -37,11 +38,35 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const visibleNavigation = navigation.filter(({ href }) =>
     authSession.data?.isUseBonus === true || (href !== "/reports" && href !== "/ot-record" && href !== "/projects"),
   );
+  const sidebarNavigationGroups = [
+    {
+      label: "Overview",
+      items: visibleNavigation.filter(({ href }) => href === "/dashboard"),
+    },
+    {
+      label: "Tracking",
+      items: visibleNavigation.filter(({ href }) => ["/daily-tracking", "/tracking-spending"].includes(href)),
+    },
+    {
+      label: "Overtime",
+      items: visibleNavigation.filter(({ href }) => ["/ot-record", "/reports"].includes(href)),
+    },
+    {
+      label: "Preferences",
+      items: visibleNavigation.filter(({ href }) => href === "/settings"),
+    },
+  ].filter(({ items }) => items.length > 0);
   const featureRoutes = ["/ot-record", "/projects", "/reports", "/settings/salary", "/settings/bonus-calculation"];
   const isFeatureRoute = featureRoutes.some((route) => pathname === route || pathname.startsWith(`${route}/`));
   const canShowFeatureRoute = authSession.data?.isUseBonus === true;
   const { language, setLanguage, t } = useLanguage();
   const [keyboardOpen, setKeyboardOpen] = useState(false);
+  const isOvertimeRoute = ["/ot-record", "/reports"].some((href) => isRouteActive(pathname, href));
+  const [overtimeOpen, setOvertimeOpen] = useState(isOvertimeRoute);
+
+  useEffect(() => {
+    if (isOvertimeRoute) setOvertimeOpen(true);
+  }, [isOvertimeRoute]);
 
   useEffect(() => {
     document.documentElement.classList.remove("is-reloading");
@@ -112,12 +137,12 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   }, []);
 
   return (
-    <div className={`min-h-screen ${keyboardOpen || isAuthRoute ? "pb-0" : "pb-28"} lg:pb-0 ${isPublicRoute ? "" : "lg:pl-64"}`}>
+    <div className={`min-h-screen ${keyboardOpen || isAuthRoute ? "pb-0" : "pb-28"} lg:pb-0 ${isPublicRoute ? "" : "lg:pl-[17rem]"}`}>
       {!isPublicRoute && (
-        <aside className="app-sidebar fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r px-5 py-6 lg:flex">
+        <aside className="app-sidebar fixed inset-y-0 left-0 z-30 hidden w-[17rem] flex-col border-r px-4 py-5 lg:flex">
           <Link
             href="/dashboard"
-            className="group flex min-w-0 items-center gap-3 rounded-xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-slate-500"
+            className="group flex min-w-0 items-center gap-3 rounded-2xl border border-white/80 bg-white/70 p-3 shadow-[0_4px_16px_rgba(31,41,55,0.04)] transition-colors hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-slate-500"
           >
             <Image
               src="/daily-work-icon.png"
@@ -125,85 +150,78 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
               width={40}
               height={40}
               unoptimized
-              className="size-10 rounded-xl object-cover shadow-md shadow-indigo-950/10 ring-1 ring-white transition-transform group-hover:scale-[1.03]"
+              className="size-11 rounded-[14px] object-cover shadow-md shadow-indigo-950/10 ring-1 ring-white transition-transform group-hover:scale-[1.03]"
               priority
             />
             <span className="min-w-0">
-              <span className="block truncate text-base font-bold leading-tight tracking-tight text-slate-950">Daily Work</span>
-              <span className="mt-1 block text-[11px] leading-tight tracking-wide text-slate-500">
+              <span className="block truncate text-[15px] font-extrabold leading-tight tracking-tight text-slate-950">Your Daily</span>
+              <span className="mt-1 block text-[11px] leading-tight text-slate-500">
                 {t("Your work, organized")}
               </span>
             </span>
           </Link>
-          <nav aria-label={t("Main navigation")} className="mt-10 flex-1">
-            <p className="mb-3 px-3 text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400">{t("Workspace")}</p>
-            <ul className="space-y-1">
-            {visibleNavigation.map(({ label, href, icon: Icon }) => {
-              const active = isRouteActive(pathname, href);
-              return (
-                <li key={href}>
-                <Link
-                  href={href}
-                  aria-current={active ? "page" : undefined}
-                  className={`group flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-semibold transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 ${
-                    active
-                      ? "bg-indigo-50 text-indigo-700 shadow-sm shadow-indigo-950/5"
-                      : "text-slate-500 hover:bg-slate-100 hover:text-slate-900"
-                  }`}
-                >
-                  <Icon
-                    size={18}
-                    strokeWidth={active ? 2.2 : 1.8}
-                    aria-hidden="true"
-                    className={`shrink-0 transition-transform duration-200 group-hover:translate-x-0.5 motion-reduce:transform-none ${active ? "nav-active-icon" : ""}`}
-                  />
-                  <span>{t(label)}</span>
-                </Link>
-                </li>
-              );
-            })}
-            </ul>
+          <nav aria-label={t("Main navigation")} className="mt-9 flex-1">
+            <div className="space-y-6">
+              {sidebarNavigationGroups.map(({ label: groupLabel, items }) => (
+                <section key={groupLabel} aria-label={t(groupLabel)}>
+                  {groupLabel === "Overtime" ? (
+                    <button
+                      type="button"
+                      aria-expanded={overtimeOpen}
+                      aria-controls="sidebar-overtime-links"
+                      onClick={() => setOvertimeOpen((open) => !open)}
+                      className="mb-1 flex min-h-9 w-full items-center justify-between rounded-lg px-3 text-left text-[10px] font-extrabold uppercase tracking-[0.17em] text-slate-400 transition-colors hover:bg-white/70 hover:text-slate-600 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-indigo-500"
+                    >
+                      <span>{t(groupLabel)}</span>
+                      <ChevronDown size={15} aria-hidden="true" className={`transition-transform duration-200 ${overtimeOpen ? "rotate-180" : ""}`} />
+                    </button>
+                  ) : (
+                    <p className="mb-2.5 px-3 text-[10px] font-extrabold uppercase tracking-[0.17em] text-slate-400">{t(groupLabel)}</p>
+                  )}
+                  {(groupLabel !== "Overtime" || overtimeOpen) && <ul id={groupLabel === "Overtime" ? "sidebar-overtime-links" : undefined} className="space-y-1.5">
+                    {items.map(({ label, href, icon: Icon }) => {
+                      const active = isRouteActive(pathname, href);
+                      return (
+                        <li key={href}>
+                          <Link
+                            href={href}
+                            aria-current={active ? "page" : undefined}
+                            className={`group relative flex min-h-12 items-center gap-3 overflow-hidden rounded-xl border px-3.5 text-[13px] font-bold transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 ${
+                              active
+                                ? "border-indigo-100 bg-gradient-to-r from-indigo-50 to-white text-indigo-700 shadow-[0_3px_10px_rgba(67,56,202,0.07)]"
+                                : "border-transparent text-slate-500 hover:border-slate-200/80 hover:bg-white/80 hover:text-slate-900"
+                            }`}
+                          >
+                            {active && <span aria-hidden="true" className="absolute inset-y-2.5 left-0 w-[3px] rounded-r-full bg-indigo-600" />}
+                            <span className={`flex size-8 shrink-0 items-center justify-center rounded-lg transition-colors ${active ? "bg-white text-indigo-600 shadow-sm" : "bg-slate-100/80 text-slate-500 group-hover:bg-white group-hover:text-slate-700"}`}>
+                              <Icon size={17} strokeWidth={active ? 2.2 : 1.9} aria-hidden="true" className={active ? "nav-active-icon" : ""} />
+                            </span>
+                            <span className="flex-1">{t(label)}</span>
+                            {active && <span aria-hidden="true" className="size-1.5 rounded-full bg-indigo-500" />}
+                          </Link>
+                        </li>
+                      );
+                    })}
+                  </ul>}
+                </section>
+              ))}
+            </div>
           </nav>
-          <div className="border-t border-slate-200/80 pt-5">
-            <div role="group" aria-label={t("Language")} className="flex h-10 items-center justify-center gap-2 rounded-xl bg-slate-100/80 px-2">
-              <button
-                type="button"
-                aria-pressed={language === "en"}
-                onClick={() => setLanguage("en")}
-                className={`text-xs font-extrabold tracking-wide transition-colors focus-visible:rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-500 ${language === "en" ? "text-slate-800" : "text-slate-400 hover:text-slate-600"}`}
-              >
-                EN
-              </button>
-              <button
-                type="button"
-                role="switch"
-                aria-label={t("Language")}
-                aria-checked={language === "km"}
-                onClick={() => setLanguage(language === "en" ? "km" : "en")}
-                className="relative h-9 w-[4.25rem] shrink-0 rounded-full border border-slate-200 bg-slate-100 p-1 shadow-inner transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500"
-              >
-                <span
-                  aria-hidden="true"
-                  className={`absolute left-1 top-1 flex size-[27px] items-center justify-center rounded-full border border-white/90 bg-white text-[19px] leading-none shadow-[0_2px_6px_rgba(15,23,42,0.2)] transition-transform duration-300 ease-out motion-reduce:transition-none ${language === "km" ? "translate-x-8" : "translate-x-0"}`}
+          <div className="border-t border-slate-200/80 pt-4">
+            <p className="mb-2 px-1 text-[10px] font-extrabold uppercase tracking-[0.17em] text-slate-400">{t("Language")}</p>
+            <div role="group" aria-label={t("Language")} className="grid grid-cols-2 gap-1 rounded-xl border border-slate-200/80 bg-slate-100/70 p-1">
+              {(["en", "km"] as const).map((code) => (
+                <button
+                  key={code}
+                  type="button"
+                  aria-pressed={language === code}
+                  onClick={() => setLanguage(code)}
+                  className={`flex h-9 items-center justify-center gap-2 rounded-lg px-2 text-xs font-bold transition-all focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-indigo-500 ${language === code ? "bg-white text-slate-800 shadow-sm" : "text-slate-500 hover:text-slate-800"}`}
                 >
-                  <Image
-                    src={language === "en" ? "/flag/en.png" : "/flag/kh.png"}
-                    alt=""
-                    width={22}
-                    height={22}
-                    unoptimized
-                    className="size-[22px] rounded-full object-cover"
-                  />
-                </span>
-              </button>
-              <button
-                type="button"
-                aria-pressed={language === "km"}
-                onClick={() => setLanguage("km")}
-                className={`text-xs font-extrabold tracking-wide transition-colors focus-visible:rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-500 ${language === "km" ? "text-slate-800" : "text-slate-400 hover:text-slate-600"}`}
-              >
-                ខ្មែរ
-              </button>
+                  <Image src={code === "en" ? "/flag/en.png" : "/flag/kh.png"} alt="" width={18} height={18} unoptimized className="size-[18px] rounded-full object-cover" />
+                  <span>{code === "en" ? "English" : "ខ្មែរ"}</span>
+                </button>
+              ))}
             </div>
           </div>
         </aside>

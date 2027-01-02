@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import HomePageClient from "@/app/HomePageClient";
 
-const pageTitle = "Daily Work — Work Hours and Wellness Tracker";
+const pageTitle = "Your Daily — Work Hours and Wellness Tracker";
 const pageDescription = "Track work hours and projects, review overtime estimates, and build daily water, eye-break, and movement reminders in one personal workspace.";
 
 export const metadata: Metadata = {

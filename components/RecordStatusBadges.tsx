@@ -17,9 +17,11 @@ const submitStatusBadge: Record<SubmitStatus, { label: string; className: string
 export default function RecordStatusBadges({
   bookingStatus,
   submitStatus,
+  compact = false,
 }: {
   bookingStatus: BookingStatus;
   submitStatus: SubmitStatus;
+  compact?: boolean;
 }) {
   const { t } = useLanguage();
   const badges = [
@@ -28,7 +30,7 @@ export default function RecordStatusBadges({
   ];
 
   return (
-    <div className="mt-1 flex flex-wrap gap-1">
+    <div className={`${compact ? "" : "mt-1"} flex flex-wrap gap-1`}>
       {badges.map(({ label, className }) => (
         <span
           key={label}

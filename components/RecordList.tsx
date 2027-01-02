@@ -1,12 +1,11 @@
 import Link from "next/link";
 import { Button, Checkbox, Grid, Pagination, Skeleton } from "antd";
-import { ArrowRight, CalendarDays, ChevronLeft, ChevronRight, Clock3, Pencil, Trash2 } from "lucide-react";
+import { ArrowRight, CalendarDays, ChevronLeft, ChevronRight, Clock3, FolderKanban, ListTodo, Pencil, Trash2 } from "lucide-react";
 import type { IRecordResponse } from "@/shares/dtos/record/recordResponse";
 import { formatTime } from "@/utils/datetime";
 import { getRecordDayType } from "@/utils/workday-type";
 import RecordStatusBadges from "@/components/RecordStatusBadges";
 import { useLanguage } from "@/i18n/LanguageProvider";
-import RecordBonusEstimate from "@/components/RecordBonusEstimate";
 
 interface RecordListProps {
   data: IRecordResponse[];
@@ -32,6 +31,47 @@ const formatTotal = (value: number | null) => {
   return `${Math.floor(value / 60)}h ${value % 60}m`;
 };
 
+function ProjectTaskDetails({ record }: { record: IRecordResponse }) {
+  const { t } = useLanguage();
+  const projects = record.projects?.length
+    ? record.projects
+    : record.project
+      ? [record.project]
+      : [];
+  const visibleProjects = projects.slice(0, 2);
+  const additionalProjectCount = projects.length - visibleProjects.length;
+
+  return (
+    <div className="min-w-0 space-y-1" title={[...projects, record.task].filter(Boolean).join(" · ") || undefined}>
+      <div className="flex min-w-0 items-start gap-2">
+        <span className="flex shrink-0 items-center gap-1 pt-0.5 text-[9px] font-bold uppercase tracking-wide text-slate-400">
+          <FolderKanban size={11} aria-hidden="true" />{t("Project")}
+        </span>
+        <div className="flex min-w-0 flex-wrap gap-1">
+          {visibleProjects.length ? visibleProjects.map((name, index) => (
+            <span key={`${name}-${index}`} className="max-w-full truncate rounded-md bg-indigo-50 px-1.5 py-0.5 text-[10px] font-semibold leading-4 text-indigo-700 ring-1 ring-inset ring-indigo-100">
+              {name}
+            </span>
+          )) : <span className="text-[11px] text-slate-400">{t("No project")}</span>}
+          {additionalProjectCount > 0 && (
+            <span className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold leading-4 text-slate-600" aria-label={`${additionalProjectCount} ${t("more projects")}`}>
+              +{additionalProjectCount}
+            </span>
+          )}
+        </div>
+      </div>
+      <div className="flex min-w-0 items-start gap-2">
+        <span className="flex shrink-0 items-center gap-1 pt-0.5 text-[9px] font-bold uppercase tracking-wide text-slate-400">
+          <ListTodo size={11} aria-hidden="true" />{t("Task")}
+        </span>
+        <p className="min-w-0 text-[11px] leading-4 text-slate-600">
+          {record.task || t("No task details")}
+        </p>
+      </div>
+    </div>
+  );
+}
+
 function LoadingRecords() {
   const { t } = useLanguage();
   return (
@@ -39,11 +79,12 @@ function LoadingRecords() {
       {[0, 1, 2].map((item) => (
         <div
           key={item}
-          className="grid gap-3 px-4 py-3.5 md:grid-cols-[1fr_1fr_1.3fr_auto] md:items-center md:px-5"
+          className="grid gap-3 px-4 py-3.5 md:grid-cols-[minmax(0,0.8fr)_minmax(0,0.9fr)_minmax(0,1.55fr)_minmax(0,1.2fr)_auto] md:items-center md:px-5"
         >
           <Skeleton active title={{ width: "45%" }} paragraph={{ rows: 1, width: "65%" }} />
           <Skeleton active title={false} paragraph={{ rows: 1, width: "75%" }} />
           <Skeleton active title={{ width: "35%" }} paragraph={{ rows: 1, width: "70%" }} />
+          <Skeleton active title={false} paragraph={{ rows: 1, width: "80%" }} />
           <Skeleton.Button active size="small" />
         </div>
       ))}
@@ -85,10 +126,11 @@ export default function RecordList({
         <LoadingRecords />
       ) : hasRecords ? (
         <>
-          <div className="hidden grid-cols-[1fr_1fr_1.3fr_auto] gap-3 border-b border-slate-100 bg-slate-50/80 px-5 py-2 text-[10px] font-semibold uppercase tracking-wide text-slate-500 md:grid">
+          <div className="hidden grid-cols-[minmax(0,0.8fr)_minmax(0,0.9fr)_minmax(0,1.55fr)_minmax(0,1.2fr)_auto] gap-3 border-b border-slate-100 bg-slate-50/80 px-5 py-2 text-[10px] font-semibold uppercase tracking-wide text-slate-500 md:grid">
             <span>{t("Work date")}</span>
             <span>{t("Hours")}</span>
             <span>{t("Project & task")}</span>
+            <span>{t("Status")}</span>
             <span className="pr-1">{t("Duration")}</span>
           </div>
 
@@ -109,7 +151,7 @@ export default function RecordList({
                     onView(record);
                   }
                 }}
-                className="group flex cursor-pointer items-start gap-2 px-3.5 py-2.5 transition-colors hover:bg-slate-50/70 focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-slate-500 sm:gap-3 sm:px-5 md:py-3"
+                className="group flex cursor-pointer items-start gap-2 px-3.5 py-2 transition-colors hover:bg-slate-50/70 focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-slate-500 sm:gap-3 sm:px-5"
               >
                 <Checkbox
                   aria-label={`Select OT Record from ${record.workDate}`}
@@ -165,20 +207,19 @@ export default function RecordList({
                       />
                     </div>
                   </div>
-                  <div className="mt-0.5 flex min-w-0 items-center justify-between gap-2 text-[11px] leading-4">
-                    <p className="min-w-0 truncate font-medium text-slate-700">
-                      {[...(record.projects?.length ? record.projects : record.project ? [record.project] : []), record.task].filter(Boolean).join(" · ") || t("No project or task")}
-                    </p>
+                  <div className="mt-1.5 grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-1.5">
+                    <ProjectTaskDetails record={record} />
                     <p className="flex shrink-0 items-center gap-1 whitespace-nowrap tabular-nums text-slate-500">
                       <Clock3 size={12} aria-hidden="true" />
-                          {formatTime(record.startTime)}–{record.endTime ? formatTime(record.endTime) : <span className="ml-1 inline-flex rounded-full bg-amber-50 px-1.5 py-0.5 text-[9px] font-semibold text-amber-700 ring-1 ring-inset ring-amber-200">{t("In progress")}</span>}
+                      {formatTime(record.startTime)}–{record.endTime ? formatTime(record.endTime) : <span className="ml-1 inline-flex rounded-full bg-amber-50 px-1.5 py-0.5 text-[9px] font-semibold text-amber-700 ring-1 ring-inset ring-amber-200">{t("In progress")}</span>}
                     </p>
+                    <div className="col-span-2 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
+                      <RecordStatusBadges bookingStatus={record.bookingStatus} submitStatus={record.submitStatus} compact />
+                    </div>
                   </div>
-                  <RecordStatusBadges bookingStatus={record.bookingStatus} submitStatus={record.submitStatus} />
-                  <RecordBonusEstimate record={record} />
                 </div>
 
-                <div className="hidden md:grid md:grid-cols-[1fr_1fr_1.3fr_auto] md:items-center md:gap-3">
+                <div className="hidden md:grid md:grid-cols-[minmax(0,0.8fr)_minmax(0,0.9fr)_minmax(0,1.55fr)_minmax(0,1.2fr)_auto] md:items-center md:gap-3">
                   <div className="flex min-w-0 items-center gap-2.5">
                     <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-600">
                       <CalendarDays size={15} aria-hidden="true" />
@@ -202,16 +243,11 @@ export default function RecordList({
                   </div>
 
                   <div className="min-w-0 md:pr-2">
-                    <p className="truncate text-[13px] font-medium text-slate-800">
-                      {(record.projects?.length ? record.projects.join(", ") : record.project) || record.task || t("No project or task")}
-                    </p>
-                    <p className="truncate text-[11px] text-slate-500">
-                      {(record.projects?.length || record.project) && record.task
-                        ? record.task
-                        : (record.projects?.length || record.project) ? t("No task details") : t("Add project or task details")}
-                    </p>
-                    <RecordStatusBadges bookingStatus={record.bookingStatus} submitStatus={record.submitStatus} />
-                    <RecordBonusEstimate record={record} />
+                    <ProjectTaskDetails record={record} />
+                  </div>
+
+                  <div className="min-w-0">
+                    <RecordStatusBadges bookingStatus={record.bookingStatus} submitStatus={record.submitStatus} compact />
                   </div>
 
                   <div className="flex items-center justify-between border-t border-slate-100 pt-2 md:justify-end md:border-0 md:pt-0">
@@ -239,6 +275,7 @@ export default function RecordList({
                       />
                     </div>
                   </div>
+
                 </div>
 
                 </div>

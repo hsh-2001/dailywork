@@ -761,7 +761,7 @@ export async function runDueReminders(now = new Date(), env?: CloudflareEnv) {
         ? ["", formatTelegramMessage(schedule.description)]
         : []),
       "",
-      "<i>Daily reminder · Daily Work</i>",
+      "<i>Daily reminder · Your Daily</i>",
     ].join("\n");
     const sent = await sendTelegramMessage(
       schedule.telegramChatId,
