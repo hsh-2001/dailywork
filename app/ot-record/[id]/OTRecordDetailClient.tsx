@@ -12,6 +12,7 @@ import type { ReactNode } from "react";
 import { useMemo } from "react";
 import type { IRecordResponse } from "@/shares/dtos/record/recordResponse";
 import RecordBonusEstimate from "@/components/RecordBonusEstimate";
+import { useAuthSession } from "@/hooks/auth-session.hook";
 
 const formatTotal = (minutes: number | null) =>
   minutes == null ? "—" : `${Math.floor(minutes / 60)}h ${minutes % 60}m`;
@@ -22,6 +23,8 @@ const formatStatus = (value: string) =>
 export default function OTRecordDetailClient({ recordParam }: { recordParam: string | null }) {
   const { t } = useLanguage();
   const router = useRouter();
+  const authSession = useAuthSession();
+  const canUpdate = authSession.data?.role === "ADMIN" || authSession.data?.permissions.includes("overtime.update") === true;
   const record = useMemo<IRecordResponse | null>(() => {
     if (!recordParam) return null;
     try {
@@ -55,10 +58,10 @@ export default function OTRecordDetailClient({ recordParam }: { recordParam: str
                 <h1 className="mt-1 text-xl font-semibold tracking-tight text-slate-950">{record.workDate}</h1>
                 <div className="mt-2"><RecordStatusBadges bookingStatus={record.bookingStatus} submitStatus={record.submitStatus} /></div>
               </div>
-              <Button icon={<Pencil size={15} />} onClick={() => {
+              {canUpdate && <Button icon={<Pencil size={15} />} onClick={() => {
                 const query = new URLSearchParams({ record: JSON.stringify(record) });
                 router.push(`/ot-record/add?${query.toString()}`);
-              }}>{t("Edit OT Record")}</Button>
+              }}>{t("Edit OT Record")}</Button>}
             </header>
 
             <div className="grid gap-x-8 sm:grid-cols-2">

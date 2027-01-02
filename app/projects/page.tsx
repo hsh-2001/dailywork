@@ -22,6 +22,7 @@ import {
 import { FolderKanban, Pencil, Plus } from "lucide-react";
 import { useState } from "react";
 import { useLanguage } from "@/i18n/LanguageProvider";
+import { useAuthSession } from "@/hooks/auth-session.hook";
 
 interface ProjectFormValues {
   name: string;
@@ -31,6 +32,9 @@ interface ProjectFormValues {
 
 export default function ProjectsPage() {
   const { t } = useLanguage();
+  const authSession = useAuthSession();
+  const canCreate = authSession.data?.role === "ADMIN" || authSession.data?.permissions.includes("overtime.create") === true;
+  const canUpdate = authSession.data?.role === "ADMIN" || authSession.data?.permissions.includes("overtime.update") === true;
   const [form] = Form.useForm<ProjectFormValues>();
   const projectsQuery = useProjects();
   const createProject = useCreateProject();
@@ -111,7 +115,7 @@ export default function ProjectsPage() {
               {t("Manage projects available in your OT Records.")}
             </p>
           </div>
-          <Button
+          {canCreate && <Button
             type="primary"
             size="middle"
             icon={<Plus size={16} />}
@@ -121,7 +125,7 @@ export default function ProjectsPage() {
             className="shrink-0 !h-10 !rounded-xl !px-4"
           >
             {t("Add project")}
-          </Button>
+          </Button>}
         </header>
 
         {!projectsQuery.isError &&
@@ -206,14 +210,14 @@ export default function ProjectsPage() {
                 <p className="mt-1 text-sm text-slate-500">
                   {t("Add a project to select it in an OT Record.")}
                 </p>
-                <Button
+                {canCreate && <Button
                   type="primary"
                   icon={<Plus size={16} />}
                   onClick={openCreate}
                   className="mt-4"
                 >
                   {t("Add project")}
-                </Button>
+                </Button>}
               </div>
             ) : (
               <ul className="divide-y divide-slate-100">
@@ -252,13 +256,13 @@ export default function ProjectsPage() {
                         </p>
                       )}
                     </div>
-                    <Button
+                    {canUpdate && <Button
                       aria-label={`${t("Edit")} ${project.name}`}
                       icon={<Pencil size={15} />}
                       onClick={() => openEdit(project)}
                     >
                       <span className="hidden sm:inline">{t("Edit")}</span>
-                    </Button>
+                    </Button>}
                   </li>
                 ))}
               </ul>

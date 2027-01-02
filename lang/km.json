@@ -921,5 +921,8 @@
   "View and manage personal income and outcome records.": "មើល និងគ្រប់គ្រងកំណត់ត្រាប្រាក់ចំណូល និងចំណាយផ្ទាល់ខ្លួន។",
   "Use OT Records, projects, and overtime estimates.": "ប្រើកំណត់ត្រាម៉ោងបន្ថែម គម្រោង និងការប៉ាន់ស្មានម៉ោងបន្ថែម។",
   "Open personal settings.": "បើកការកំណត់ផ្ទាល់ខ្លួន។",
-  "View and manage user accounts and permissions.": "មើល និងគ្រប់គ្រងគណនីអ្នកប្រើប្រាស់ និងសិទ្ធិប្រើប្រាស់។"
+  "View and manage user accounts and permissions.": "មើល និងគ្រប់គ្រងគណនីអ្នកប្រើប្រាស់ និងសិទ្ធិប្រើប្រាស់។",
+  "Feature": "មុខងារ",
+  "Create": "បង្កើត",
+  "Create, update, and delete require View access. Dashboard and Settings view access stay enabled.": "ការបង្កើត ការធ្វើបច្ចុប្បន្នភាព និងការលុប ត្រូវការសិទ្ធិមើល។ សិទ្ធិមើលផ្ទាំងគ្រប់គ្រង និងការកំណត់នៅតែបើក។"
 }

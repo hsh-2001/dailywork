@@ -2,7 +2,7 @@ import db from "@/db/db";
 import { moneySettingsTable } from "@/db/tables/money_settings";
 import { MONTHLY_BUDGET_CENTS } from "@/app/tracking-spending/spending-data";
 import { getCurrentAuthUser } from "@/lib/auth/current-user";
-import { canUseBonusFeatures } from "@/lib/auth/permissions";
+import { canPerform } from "@/lib/auth/permissions";
 import { SalaryCurrency } from "@/shares/dtos/salary-settings/salarySettings";
 import { ApiResponse } from "@/shares/types/apiResponse";
 import { eq } from "drizzle-orm";
@@ -17,7 +17,7 @@ export async function GET() {
     if (!user) {
       return ApiResponse.failed("Authentication required", "UNAUTHORIZED", 401);
     }
-    if (!canUseBonusFeatures(user)) return ApiResponse.failed("Overtime tools are not enabled for this account", "FORBIDDEN", 403);
+    if (!canPerform(user, "overtime", "view")) return ApiResponse.failed("Permission denied", "FORBIDDEN", 403);
 
     const settings = await cacheUserData(user.id, "salary-settings", "list", async () => {
       const savedSettings = await db
@@ -57,7 +57,7 @@ export async function PUT(req: NextRequest) {
     if (!user) {
       return ApiResponse.failed("Authentication required", "UNAUTHORIZED", 401);
     }
-    if (!canUseBonusFeatures(user)) return ApiResponse.failed("Overtime tools are not enabled for this account", "FORBIDDEN", 403);
+    if (!canPerform(user, "overtime", "update")) return ApiResponse.failed("Permission denied", "FORBIDDEN", 403);
 
     const parsedBody = await readJsonBody(req);
     if (!parsedBody.ok) return ApiResponse.failed("A valid JSON body is required", "INVALID_INPUT", 400);

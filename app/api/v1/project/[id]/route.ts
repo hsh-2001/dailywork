@@ -1,7 +1,7 @@
 import db from "@/db/db";
 import { projectTable } from "@/db/tables/projects";
 import { getCurrentAuthUser } from "@/lib/auth/current-user";
-import { canUseBonusFeatures } from "@/lib/auth/permissions";
+import { canPerform } from "@/lib/auth/permissions";
 import { ApiResponse } from "@/shares/types/apiResponse";
 import { and, eq } from "drizzle-orm";
 import { NextRequest } from "next/server";
@@ -14,7 +14,7 @@ export async function PUT(req: NextRequest, { params }: RouteContext) {
   try {
     const user = await getCurrentAuthUser();
     if (!user) return ApiResponse.failed("Authentication required", "UNAUTHORIZED", 401);
-    if (!canUseBonusFeatures(user)) return ApiResponse.failed("Overtime tools are not enabled for this account", "FORBIDDEN", 403);
+    if (!canPerform(user, "overtime", "update")) return ApiResponse.failed("Permission denied", "FORBIDDEN", 403);
 
     const { id: rawId } = await params;
     const id = Number(rawId);

@@ -1,5 +1,5 @@
 import { getCurrentAuthUser } from "@/lib/auth/current-user";
-import { canUseBonusFeatures } from "@/lib/auth/permissions";
+import { canPerform } from "@/lib/auth/permissions";
 import { getUserRecordPage } from "@/services/record.server";
 import type { IRecordResponse } from "@/shares/dtos/record/recordResponse";
 import { ApiResponse } from "@/shares/types/apiResponse";
@@ -55,7 +55,7 @@ export async function POST(request: NextRequest) {
   try {
     const user = await getCurrentAuthUser();
     if (!user) return ApiResponse.failed("Authentication required", "UNAUTHORIZED", 401);
-    if (!canUseBonusFeatures(user)) return ApiResponse.failed("Overtime tools are not enabled for this account", "FORBIDDEN", 403);
+    if (!canPerform(user, "overtime", "view")) return ApiResponse.failed("Permission denied", "FORBIDDEN", 403);
     const parsedBody = await readJsonBody(request);
     const body = parsedBody.ok && typeof parsedBody.value === "object" && parsedBody.value !== null
       ? parsedBody.value as { filters?: Filters; sendToTelegram?: boolean }

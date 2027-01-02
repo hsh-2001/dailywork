@@ -115,6 +115,12 @@ export async function PATCH(request: NextRequest) {
       if (!grantedPermissions.includes("dashboard.view") || !grantedPermissions.includes("settings.view")) {
         return ApiResponse.failed("Dashboard and settings access must remain enabled", "INVALID_INPUT", 400);
       }
+      for (const moduleKey of ["daily-tracking", "money-records", "overtime", "settings"]) {
+        const hasModuleAction = grantedPermissions.some((key) => key.startsWith(`${moduleKey}.`) && key !== `${moduleKey}.view`);
+        if (hasModuleAction && !grantedPermissions.includes(`${moduleKey}.view`)) {
+          return ApiResponse.failed("View access is required for other actions", "INVALID_INPUT", 400);
+        }
+      }
       await db.delete(userPermissionsTable).where(eq(userPermissionsTable.userId, userId));
       const selected = available.filter(({ key }) => grantedPermissions?.includes(key));
       if (selected.length > 0) {

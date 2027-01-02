@@ -1,7 +1,7 @@
 import db from "@/db/db";
 import { customSchedulesTable } from "@/db/tables/custom_schedules";
 import { getCurrentAuthUser } from "@/lib/auth/current-user";
-import { hasPermission } from "@/lib/auth/permissions";
+import { canPerform, hasPermission } from "@/lib/auth/permissions";
 import { ApiResponse } from "@/shares/types/apiResponse";
 import { readJsonBody } from "@/app/api/utils/request";
 import { CUSTOM_SCHEDULE_ICON_SET, DEFAULT_CUSTOM_SCHEDULE_ICON } from "@/utils/custom-schedule-icons";
@@ -113,7 +113,7 @@ export async function POST(request: NextRequest) {
   try {
     const user = await getCurrentAuthUser();
     if (!user) return ApiResponse.failed("Authentication required", "UNAUTHORIZED", 401);
-    if (!hasPermission(user, "daily-tracking.view")) return ApiResponse.failed("Permission denied", "FORBIDDEN", 403);
+    if (!canPerform(user, "daily-tracking", "create")) return ApiResponse.failed("Permission denied", "FORBIDDEN", 403);
 
     const parsedBody = await readJsonBody(request);
     if (!parsedBody.ok) {

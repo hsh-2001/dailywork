@@ -47,6 +47,7 @@ import {
 import type { LucideIcon } from "lucide-react";
 import { useTrackingSpending } from "@/hooks/tracking-spending.hook";
 import { useMoneySettings } from "@/hooks/money-settings.hook";
+import { useAuthSession } from "@/hooks/auth-session.hook";
 import ExpenseModal from "./ExpenseModal";
 import MobileDatePicker from "@/components/MobileDatePicker";
 import MobileSelect from "@/components/MobileSelect";
@@ -104,6 +105,10 @@ function getPercentLabel(value: number) {
 export default function SpendingClient() {
   const { message } = AntdApp.useApp();
   const { language, t } = useLanguage();
+  const authSession = useAuthSession();
+  const canCreate = authSession.data?.role === "ADMIN" || authSession.data?.permissions.includes("money-records.create") === true;
+  const canUpdate = authSession.data?.role === "ADMIN" || authSession.data?.permissions.includes("money-records.update") === true;
+  const canDelete = authSession.data?.role === "ADMIN" || authSession.data?.permissions.includes("money-records.delete") === true;
   const screens = Grid.useBreakpoint();
   const isMobile = screens.md === false;
   const locale = language === "km" ? "km-KH" : "en-US";
@@ -278,6 +283,36 @@ export default function SpendingClient() {
     }
   };
 
+  const actionColumn: TableColumnsType<Expense>[number] = {
+    title: t("Actions"),
+    key: "actions",
+    width: 100,
+    align: "right",
+    render: (_value: unknown, expense: Expense) => (
+      <div className="flex justify-end gap-1">
+        {canUpdate && <Tooltip title={t("Edit transaction")}>
+          <Button
+            type="text"
+            size="middle"
+            aria-label={`Edit ${expense.name}`}
+            icon={<Pencil size={15} />}
+            onClick={() => openEditExpense(expense)}
+          />
+        </Tooltip>}
+        {canDelete && <Tooltip title={t("Delete transaction")}>
+          <Button
+            type="text"
+            danger
+            size="middle"
+            aria-label={`Delete ${expense.name}`}
+            icon={<Trash2 size={15} />}
+            onClick={() => confirmDelete(expense)}
+          />
+        </Tooltip>}
+      </div>
+    ),
+  };
+
   const columns: TableColumnsType<Expense> = [
     {
       title: t("Date"),
@@ -362,35 +397,7 @@ export default function SpendingClient() {
       width: 100,
       render: () => <Tag color="green" className="!mr-0 rounded-full! px-2.5!">{t("Paid")}</Tag>,
     },
-    {
-      title: t("Actions"),
-      key: "actions",
-      width: 100,
-      align: "right",
-      render: (_value: unknown, expense) => (
-        <div className="flex justify-end gap-1">
-          <Tooltip title={t("Edit transaction")}>
-            <Button
-              type="text"
-              size="middle"
-              aria-label={`Edit ${expense.name}`}
-              icon={<Pencil size={15} />}
-              onClick={() => openEditExpense(expense)}
-            />
-          </Tooltip>
-          <Tooltip title={t("Delete transaction")}>
-            <Button
-              type="text"
-              danger
-              size="middle"
-              aria-label={`Delete ${expense.name}`}
-              icon={<Trash2 size={15} />}
-              onClick={() => confirmDelete(expense)}
-            />
-          </Tooltip>
-        </div>
-      ),
-    },
+    ...(canUpdate || canDelete ? [actionColumn] : []),
   ];
 
   const comparisonDetail = percentChange === null ? (
@@ -453,9 +460,9 @@ export default function SpendingClient() {
             <Button size="middle" icon={<ArrowDownToLine size={16} />} onClick={() => setExportDialogOpen(true)} className={secondaryActionClass} disabled={!isReady || Boolean(loadError) || monthExpenses.length === 0}>
               {t("Export CSV")}
             </Button>
-            <Button size="middle" type="primary" icon={<Plus size={16} />} onClick={openNewExpense} className={primaryActionClass}>
+            {canCreate && <Button size="middle" type="primary" icon={<Plus size={16} />} onClick={openNewExpense} className={primaryActionClass}>
               {t("Add transaction")}
-            </Button>
+            </Button>}
           </div>
         </header>
 

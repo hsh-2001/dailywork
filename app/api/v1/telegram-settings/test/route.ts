@@ -8,7 +8,7 @@ export async function POST() {
     const user = await getCurrentAuthUser();
     if (!user)
       return ApiResponse.failed("Authentication required", "UNAUTHORIZED", 401);
-    if (!hasPermission(user, "settings.view")) return ApiResponse.failed("Permission denied", "FORBIDDEN", 403);
+    if (!hasPermission(user, "settings.update")) return ApiResponse.failed("Permission denied", "FORBIDDEN", 403);
 
     const settings = await getWaterTrackingConfig(user.id);
     const chatId = settings.telegramChatId?.trim();

@@ -6,10 +6,23 @@ import type { AdminRole } from "@/shares/dtos/adminUser";
 export type PermissionKey =
   | "dashboard.view"
   | "daily-tracking.view"
+  | "daily-tracking.create"
+  | "daily-tracking.update"
+  | "daily-tracking.delete"
   | "money-records.view"
+  | "money-records.create"
+  | "money-records.update"
+  | "money-records.delete"
   | "overtime.view"
+  | "overtime.create"
+  | "overtime.update"
+  | "overtime.delete"
   | "settings.view"
+  | "settings.update"
   | "users.manage";
+
+export type PermissionAction = "view" | "create" | "update" | "delete";
+export type PermissionModule = "daily-tracking" | "money-records" | "overtime" | "settings";
 
 export type AuthenticatedUserPermissions = {
   role: AdminRole;
@@ -21,6 +34,12 @@ export const isAdmin = (user: Pick<AuthenticatedUserPermissions, "role">) => use
 
 export function hasPermission(user: AuthenticatedUserPermissions, permission: PermissionKey) {
   return isAdmin(user) || user.permissions.includes(permission);
+}
+
+export function canPerform(user: AuthenticatedUserPermissions, module: PermissionModule, action: PermissionAction) {
+  if (action === "view") return hasPermission(user, `${module}.view` as PermissionKey);
+  return hasPermission(user, `${module}.view` as PermissionKey) &&
+    hasPermission(user, `${module}.${action}` as PermissionKey);
 }
 
 export function canUseBonusFeatures(user: AuthenticatedUserPermissions) {

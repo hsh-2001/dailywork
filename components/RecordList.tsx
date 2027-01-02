@@ -19,9 +19,9 @@ interface RecordListProps {
     pageSize: number;
   };
   onPaginationChange: (pagination: { page: number; pageSize: number }) => void;
-  onEdit: (id: number) => void;
+  onEdit?: (id: number) => void;
   onView: (record: IRecordResponse) => void;
-  onDelete: (id: number) => void;
+  onDelete?: (id: number) => void;
 }
 
 const PAGE_SIZE_OPTIONS = [10, 20, 50, 100];
@@ -187,7 +187,7 @@ export default function RecordList({
                       <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-semibold tabular-nums text-slate-700">
                         {formatTotal(record.totalMinutes)}
                       </span>
-                      <Button
+                      {onEdit && <Button
                         size="small"
                         variant="text"
                         icon={<Pencil size={16} />}
@@ -195,8 +195,8 @@ export default function RecordList({
                         onClick={() => onEdit(record.id)}
                         title={t("Edit OT Record")}
                         className="!h-8 !w-8 !min-w-8 !border-0 !bg-transparent !p-0 !text-slate-500 !shadow-none hover:!bg-transparent hover:!text-slate-900"
-                      />
-                      <Button
+                      />}
+                      {onDelete && <Button
                         size="small"
                         color="danger"
                         variant="text"
@@ -204,7 +204,7 @@ export default function RecordList({
                         aria-label={`Delete OT Record from ${record.workDate}`}
                         onClick={() => onDelete(record.id)}
                         className="!h-8 !min-w-8"
-                      />
+                      />}
                     </div>
                   </div>
                   <div className="mt-1.5 grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-1.5">
@@ -255,7 +255,7 @@ export default function RecordList({
                       {formatTotal(record.totalMinutes)}
                     </span>
                     <div className="ml-2 flex items-center gap-1 md:ml-2">
-                      <Button
+                      {onEdit && <Button
                         size="small"
                         variant="text"
                         icon={<Pencil size={16} />}
@@ -263,8 +263,8 @@ export default function RecordList({
                         onClick={() => onEdit(record.id)}
                         title={t("Edit OT Record")}
                         className="!h-8 !w-8 !min-w-8 !border-0 !bg-transparent !p-0 !text-slate-500 !shadow-none hover:!bg-transparent hover:!text-slate-900"
-                      />
-                      <Button
+                      />}
+                      {onDelete && <Button
                         size="small"
                         color="danger"
                         variant="text"
@@ -272,7 +272,7 @@ export default function RecordList({
                         aria-label={`Delete OT Record from ${record.workDate}`}
                         onClick={() => onDelete(record.id)}
                         className="!h-8 !min-w-8"
-                      />
+                      />}
                     </div>
                   </div>
 

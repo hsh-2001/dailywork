@@ -19,9 +19,11 @@ import { useEffect, useMemo, useState } from "react";
 import { isAxiosError } from "axios";
 import { getRemarkDayType } from "@/utils/workday-type";
 import { useLanguage } from "@/i18n/LanguageProvider";
+import { useAuthSession } from "@/hooks/auth-session.hook";
 
 export default function AddRecordClient() {
   const { t } = useLanguage();
+  const authSession = useAuthSession();
   const router = useRouter();
   const recordParam = useSearchParams().get("record");
   const record = useMemo<IRecordResponse | null>(() => {
@@ -33,12 +35,17 @@ export default function AddRecordClient() {
       return null;
     }
   }, [recordParam]);
+  const canModifyRecord = authSession.data?.role === "ADMIN" || authSession.data?.permissions.includes(record ? "overtime.update" : "overtime.create") === true;
   const [form] = Form.useForm<OTRecordFormValues>();
   const createMutation = useCreateRecord();
   const updateMutation = useUpdateRecord();
   const projectsQuery = useProjects();
   const [submitError, setSubmitError] = useState<string | null>(null);
   const isPending = createMutation.isPending || updateMutation.isPending;
+
+  useEffect(() => {
+    if (authSession.isSuccess && authSession.data && !canModifyRecord) router.replace("/ot-record");
+  }, [authSession.data, authSession.isSuccess, canModifyRecord, router]);
 
   useEffect(() => {
     if (record) {

@@ -253,5 +253,11 @@
   "View and manage personal income and outcome records.": "View and manage personal income and outcome records.",
   "Use OT Records, projects, and overtime estimates.": "Use OT Records, projects, and overtime estimates.",
   "Open personal settings.": "Open personal settings.",
-  "View and manage user accounts and permissions.": "View and manage user accounts and permissions."
+  "View and manage user accounts and permissions.": "View and manage user accounts and permissions.",
+  "Feature": "Feature",
+  "View": "View",
+  "Create": "Create",
+  "Update": "Update",
+  "Delete": "Delete",
+  "Create, update, and delete require View access. Dashboard and Settings view access stay enabled.": "Create, update, and delete require View access. Dashboard and Settings view access stay enabled."
 }

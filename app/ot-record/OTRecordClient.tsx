@@ -22,6 +22,7 @@ import type { RecordFilters } from "@/shares/dtos/record/recordFilters";
 import type { Dayjs } from "dayjs";
 import { formatTime } from "@/utils/datetime";
 import { useLanguage } from "@/i18n/LanguageProvider";
+import { useAuthSession } from "@/hooks/auth-session.hook";
 
 const formatTotal = (minutes: number | null) =>
   minutes == null ? "—" : `${Math.floor(minutes / 60)}h ${minutes % 60}m`;
@@ -31,6 +32,10 @@ const statusLabel = (status: string) =>
 
 export default function OTRecordClient() {
   const { t } = useLanguage();
+  const authSession = useAuthSession();
+  const canCreate = authSession.data?.role === "ADMIN" || authSession.data?.permissions.includes("overtime.create") === true;
+  const canUpdate = authSession.data?.role === "ADMIN" || authSession.data?.permissions.includes("overtime.update") === true;
+  const canDelete = authSession.data?.role === "ADMIN" || authSession.data?.permissions.includes("overtime.delete") === true;
   const { modal, notification } = App.useApp();
   const router = useRouter();
   const [pagination, setPagination] = useState({ page: 1, pageSize: 10 });
@@ -225,7 +230,7 @@ export default function OTRecordClient() {
             >
               <span className="hidden sm:inline">{t("Export CSV")}</span>
             </Button>
-            <Link href="/ot-record/add" className="shrink-0">
+            {canCreate && <Link href="/ot-record/add" className="shrink-0">
               <Button
                 type="primary"
                 icon={<Plus size={16} />}
@@ -236,7 +241,7 @@ export default function OTRecordClient() {
               >
                 {t("Add OT Record")}
               </Button>
-            </Link>
+            </Link>}
           </div>
         </header>
 
@@ -642,21 +647,21 @@ export default function OTRecordClient() {
                 <RecordList
                   data={data?.data ?? []}
                   selectedIds={selectedIds}
-                  selectionDisabled={isUpdatingStatuses}
+                  selectionDisabled={!canUpdate || isUpdatingStatuses}
                   onSelectionChange={handleSelectionChange}
                   pagination={pagination}
                   isLoading={isLoading}
                   total={total}
                   onPaginationChange={handlePaginationChange}
-                  onEdit={(id: number) => {
+                  onEdit={canUpdate ? (id: number) => {
                     const record = data?.data.find((item: IRecordResponse) => item.id === id);
                     if (record) handleEdit(record);
-                  }}
+                  } : undefined}
                   onView={(record: IRecordResponse) => {
                     const query = new URLSearchParams({ record: JSON.stringify(record) });
                     router.push(`/ot-record/detail?${query.toString()}`);
                   }}
-                  onDelete={(id: number) => {
+                  onDelete={canDelete ? (id: number) => {
                     modal.confirm({
                       title: t("Delete OT Record?"),
                       content: t("This can't be undone."),
@@ -675,7 +680,7 @@ export default function OTRecordClient() {
                         }
                       },
                     });
-                  }}
+                  } : undefined}
                 />
               </Spin>
             </div>

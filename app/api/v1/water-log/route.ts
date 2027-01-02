@@ -1,5 +1,5 @@
 import { getCurrentAuthUser } from "@/lib/auth/current-user";
-import { hasPermission } from "@/lib/auth/permissions";
+import { canPerform, hasPermission } from "@/lib/auth/permissions";
 import { ApiResponse } from "@/shares/types/apiResponse";
 import { readJsonBody } from "@/app/api/utils/request";
 import type { NextRequest } from "next/server";
@@ -32,8 +32,6 @@ export async function POST(request: NextRequest) {
   try {
     const user = await getCurrentAuthUser();
     if (!user) return ApiResponse.failed("Authentication required", "UNAUTHORIZED", 401);
-    if (!hasPermission(user, "daily-tracking.view")) return ApiResponse.failed("Permission denied", "FORBIDDEN", 403);
-
     const parsedBody = await readJsonBody(request);
     const body = parsedBody.ok ? parsedBody.value : null;
     if (typeof body !== "object" || body === null || Array.isArray(body)) {
@@ -45,6 +43,8 @@ export async function POST(request: NextRequest) {
     if (typeof amountMl !== "number" || !Number.isInteger(amountMl) || amountMl === 0 || Math.abs(amountMl) > 1000) {
       return ApiResponse.failed("Water amounts are invalid", "INVALID_INPUT", 400);
     }
+    const action = amountMl < 0 ? "update" : "create";
+    if (!canPerform(user, "daily-tracking", action)) return ApiResponse.failed("Permission denied", "FORBIDDEN", 403);
 
     const settings = await getWaterTrackingConfig(user.id);
     const loggedOn = trackingDayKey(settings.resetAt);

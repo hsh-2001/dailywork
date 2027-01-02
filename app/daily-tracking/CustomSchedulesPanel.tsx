@@ -10,6 +10,7 @@ import TelegramMessageInput from "@/components/TelegramMessageInput";
 import MobileDatePicker from "@/components/MobileDatePicker";
 import MobileTimePicker from "@/components/MobileTimePicker";
 import { useLanguage } from "@/i18n/LanguageProvider";
+import { useAuthSession } from "@/hooks/auth-session.hook";
 
 type CustomSchedule = {
   id: number;
@@ -144,6 +145,10 @@ function hasDuplicate(candidate: ScheduleDraft, schedules: CustomSchedule[], exc
 export default function CustomSchedulesPanel() {
   const { notification } = App.useApp();
   const { t } = useLanguage();
+  const authSession = useAuthSession();
+  const canCreate = authSession.data?.role === "ADMIN" || authSession.data?.permissions.includes("daily-tracking.create") === true;
+  const canUpdate = authSession.data?.role === "ADMIN" || authSession.data?.permissions.includes("daily-tracking.update") === true;
+  const canDelete = authSession.data?.role === "ADMIN" || authSession.data?.permissions.includes("daily-tracking.delete") === true;
   const screens = Grid.useBreakpoint();
   // Match the OT Record: use wheel pickers only after the mobile breakpoint is known.
   const isMobile = screens.md === false;
@@ -408,7 +413,7 @@ export default function CustomSchedulesPanel() {
               </Space>
             )}
           </Flex>
-          <Button type="primary" size="middle" icon={<Plus size={16} />} onClick={openCreate}>{t("Add schedule")}</Button>
+          {canCreate && <Button type="primary" size="middle" icon={<Plus size={16} />} onClick={openCreate}>{t("Add schedule")}</Button>}
         </Flex>
       </Card>
 
@@ -422,7 +427,7 @@ export default function CustomSchedulesPanel() {
             image={Empty.PRESENTED_IMAGE_SIMPLE}
             description={t("No custom schedules yet. Add a routine to create your first reminder.")}
           >
-            <Button type="primary" size="middle" icon={<Plus size={16} />} onClick={openCreate}>{t("Add your first schedule")}</Button>
+            {canCreate && <Button type="primary" size="middle" icon={<Plus size={16} />} onClick={openCreate}>{t("Add your first schedule")}</Button>}
           </Empty>
         </Card>
       ) : (
@@ -459,6 +464,7 @@ export default function CustomSchedulesPanel() {
                     <Switch
                       size="small"
                       checked={schedule.enabled}
+                      disabled={!canUpdate}
                       loading={busyScheduleId === schedule.id}
                       aria-label={`${t(schedule.enabled ? "Disable" : "Enable")} ${schedule.title}`}
                       onChange={(enabled) => void toggleSchedule(schedule, enabled)}
@@ -482,7 +488,7 @@ export default function CustomSchedulesPanel() {
                     >
                       {t("View")}
                     </Button>
-                    <Button
+                    {canUpdate && <Button
                       block
                       size="middle"
                       style={{ height: 40, fontSize: 13, paddingInline: 4 }}
@@ -491,8 +497,8 @@ export default function CustomSchedulesPanel() {
                       onClick={() => openEdit(schedule)}
                     >
                       {t("Edit")}
-                    </Button>
-                    <Popconfirm
+                    </Button>}
+                    {canDelete && <Popconfirm
                       title={t("Delete this schedule?")}
                       description={t("This action cannot be undone.")}
                       okText={t("Delete")}
@@ -510,7 +516,7 @@ export default function CustomSchedulesPanel() {
                       >
                         {t("Delete")}
                       </Button>
-                    </Popconfirm>
+                    </Popconfirm>}
                   </div>
                 </article>
               ))}
@@ -531,9 +537,9 @@ export default function CustomSchedulesPanel() {
             columns={[
               { title: t("Routine"), dataIndex: "title", key: "title", render: (_: unknown, schedule) => <Space><span style={{ fontSize: 22 }}>{schedule.icon || DEFAULT_CUSTOM_SCHEDULE_ICON}</span><Text strong>{schedule.title}</Text></Space> },
               { title: t("Time"), dataIndex: "scheduledTime", key: "time", render: (_: unknown, schedule) => <Space orientation="vertical" size={0}><Text>{schedule.scheduledTime}</Text><Text type="secondary">{formatScheduleTiming(schedule, t)}</Text></Space> },
-              { title: t("Status"), key: "status", render: (_: unknown, schedule) => <Space wrap><Switch size="small" checked={schedule.enabled} loading={busyScheduleId === schedule.id} aria-label={`${t(schedule.enabled ? "Disable" : "Enable")} ${schedule.title}`} onChange={(enabled) => void toggleSchedule(schedule, enabled)} /><Tag color={schedule.actionStatus === "done" ? "success" : schedule.actionStatus === "rejected" ? "error" : "default"}>{schedule.actionStatus === "done" ? t("Done") : schedule.actionStatus === "rejected" ? t("Rejected") : t("No response")}</Tag></Space> },
+              { title: t("Status"), key: "status", render: (_: unknown, schedule) => <Space wrap><Switch size="small" checked={schedule.enabled} disabled={!canUpdate} loading={busyScheduleId === schedule.id} aria-label={`${t(schedule.enabled ? "Disable" : "Enable")} ${schedule.title}`} onChange={(enabled) => void toggleSchedule(schedule, enabled)} /><Tag color={schedule.actionStatus === "done" ? "success" : schedule.actionStatus === "rejected" ? "error" : "default"}>{schedule.actionStatus === "done" ? t("Done") : schedule.actionStatus === "rejected" ? t("Rejected") : t("No response")}</Tag></Space> },
               { title: t("Telegram"), key: "telegram", render: (_: unknown, schedule) => <Space><Tag icon={<Bell size={13} />}>{t(schedule.notificationEnabled ? "On" : "Off")}</Tag>{schedule.doneButtonEnabled && <Tag>{t("Done / Reject")}</Tag>}</Space> },
-              { title: t("Actions"), key: "actions", fixed: "right", render: (_: unknown, schedule) => <Space size={0}><Button type="text" icon={<Eye size={16} />} aria-label={`${t("View")} ${schedule.title}`} title={t("View details")} onClick={() => setViewingSchedule(schedule)} /><Button type="text" icon={<Pencil size={16} />} aria-label={`${t("Edit")} ${schedule.title}`} title={t("Edit")} onClick={() => openEdit(schedule)} /><Popconfirm title={t("Delete this schedule?")} description={t("This action cannot be undone.")} okText={t("Delete")} okButtonProps={{ danger: true }} onConfirm={() => deleteSchedule(schedule)}><Button type="text" danger icon={<Trash2 size={16} />} aria-label={`${t("Delete")} ${schedule.title}`} title={t("Delete")} loading={busyScheduleId === schedule.id} /></Popconfirm></Space> },
+              { title: t("Actions"), key: "actions", fixed: "right", render: (_: unknown, schedule) => <Space size={0}><Button type="text" icon={<Eye size={16} />} aria-label={`${t("View")} ${schedule.title}`} title={t("View details")} onClick={() => setViewingSchedule(schedule)} />{canUpdate && <Button type="text" icon={<Pencil size={16} />} aria-label={`${t("Edit")} ${schedule.title}`} title={t("Edit")} onClick={() => openEdit(schedule)} />}{canDelete && <Popconfirm title={t("Delete this schedule?")} description={t("This action cannot be undone.")} okText={t("Delete")} okButtonProps={{ danger: true }} onConfirm={() => deleteSchedule(schedule)}><Button type="text" danger icon={<Trash2 size={16} />} aria-label={`${t("Delete")} ${schedule.title}`} title={t("Delete")} loading={busyScheduleId === schedule.id} /></Popconfirm>}</Space> },
             ]}
           />}
         </Card>

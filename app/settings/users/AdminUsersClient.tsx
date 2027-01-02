@@ -8,6 +8,14 @@ import { useAdminUsers, useUpdateAdminUser } from "@/hooks/admin-users.hook";
 import { useLanguage } from "@/i18n/LanguageProvider";
 import type { AdminPermission, AdminUser } from "@/shares/dtos/adminUser";
 
+const permissionGroups = [
+  { key: "dashboard", label: "Dashboard", actions: ["view"] },
+  { key: "daily-tracking", label: "Daily tracking", actions: ["view", "create", "update", "delete"] },
+  { key: "money-records", label: "Money records", actions: ["view", "create", "update", "delete"] },
+  { key: "overtime", label: "Overtime tools", actions: ["view", "create", "update", "delete"] },
+  { key: "settings", label: "Settings", actions: ["view", "update"] },
+] as const;
+
 export default function AdminUsersClient() {
   const { t } = useLanguage();
   const { message } = AntdApp.useApp();
@@ -148,33 +156,58 @@ function AdminUserCard({
 
         <fieldset className="min-w-0">
           <legend className="mb-1.5 text-xs font-medium text-slate-600">{t("Permissions")}</legend>
-          <div className="grid gap-2 sm:grid-cols-2">
-            {permissions.map((permission) => {
-              const checked = isAdmin || user.permissions.includes(permission.key);
-              return (
-                <label
-                  key={permission.key}
-                  className={`flex min-w-0 items-start gap-2 rounded-lg border px-2.5 py-2 ${checked ? "border-indigo-100 bg-indigo-50/50" : "border-slate-100 bg-white"}`}
-                >
-                  <Checkbox
-                    checked={checked}
-                    disabled={saving || isAdmin || permission.key === "dashboard.view" || permission.key === "settings.view"}
-                    onChange={(event) => {
-                      const nextPermissions = new Set(user.permissions);
-                      if (event.target.checked) nextPermissions.add(permission.key);
-                      else nextPermissions.delete(permission.key);
-                      void onSave({ userId: user.userId, permissions: [...nextPermissions] });
-                    }}
-                    aria-label={t(permission.label)}
-                  />
-                  <span className="min-w-0">
-                    <span className="block text-xs font-medium text-slate-800">{t(permission.label)}</span>
-                    <span className="mt-0.5 block text-[11px] leading-4 text-slate-500">{t(permission.description)}</span>
-                  </span>
-                </label>
-              );
-            })}
+          <div className="overflow-x-auto rounded-lg border border-slate-200">
+            <table className="w-full min-w-[440px] table-fixed text-left">
+              <thead className="bg-slate-50 text-[11px] font-semibold text-slate-500">
+                <tr>
+                  <th scope="col" className="w-[40%] px-3 py-2">{t("Feature")}</th>
+                  {["view", "create", "update", "delete"].map((action) => (
+                    <th scope="col" key={action} className="px-2 py-2 text-center">{t(action[0].toUpperCase() + action.slice(1))}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {permissionGroups.map((group) => (
+                  <tr key={group.key}>
+                    <th scope="row" className="px-3 py-2.5 text-xs font-medium text-slate-800">{t(group.label)}</th>
+                    {["view", "create", "update", "delete"].map((action) => {
+                      const key = `${group.key}.${action}`;
+                      const permission = permissions.find((item) => item.key === key);
+                      const supported = group.actions.some((supportedAction) => supportedAction === action) && !!permission;
+                      const checked = isAdmin || user.permissions.includes(key);
+                      const required = key === "dashboard.view" || key === "settings.view";
+                      return (
+                        <td key={action} className="px-2 py-2.5 text-center">
+                          {supported ? (
+                            <Checkbox
+                              checked={checked}
+                              disabled={saving || isAdmin || required}
+                              onChange={(event) => {
+                                const nextPermissions = new Set(user.permissions);
+                                if (event.target.checked) {
+                                  nextPermissions.add(key);
+                                  if (action !== "view") nextPermissions.add(`${group.key}.view`);
+                                } else if (action === "view") {
+                                  for (const granted of nextPermissions) {
+                                    if (granted === key || granted.startsWith(`${group.key}.`)) nextPermissions.delete(granted);
+                                  }
+                                } else {
+                                  nextPermissions.delete(key);
+                                }
+                                void onSave({ userId: user.userId, permissions: [...nextPermissions] });
+                              }}
+                              aria-label={`${t(group.label)} ${t(action[0].toUpperCase() + action.slice(1))}`}
+                            />
+                          ) : <span className="text-xs text-slate-300" aria-hidden="true">—</span>}
+                        </td>
+                      );
+                    })}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
+          <p className="mt-2 text-[11px] leading-4 text-slate-500">{t("Create, update, and delete require View access. Dashboard and Settings view access stay enabled.")}</p>
           {isAdmin && <p className="mt-2 text-[11px] text-slate-500">{t("Administrator accounts always have all permissions.")}</p>}
         </fieldset>
       </div>
