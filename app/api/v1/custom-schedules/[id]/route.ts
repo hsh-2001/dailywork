@@ -2,6 +2,7 @@ import db from "@/db/db";
 import { customSchedulesTable } from "@/db/tables/custom_schedules";
 import { getCurrentAuthUser } from "@/lib/auth/current-user";
 import { ApiResponse } from "@/shares/types/apiResponse";
+import { readJsonBody } from "@/app/api/utils/request";
 import { CUSTOM_SCHEDULE_ICON_SET, DEFAULT_CUSTOM_SCHEDULE_ICON } from "@/utils/custom-schedule-icons";
 import { scheduleAlreadyPassedToday, todayInAppTimezone } from "@/utils/custom-schedule-time";
 import { and, eq } from "drizzle-orm";
@@ -81,13 +82,11 @@ export async function PUT(
     const id = Number((await context.params).id);
     if (!Number.isInteger(id) || id <= 0) return ApiResponse.failed("Schedule not found", "NOT_FOUND", 404);
 
-    let body: unknown;
-    try {
-      body = await request.json();
-    } catch {
+    const parsedBody = await readJsonBody(request);
+    if (!parsedBody.ok) {
       return ApiResponse.failed("A valid JSON body is required", "INVALID_INPUT", 400);
     }
-    const input = parseScheduleInput(body);
+    const input = parseScheduleInput(parsedBody.value);
     if (!input) return ApiResponse.failed("Check the schedule name, time, date, and repeat days", "INVALID_INPUT", 400);
 
     const existingSchedules = await getCachedCustomSchedules(user.id);

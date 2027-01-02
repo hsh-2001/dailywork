@@ -5,6 +5,7 @@ import { spendingExpensesTable } from "@/db/tables/spending_expenses";
 import { getCurrentAuthUser } from "@/lib/auth/current-user";
 import { getUserSpendingCategories } from "@/lib/spending-categories";
 import { ApiResponse } from "@/shares/types/apiResponse";
+import { readJsonBody } from "@/app/api/utils/request";
 import { parseExpenseInput, toExpenseResponse } from "../validation";
 
 function getExpenseId(request: NextRequest) {
@@ -29,10 +30,8 @@ export async function PUT(request: NextRequest) {
       .limit(1);
     if (!existing) return ApiResponse.failed("Expense not found", "NOT_FOUND", 404);
 
-    let body: unknown;
-    try {
-      body = await request.json();
-    } catch {
+    const parsedBody = await readJsonBody(request);
+    if (!parsedBody.ok) {
       return ApiResponse.failed("Request body must be valid JSON", "INVALID_INPUT", 400);
     }
     const categories = await getUserSpendingCategories(user.id);
@@ -40,7 +39,7 @@ export async function PUT(request: NextRequest) {
       categories.filter(({ isActive }) => isActive).map(({ id }) => id),
     );
     allowedCategoryIds.add(existing.category);
-    const expense = parseExpenseInput(body, allowedCategoryIds);
+    const expense = parseExpenseInput(parsedBody.value, allowedCategoryIds);
     if (!expense) {
       return ApiResponse.failed("Expense details are invalid", "INVALID_INPUT", 400);
     }

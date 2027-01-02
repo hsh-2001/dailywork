@@ -1,5 +1,6 @@
 import { eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
+import { readJsonBody } from "@/app/api/utils/request";
 import db from "@/db/db";
 import { usersTable } from "@/db/tables/users";
 import { verifyPassword } from "@/lib/auth/password";
@@ -7,7 +8,9 @@ import { setSession } from "@/lib/auth/server";
 
 export async function POST(request: Request) {
   try {
-    const body = await request.json() as { email?: unknown; password?: unknown };
+    const parsedBody = await readJsonBody(request);
+    if (!parsedBody.ok) return NextResponse.json({ message: "A valid JSON body is required." }, { status: 400 });
+    const body = parsedBody.value as { email?: unknown; password?: unknown };
     const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
     const password = typeof body.password === "string" ? body.password : "";
     if (!email || !password || email.length > 255 || password.length > 1024) {

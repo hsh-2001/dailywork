@@ -6,6 +6,7 @@ import { getCurrentAuthUser } from "@/lib/auth/current-user";
 import { getUserSpendingCategories } from "@/lib/spending-categories";
 import { getWaterTrackingConfig } from "@/services/daily-tracking-settings.server";
 import { ApiResponse } from "@/shares/types/apiResponse";
+import { readJsonBody } from "@/app/api/utils/request";
 
 const usdCents = (amountCents: number, currency: string) =>
   currency === "KHR" ? amountCents / 4_000 : amountCents;
@@ -50,7 +51,10 @@ export async function POST(request: NextRequest) {
   try {
     const user = await getCurrentAuthUser();
     if (!user) return ApiResponse.failed("Authentication required", "UNAUTHORIZED", 401);
-    const body = await request.json().catch(() => null) as { monthKey?: unknown; sendToTelegram?: unknown } | null;
+    const parsedBody = await readJsonBody(request);
+    const body = parsedBody.ok && typeof parsedBody.value === "object" && parsedBody.value !== null
+      ? parsedBody.value as { monthKey?: unknown; sendToTelegram?: unknown }
+      : null;
     const monthKey = typeof body?.monthKey === "string" ? body.monthKey : "";
     if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(monthKey)) {
       return ApiResponse.failed("A valid report month is required.", "INVALID_INPUT", 400);

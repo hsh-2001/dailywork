@@ -5,6 +5,7 @@ import { ApiResponse } from "@/shares/types/apiResponse";
 import { and, eq } from "drizzle-orm";
 import { NextRequest } from "next/server";
 import { invalidateUserDataCache } from "@/lib/temp-cache";
+import { readJsonBody } from "@/app/api/utils/request";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
@@ -19,7 +20,9 @@ export async function PUT(req: NextRequest, { params }: RouteContext) {
       return ApiResponse.failed("Invalid project ID", "INVALID_INPUT", 400);
     }
 
-    const body: unknown = await req.json();
+    const parsedBody = await readJsonBody(req);
+    if (!parsedBody.ok) return ApiResponse.failed("A valid JSON body is required", "INVALID_INPUT", 400);
+    const body = parsedBody.value;
     if (!body || typeof body !== "object" || !("name" in body)) {
       return ApiResponse.failed("Project name is required", "INVALID_INPUT", 400);
     }

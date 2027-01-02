@@ -2,6 +2,7 @@ import { getCurrentAuthUser } from "@/lib/auth/current-user";
 import { getUserRecordPage } from "@/services/record.server";
 import type { IRecordResponse } from "@/shares/dtos/record/recordResponse";
 import { ApiResponse } from "@/shares/types/apiResponse";
+import { readJsonBody } from "@/app/api/utils/request";
 import { getWaterTrackingConfig } from "@/services/daily-tracking-settings.server";
 import type { NextRequest } from "next/server";
 
@@ -53,7 +54,10 @@ export async function POST(request: NextRequest) {
   try {
     const user = await getCurrentAuthUser();
     if (!user) return ApiResponse.failed("Authentication required", "UNAUTHORIZED", 401);
-    const body = await request.json().catch(() => null) as { filters?: Filters; sendToTelegram?: boolean } | null;
+    const parsedBody = await readJsonBody(request);
+    const body = parsedBody.ok && typeof parsedBody.value === "object" && parsedBody.value !== null
+      ? parsedBody.value as { filters?: Filters; sendToTelegram?: boolean }
+      : null;
     const filters = body?.filters ?? {};
     if ((filters.dateFrom && !/^\d{4}-\d{2}-\d{2}$/.test(filters.dateFrom)) ||
       (filters.dateTo && !/^\d{4}-\d{2}-\d{2}$/.test(filters.dateTo)) ||

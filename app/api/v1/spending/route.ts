@@ -5,6 +5,7 @@ import { spendingExpensesTable } from "@/db/tables/spending_expenses";
 import { getCurrentAuthUser } from "@/lib/auth/current-user";
 import { getUserSpendingCategories } from "@/lib/spending-categories";
 import { ApiResponse } from "@/shares/types/apiResponse";
+import { readJsonBody } from "@/app/api/utils/request";
 import { isValidDate, parseExpenseInput, toExpenseResponse } from "./validation";
 
 export async function GET(request: NextRequest) {
@@ -62,17 +63,15 @@ export async function POST(request: NextRequest) {
     const user = await getCurrentAuthUser();
     if (!user) return ApiResponse.failed("Authentication required", "UNAUTHORIZED", 401);
 
-    let body: unknown;
-    try {
-      body = await request.json();
-    } catch {
+    const parsedBody = await readJsonBody(request);
+    if (!parsedBody.ok) {
       return ApiResponse.failed("Request body must be valid JSON", "INVALID_INPUT", 400);
     }
     const categories = await getUserSpendingCategories(user.id);
     const activeCategoryIds = new Set(
       categories.filter(({ isActive }) => isActive).map(({ id }) => id),
     );
-    const expense = parseExpenseInput(body, activeCategoryIds);
+    const expense = parseExpenseInput(parsedBody.value, activeCategoryIds);
     if (!expense) {
       return ApiResponse.failed("Expense details are invalid", "INVALID_INPUT", 400);
     }

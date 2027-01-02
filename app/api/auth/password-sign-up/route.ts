@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
+import { readJsonBody } from "@/app/api/utils/request";
 import db from "@/db/db";
 import { usersTable } from "@/db/tables/users";
 import { hashPassword } from "@/lib/auth/password";
@@ -8,7 +9,9 @@ import { setSession } from "@/lib/auth/server";
 
 export async function POST(request: Request) {
   try {
-    const body = await request.json() as { name?: unknown; email?: unknown; password?: unknown };
+    const parsedBody = await readJsonBody(request);
+    if (!parsedBody.ok) return NextResponse.json({ message: "A valid JSON body is required." }, { status: 400 });
+    const body = parsedBody.value as { name?: unknown; email?: unknown; password?: unknown };
     const name = typeof body.name === "string" ? body.name.trim() : "";
     const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
     const password = typeof body.password === "string" ? body.password : "";

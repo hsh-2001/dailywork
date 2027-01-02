@@ -17,6 +17,7 @@ import {
   isValidWorkDate,
   parseBreakInterval,
 } from "./record-errors";
+import { readJsonBody } from "@/app/api/utils/request";
 
 export async function GET(req: NextRequest) {
   try {
@@ -73,7 +74,11 @@ export async function POST(req: NextRequest) {
     const user = await getCurrentAuthUser();
     if (!user) return ApiResponse.failed("Authentication required", "UNAUTHORIZED", 401);
 
-    const body = await req.json();
+    const parsedBody = await readJsonBody(req);
+    if (!parsedBody.ok || typeof parsedBody.value !== "object" || parsedBody.value === null || Array.isArray(parsedBody.value)) {
+      return ApiResponse.failed("A valid record object is required", "INVALID_INPUT", 400);
+    }
+    const body = parsedBody.value as Record<string, any>;
 
     const { workDate, startTime, endTime, project, task, note } = body;
     const rawProjects: unknown = body.projects;
@@ -183,10 +188,11 @@ export async function PATCH(req: NextRequest) {
     const user = await getCurrentAuthUser();
     if (!user) return ApiResponse.failed("Authentication required", "UNAUTHORIZED", 401);
 
-    const body = await req.json();
-    if (typeof body !== "object" || body === null || Array.isArray(body)) {
+    const parsedBody = await readJsonBody(req);
+    if (!parsedBody.ok || typeof parsedBody.value !== "object" || parsedBody.value === null || Array.isArray(parsedBody.value)) {
       return ApiResponse.failed("A record status update object is required", "INVALID_INPUT", 400);
     }
+    const body = parsedBody.value as Record<string, any>;
     const { ids, bookingStatus, submitStatus } = body;
     if (
       !Array.isArray(ids) ||

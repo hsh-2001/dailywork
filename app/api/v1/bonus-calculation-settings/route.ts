@@ -5,6 +5,7 @@ import { ApiResponse } from "@/shares/types/apiResponse";
 import { eq } from "drizzle-orm";
 import { cacheUserData, invalidateUserDataCache } from "@/lib/temp-cache";
 import { NextRequest } from "next/server";
+import { readJsonBody } from "@/app/api/utils/request";
 
 const defaults = {
   workingDaysPerMonth: 22,
@@ -65,7 +66,9 @@ export async function PUT(req: NextRequest) {
       return ApiResponse.failed("Authentication required", "UNAUTHORIZED", 401);
     }
 
-    const body: unknown = await req.json();
+    const parsedBody = await readJsonBody(req);
+    if (!parsedBody.ok) return ApiResponse.failed("A valid JSON body is required", "INVALID_INPUT", 400);
+    const body = parsedBody.value;
     if (typeof body !== "object" || body === null || Array.isArray(body)) {
       return ApiResponse.failed(
         "OT budget calculation settings are required",

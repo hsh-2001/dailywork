@@ -1,5 +1,6 @@
 import { getCurrentAuthUser } from "@/lib/auth/current-user";
 import { ApiResponse } from "@/shares/types/apiResponse";
+import { readJsonBody } from "@/app/api/utils/request";
 import type { NextRequest } from "next/server";
 import { trackingDayKey } from "@/utils/tracking-day";
 import { deleteTemporaryCache, readTemporaryCache, wellnessProgressCacheKey, writeTemporaryCache } from "@/lib/temp-cache";
@@ -42,7 +43,8 @@ export async function POST(request: NextRequest) {
   try {
     const user = await getCurrentAuthUser();
     if (!user) return ApiResponse.failed("Authentication required", "UNAUTHORIZED", 401);
-    const body: unknown = await request.json().catch(() => null);
+    const parsedBody = await readJsonBody(request);
+    const body = parsedBody.ok ? parsedBody.value : null;
     if (typeof body !== "object" || body === null || Array.isArray(body)) return ApiResponse.failed("Invalid progress update", "INVALID_INPUT", 400);
     const values = body as Record<string, unknown>;
     const activity = values.activity;

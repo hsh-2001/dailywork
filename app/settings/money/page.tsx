@@ -1,5 +1,3 @@
-"use client";
-
 import SpendingBudgetSettingsClient from "@/app/settings/money/SpendingBudgetSettingsClient";
 
 export default function MoneySettingsPage() {

@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import { invalidateUserDataCache } from "@/lib/temp-cache";
 import { NextResponse } from "next/server";
+import { readJsonBody } from "@/app/api/utils/request";
 import db from "@/db/db";
 import { usersTable } from "@/db/tables/users";
 import { getCurrentAuthUser } from "@/lib/auth/current-user";
@@ -9,7 +10,9 @@ export async function PATCH(request: Request) {
   try {
     const user = await getCurrentAuthUser();
     if (!user) return NextResponse.json({ message: "Authentication required." }, { status: 401 });
-    const body = await request.json() as { name?: unknown };
+    const parsedBody = await readJsonBody(request);
+    if (!parsedBody.ok) return NextResponse.json({ message: "A valid JSON body is required." }, { status: 400 });
+    const body = parsedBody.value as { name?: unknown };
     const name = typeof body.name === "string" ? body.name.trim() : "";
     if (!name || name.length > 255) return NextResponse.json({ message: "Name must be between 1 and 255 characters." }, { status: 400 });
     await db.update(usersTable).set({ name, modifiedAt: new Date() }).where(eq(usersTable.userId, user.id));

@@ -1,6 +1,7 @@
 import { recordWaterReminderAction } from "@/services/water-reminder-action";
 import { ApiResponse } from "@/shares/types/apiResponse";
 import type { NextRequest } from "next/server";
+import { readJsonBody } from "@/app/api/utils/request";
 
 const actionIdPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -11,7 +12,8 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const body: unknown = await request.json().catch(() => null);
+    const parsedBody = await readJsonBody(request);
+    const body = parsedBody.ok ? parsedBody.value : null;
     const actionId = typeof body === "object" && body !== null && !Array.isArray(body)
       ? (body as Record<string, unknown>).actionId
       : null;

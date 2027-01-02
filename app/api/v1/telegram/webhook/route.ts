@@ -5,6 +5,7 @@ import { customSchedulesTable } from "@/db/tables/custom_schedules";
 import { wellnessTrackingActionsTable } from "@/db/tables/wellness_tracking";
 import { and, eq, gt, isNull } from "drizzle-orm";
 import type { NextRequest } from "next/server";
+import { readJsonBody } from "@/app/api/utils/request";
 import { trackingDayKey } from "@/utils/tracking-day";
 import { deleteTemporaryCache, wellnessProgressCacheKey } from "@/lib/temp-cache";
 import { invalidateCustomScheduleCache } from "@/lib/temp-cache";
@@ -119,7 +120,9 @@ async function sendWaterLogConfirmation(chatId: string | null, amountMl: number,
 
 export async function POST(request: NextRequest) {
   try {
-    const update: unknown = await request.json();
+    const parsedBody = await readJsonBody(request);
+    if (!parsedBody.ok) return Response.json({ error: "Invalid JSON body" }, { status: 400 });
+    const update = parsedBody.value;
     const callbackQuery = getCallbackQuery(update);
     if (!callbackQuery) return Response.json({ ok: true });
     if (callbackQuery.forwarded) {

@@ -12,6 +12,7 @@ import {
   isValidWorkDate,
   parseBreakInterval,
 } from "../record-errors";
+import { readJsonBody } from "@/app/api/utils/request";
 
 export async function GET(req: NextRequest) {
   try {
@@ -43,7 +44,11 @@ export async function PUT(req: NextRequest) {
     if (!user) return ApiResponse.failed("Authentication required", "UNAUTHORIZED", 401);
 
     const id = req.nextUrl.pathname.split("/").pop();
-    const body = await req.json();
+    const parsedBody = await readJsonBody(req);
+    if (!parsedBody.ok || typeof parsedBody.value !== "object" || parsedBody.value === null || Array.isArray(parsedBody.value)) {
+      return ApiResponse.failed("A valid record object is required", "INVALID_INPUT", 400);
+    }
+    const body = parsedBody.value as Record<string, any>;
     const { workDate, startTime, endTime, project, task, note } = body;
     const rawProjects: unknown = body.projects;
     const projects: string[] = typeof project === "string" && project.trim() ? [project.trim()] : [];

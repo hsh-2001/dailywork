@@ -3,6 +3,7 @@ import { waterReminderSettingsTable } from "@/db/tables/water_reminder_settings"
 import { healthReminderSettingsTable } from "@/db/tables/health_reminder_settings";
 import { getCurrentAuthUser } from "@/lib/auth/current-user";
 import { ApiResponse } from "@/shares/types/apiResponse";
+import { readJsonBody } from "@/app/api/utils/request";
 import { eq } from "drizzle-orm";
 import type { NextRequest } from "next/server";
 import { APP_TZ } from "@/utils/datetime";
@@ -141,12 +142,11 @@ export async function PUT(request: NextRequest) {
     const user = await getCurrentAuthUser();
     if (!user) return ApiResponse.failed("Authentication required", "UNAUTHORIZED", 401);
 
-    let body: unknown;
-    try {
-      body = await request.json();
-    } catch {
+    const parsedBody = await readJsonBody(request);
+    if (!parsedBody.ok) {
       return ApiResponse.failed("A valid JSON body is required", "INVALID_INPUT", 400);
     }
+    const body = parsedBody.value;
     if (typeof body !== "object" || body === null || Array.isArray(body)) {
       return ApiResponse.failed("Water reminder settings are required", "INVALID_INPUT", 400);
     }

@@ -1,5 +1,6 @@
 import { getCurrentAuthUser } from "@/lib/auth/current-user";
 import { ApiResponse } from "@/shares/types/apiResponse";
+import { readJsonBody } from "@/app/api/utils/request";
 import type { NextRequest } from "next/server";
 
 type UserCoordinates = {
@@ -32,14 +33,12 @@ export async function POST(request: NextRequest) {
       return ApiResponse.failed("Authentication required", "UNAUTHORIZED", 401);
     }
 
-    let body: unknown;
-    try {
-      body = await request.json();
-    } catch {
+    const parsedBody = await readJsonBody(request);
+    if (!parsedBody.ok) {
       return ApiResponse.failed("A valid JSON body is required", "INVALID_INPUT", 400);
     }
 
-    if (!isUserCoordinates(body)) {
+    if (!isUserCoordinates(parsedBody.value)) {
       return ApiResponse.failed(
         "Latitude and longitude must be valid numeric coordinates",
         "INVALID_INPUT",
@@ -47,7 +46,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    return ApiResponse.success(body, "Location retrieved successfully");
+    return ApiResponse.success(parsedBody.value, "Location retrieved successfully");
   } catch (error) {
     console.error("Error retrieving user location:", error);
     return ApiResponse.failed("Failed to retrieve user location", "SERVER_ERROR", 500);

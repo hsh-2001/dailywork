@@ -7,6 +7,7 @@ import { ApiResponse } from "@/shares/types/apiResponse";
 import { eq } from "drizzle-orm";
 import { NextRequest } from "next/server";
 import { cacheUserData, invalidateUserDataCache } from "@/lib/temp-cache";
+import { readJsonBody } from "@/app/api/utils/request";
 
 const currencies: SalaryCurrency[] = ["USD", "KHR"];
 export async function GET() {
@@ -55,7 +56,9 @@ export async function PUT(req: NextRequest) {
       return ApiResponse.failed("Authentication required", "UNAUTHORIZED", 401);
     }
 
-    const body: unknown = await req.json();
+    const parsedBody = await readJsonBody(req);
+    if (!parsedBody.ok) return ApiResponse.failed("A valid JSON body is required", "INVALID_INPUT", 400);
+    const body = parsedBody.value;
     if (typeof body !== "object" || body === null || Array.isArray(body)) {
       return ApiResponse.failed("Salary settings are required", "INVALID_INPUT", 400);
     }

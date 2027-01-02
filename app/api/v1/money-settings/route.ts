@@ -6,6 +6,7 @@ import { spendingExpensesTable } from "@/db/tables/spending_expenses";
 import { getCurrentAuthUser } from "@/lib/auth/current-user";
 import { invalidateUserDataCache } from "@/lib/temp-cache";
 import { ApiResponse } from "@/shares/types/apiResponse";
+import { readJsonBody } from "@/app/api/utils/request";
 import type { MoneySetting } from "@/shares/dtos/money-settings/moneySetting";
 import { EXPENSE_CATEGORIES, getSpendingBudgetCents } from "@/app/tracking-spending/spending-data";
 import { getUserSpendingCategories, parseSpendingCategories } from "@/lib/spending-categories";
@@ -33,12 +34,11 @@ export async function PUT(request: NextRequest) {
     const user = await getCurrentAuthUser();
     if (!user) return ApiResponse.failed("Authentication required", "UNAUTHORIZED", 401);
 
-    let body: unknown;
-    try {
-      body = await request.json();
-    } catch {
+    const parsedBody = await readJsonBody(request);
+    if (!parsedBody.ok) {
       return ApiResponse.failed("Request body must be valid JSON", "INVALID_INPUT", 400);
     }
+    const body = parsedBody.value;
     if (typeof body !== "object" || body === null || Array.isArray(body)) {
       return ApiResponse.failed(
         "Money settings are invalid.",

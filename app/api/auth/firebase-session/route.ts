@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
+import { readJsonBody } from "@/app/api/utils/request";
 import db from "@/db/db";
 import { usersTable } from "@/db/tables/users";
 import { setSession } from "@/lib/auth/server";
@@ -23,7 +24,9 @@ export async function POST(request: Request) {
     const apiKey = process.env.FIREBASE_API_KEY || process.env.NEXT_PUBLIC_FIREBASE_API_KEY;
     if (!apiKey) return NextResponse.json({ message: "Firebase Authentication is not configured." }, { status: 503 });
 
-    const body = await request.json() as { idToken?: unknown };
+    const parsedBody = await readJsonBody(request);
+    if (!parsedBody.ok) return NextResponse.json({ message: "A valid JSON body is required." }, { status: 400 });
+    const body = parsedBody.value as { idToken?: unknown };
     if (typeof body.idToken !== "string" || body.idToken.length > 16_000) {
       return NextResponse.json({ message: "A valid Firebase sign-in token is required." }, { status: 400 });
     }

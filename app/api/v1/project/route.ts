@@ -5,6 +5,7 @@ import { ApiResponse } from "@/shares/types/apiResponse";
 import { asc, eq } from "drizzle-orm";
 import { NextRequest } from "next/server";
 import { cacheUserData, invalidateUserDataCache } from "@/lib/temp-cache";
+import { readJsonBody } from "@/app/api/utils/request";
 
 export async function GET() {
   try {
@@ -29,7 +30,9 @@ export async function POST(req: NextRequest) {
     const user = await getCurrentAuthUser();
     if (!user) return ApiResponse.failed("Authentication required", "UNAUTHORIZED", 401);
 
-    const body: unknown = await req.json();
+    const parsedBody = await readJsonBody(req);
+    if (!parsedBody.ok) return ApiResponse.failed("A valid JSON body is required", "INVALID_INPUT", 400);
+    const body = parsedBody.value;
     if (!body || typeof body !== "object" || !("name" in body)) {
       return ApiResponse.failed("Project name is required", "INVALID_INPUT", 400);
     }
