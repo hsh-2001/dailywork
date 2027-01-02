@@ -14,15 +14,16 @@ import { ArrowLeft, Save } from "lucide-react";
 import { Alert, Button, Form, Spin } from "antd";
 import dayjs from "dayjs";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { isAxiosError } from "axios";
 import { getRemarkDayType } from "@/utils/workday-type";
 import { useLanguage } from "@/i18n/LanguageProvider";
 
-export default function AddRecordClient({ recordParam }: { recordParam: string | null }) {
+export default function AddRecordClient() {
   const { t } = useLanguage();
   const router = useRouter();
+  const recordParam = useSearchParams().get("record");
   const record = useMemo<IRecordResponse | null>(() => {
     if (!recordParam) return null;
     try {

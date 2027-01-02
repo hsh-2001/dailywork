@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { App as AntdApp, Button, Form, Grid, Modal, Upload } from "antd";
 import type { UploadProps } from "antd";
 import dayjs, { type Dayjs } from "dayjs";
+import { CircleDollarSign } from "lucide-react";
 import {
   type Expense,
   type ExpenseInput,
@@ -100,14 +101,22 @@ export default function ExpenseModal({
     <Modal
       open={open}
       onCancel={onClose}
-      title={expense ? t("Edit transaction") : t("Add income or outcome")}
+      title={
+        <div className="flex items-center gap-3 py-1">
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600">
+            <CircleDollarSign size={18} aria-hidden="true" />
+          </span>
+          <span className="min-w-0">
+            <span className="block text-sm font-semibold leading-5 text-slate-900">
+              {expense ? t("Edit transaction") : t("Add income or outcome")}
+            </span>
+          </span>
+        </div>
+      }
       footer={null}
-      width={560}
+      width={600}
       destroyOnHidden
     >
-      <p className="mb-5 text-sm text-slate-500">
-        {t("Enter the details of this transaction. Your records are saved to your account.")}
-      </p>
       <Form form={form} layout="vertical" onFinish={handleSave} requiredMark={false}>
         <ExpenseFormFields
           currency={currency}
@@ -116,8 +125,8 @@ export default function ExpenseModal({
           isMobile={isMobile}
         />
         <div className="flex flex-col-reverse justify-end gap-2 border-t border-slate-100 pt-4 sm:flex-row">
-          <Button size="large" onClick={onClose}>{t("Cancel")}</Button>
-          <Button size="large" type="primary" htmlType="submit">
+          <Button size="large" onClick={onClose} className="sm:min-w-28">{t("Cancel")}</Button>
+          <Button size="large" type="primary" htmlType="submit" className="sm:min-w-40">
             {expense ? t("Save changes") : t("Save transaction")}
           </Button>
         </div>
