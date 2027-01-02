@@ -1,7 +1,7 @@
 import "dotenv/config";
 import db from "../db/db";
-import { waterIntakeLogsTable } from "../db/tables/water_intake";
-import { wellnessTrackingLogsTable } from "../db/tables/wellness_tracking";
+import { waterIntakeLogsTable } from "../modules/daily-tracking/db/tables/water_intake";
+import { wellnessTrackingLogsTable } from "../modules/daily-tracking/db/tables/wellness_tracking";
 import { insertStatement } from "./d1-export-helpers";
 
 async function main() {

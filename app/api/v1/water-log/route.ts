@@ -1,13 +1,13 @@
-import { getCurrentAuthUser } from "@/lib/auth/current-user";
-import { canPerform, hasPermission } from "@/lib/auth/permissions";
+import { getCurrentAuthUser } from "@/modules/auth/server/current-user";
+import { canPerform, hasPermission } from "@/modules/auth/server/permissions";
 import { ApiResponse } from "@/shares/types/apiResponse";
-import { readJsonBody } from "@/app/api/utils/request";
+import { readJsonBody } from "@/lib/api/request";
 import type { NextRequest } from "next/server";
 import { trackingDayKey } from "@/utils/tracking-day";
 import { readTemporaryCache, waterTotalCacheKey, writeTemporaryCache } from "@/lib/temp-cache";
-import { getWaterTrackingConfig } from "@/services/daily-tracking-settings.server";
-import { getCustomScheduleStorage } from "@/services/custom-schedule-d1.server";
-import { getD1WaterIntakeTotal, insertD1WaterIntakeLog } from "@/services/tracking-d1.server";
+import { getWaterTrackingConfig } from "@/modules/daily-tracking/services/daily-tracking-settings.server";
+import { getCustomScheduleStorage } from "@/modules/daily-tracking/services/custom-schedule-d1.server";
+import { getD1WaterIntakeTotal, insertD1WaterIntakeLog } from "@/modules/daily-tracking/services/tracking-d1.server";
 
 export async function GET() {
   try {

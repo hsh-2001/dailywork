@@ -1,10 +1,10 @@
 import { eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
-import { readJsonBody } from "@/app/api/utils/request";
+import { readJsonBody } from "@/lib/api/request";
 import db from "@/db/db";
-import { usersTable } from "@/db/tables/users";
-import { verifyPassword } from "@/lib/auth/password";
-import { setSession } from "@/lib/auth/server";
+import { usersTable } from "@/modules/auth/db/tables/users";
+import { verifyPassword } from "@/modules/auth/server/password";
+import { setSession } from "@/modules/auth/server/server";
 
 export async function POST(request: Request) {
   try {

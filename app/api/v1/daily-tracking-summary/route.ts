@@ -1,11 +1,11 @@
-import { getCurrentAuthUser } from "@/lib/auth/current-user";
-import { hasPermission } from "@/lib/auth/permissions";
+import { getCurrentAuthUser } from "@/modules/auth/server/current-user";
+import { hasPermission } from "@/modules/auth/server/permissions";
 import { ApiResponse } from "@/shares/types/apiResponse";
 import { APP_TZ } from "@/utils/datetime";
 import { trackingDayKey } from "@/utils/tracking-day";
-import { getWaterTrackingConfig } from "@/services/daily-tracking-settings.server";
-import { getCustomScheduleStorage } from "@/services/custom-schedule-d1.server";
-import { listD1WaterIntakeLogs, listD1WellnessTrackingLogs } from "@/services/tracking-d1.server";
+import { getWaterTrackingConfig } from "@/modules/daily-tracking/services/daily-tracking-settings.server";
+import { getCustomScheduleStorage } from "@/modules/daily-tracking/services/custom-schedule-d1.server";
+import { listD1WaterIntakeLogs, listD1WellnessTrackingLogs } from "@/modules/daily-tracking/services/tracking-d1.server";
 
 const dateKey = (date: Date) => date.toISOString().slice(0, 10);
 const shiftDate = (date: string, days: number) =>

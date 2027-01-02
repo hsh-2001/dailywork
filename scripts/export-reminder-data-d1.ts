@@ -1,9 +1,9 @@
 import "dotenv/config";
 import db from "../db/db";
-import { waterReminderActionsTable } from "../db/tables/water_intake";
-import { waterReminderSettingsTable } from "../db/tables/water_reminder_settings";
-import { healthReminderSettingsTable } from "../db/tables/health_reminder_settings";
-import { wellnessTrackingActionsTable } from "../db/tables/wellness_tracking";
+import { waterReminderActionsTable } from "../modules/daily-tracking/db/tables/water_intake";
+import { waterReminderSettingsTable } from "../modules/daily-tracking/db/tables/water_reminder_settings";
+import { healthReminderSettingsTable } from "../modules/daily-tracking/db/tables/health_reminder_settings";
+import { wellnessTrackingActionsTable } from "../modules/daily-tracking/db/tables/wellness_tracking";
 import { upsertStatement } from "./d1-export-helpers";
 
 async function main() {

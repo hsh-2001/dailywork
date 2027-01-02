@@ -1,7 +1,7 @@
-import { recordWaterReminderAction } from "@/services/water-reminder-action";
+import { recordWaterReminderAction } from "@/modules/daily-tracking/services/water-reminder-action";
 import { ApiResponse } from "@/shares/types/apiResponse";
 import type { NextRequest } from "next/server";
-import { readJsonBody } from "@/app/api/utils/request";
+import { readJsonBody } from "@/lib/api/request";
 
 const actionIdPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 

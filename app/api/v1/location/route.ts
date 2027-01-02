@@ -1,7 +1,7 @@
-import { getCurrentAuthUser } from "@/lib/auth/current-user";
-import { hasPermission } from "@/lib/auth/permissions";
+import { getCurrentAuthUser } from "@/modules/auth/server/current-user";
+import { hasPermission } from "@/modules/auth/server/permissions";
 import { ApiResponse } from "@/shares/types/apiResponse";
-import { readJsonBody } from "@/app/api/utils/request";
+import { readJsonBody } from "@/lib/api/request";
 import type { NextRequest } from "next/server";
 
 type UserCoordinates = {

@@ -1,16 +1,16 @@
 import db from "@/db/db";
-import { customSchedulesTable } from "@/db/tables/custom_schedules";
-import { getCurrentAuthUser } from "@/lib/auth/current-user";
-import { canPerform } from "@/lib/auth/permissions";
+import { customSchedulesTable } from "@/modules/daily-tracking/db/tables/custom_schedules";
+import { getCurrentAuthUser } from "@/modules/auth/server/current-user";
+import { canPerform } from "@/modules/auth/server/permissions";
 import { ApiResponse } from "@/shares/types/apiResponse";
-import { readJsonBody } from "@/app/api/utils/request";
+import { readJsonBody } from "@/lib/api/request";
 import { CUSTOM_SCHEDULE_ICON_SET, DEFAULT_CUSTOM_SCHEDULE_ICON } from "@/utils/custom-schedule-icons";
 import { scheduleAlreadyPassedToday, todayInAppTimezone } from "@/utils/custom-schedule-time";
 import { and, eq } from "drizzle-orm";
 import type { NextRequest } from "next/server";
 import { invalidateCustomScheduleCache } from "@/lib/temp-cache";
-import { getCachedCustomSchedules } from "@/services/custom-schedules.server";
-import { deleteD1CustomSchedule, getCustomScheduleStorage, updateD1CustomSchedule } from "@/services/custom-schedule-d1.server";
+import { getCachedCustomSchedules } from "@/modules/daily-tracking/services/custom-schedules.server";
+import { deleteD1CustomSchedule, getCustomScheduleStorage, updateD1CustomSchedule } from "@/modules/daily-tracking/services/custom-schedule-d1.server";
 
 type ScheduleInput = {
   title: string;

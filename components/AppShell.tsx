@@ -6,7 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Grid } from "antd";
 import { useLanguage } from "@/i18n/LanguageProvider";
-import { useAuthSession } from "@/hooks/auth-session.hook";
+import { useAuthSession } from "@/modules/auth/hooks/auth-session.hook";
 import {
   ChartNoAxesCombined,
   ChevronDown,

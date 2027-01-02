@@ -1,5 +1,5 @@
 import SettingsSubpageLayout from "@/components/SettingsSubpageLayout";
-import SalarySettingsClient from "@/app/settings/salary/SalarySettingsClient";
+import SalarySettingsClient from "@/modules/overtime/components/SalarySettingsClient";
 
 export default function SalarySettingsPage() {
   return (

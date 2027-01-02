@@ -1,12 +1,12 @@
 import db from "@/db/db";
-import { projectTable } from "@/db/tables/projects";
-import { getCurrentAuthUser } from "@/lib/auth/current-user";
-import { canPerform } from "@/lib/auth/permissions";
+import { projectTable } from "@/modules/overtime/db/tables/projects";
+import { getCurrentAuthUser } from "@/modules/auth/server/current-user";
+import { canPerform } from "@/modules/auth/server/permissions";
 import { ApiResponse } from "@/shares/types/apiResponse";
 import { asc, eq } from "drizzle-orm";
 import { NextRequest } from "next/server";
 import { cacheUserData, invalidateUserDataCache } from "@/lib/temp-cache";
-import { readJsonBody } from "@/app/api/utils/request";
+import { readJsonBody } from "@/lib/api/request";
 
 export async function GET() {
   try {

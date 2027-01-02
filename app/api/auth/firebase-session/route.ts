@@ -1,12 +1,12 @@
 import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
-import { readJsonBody } from "@/app/api/utils/request";
+import { readJsonBody } from "@/lib/api/request";
 import db from "@/db/db";
-import { usersTable } from "@/db/tables/users";
-import { setSession } from "@/lib/auth/server";
+import { usersTable } from "@/modules/auth/db/tables/users";
+import { setSession } from "@/modules/auth/server/server";
 import { invalidateUserDataCache } from "@/lib/temp-cache";
-import { grantDefaultUserPermissions } from "@/lib/auth/permissions";
+import { grantDefaultUserPermissions } from "@/modules/auth/server/permissions";
 
 type FirebaseLookup = {
   users?: Array<{

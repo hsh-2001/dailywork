@@ -1,4 +1,4 @@
-import BonusClient from "@/app/reports/BonusClient";
+import BonusClient from "@/modules/overtime/components/BonusClient";
 
 export default function ReportsPage() {
   return <BonusClient />;

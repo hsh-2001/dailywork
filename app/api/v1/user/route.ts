@@ -1,8 +1,8 @@
 import {
   getCurrentAuthUser,
   getCurrentUserRecord,
-} from "@/lib/auth/current-user";
-import { hasPermission } from "@/lib/auth/permissions";
+} from "@/modules/auth/server/current-user";
+import { hasPermission } from "@/modules/auth/server/permissions";
 import { NextResponse } from "next/server";
 
 export async function POST() {

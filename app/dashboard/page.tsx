@@ -1,1 +1,1 @@
-export { default } from "@/app/dashboard/DashboardClient";
+export { default } from "@/modules/dashboard/components/DashboardClient";

@@ -1,15 +1,15 @@
 import db from "@/db/db";
-import { otRecordTable } from "@/db/tables/ot_records";
-import { getCurrentAuthUser } from "@/lib/auth/current-user";
-import { canPerform } from "@/lib/auth/permissions";
-import { getUserRecordPage } from "@/services/record.server";
-import { notifyRecordChange } from "@/services/record-notification.server";
+import { otRecordTable } from "@/modules/overtime/db/tables/ot_records";
+import { getCurrentAuthUser } from "@/modules/auth/server/current-user";
+import { canPerform } from "@/modules/auth/server/permissions";
+import { getUserRecordPage } from "@/modules/overtime/services/record.server";
+import { notifyRecordChange } from "@/modules/overtime/services/record-notification.server";
 import {
   ApiPageResponse,
   ApiResponse,
 } from "../../../../shares/types/apiResponse";
 import { and, eq, inArray } from "drizzle-orm";
-import { getPagination } from "../../utils/pagination";
+import { getPagination } from "@/lib/api/pagination";
 import { NextRequest } from "next/server";
 import { cacheUserData, invalidateUserDataCache } from "@/lib/temp-cache";
 import {
@@ -17,8 +17,8 @@ import {
   isDuplicateWorkDateError,
   isValidWorkDate,
   parseBreakInterval,
-} from "./record-errors";
-import { readJsonBody } from "@/app/api/utils/request";
+} from "@/modules/overtime/api/record-errors";
+import { readJsonBody } from "@/lib/api/request";
 
 export async function GET(req: NextRequest) {
   try {

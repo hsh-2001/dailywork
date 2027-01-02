@@ -1,5 +1,5 @@
 import SettingsSubpageLayout from "@/components/SettingsSubpageLayout";
-import TelegramSettingsClient from "@/app/settings/telegram/TelegramSettingsClient";
+import TelegramSettingsClient from "@/modules/notifications/components/TelegramSettingsClient";
 
 export default function TelegramSettingsPage() {
   return (

@@ -1,14 +1,14 @@
 import { and, desc, eq, gte, lte } from "drizzle-orm";
 import { NextRequest } from "next/server";
 import db from "@/db/db";
-import { spendingExpensesTable } from "@/db/tables/spending_expenses";
-import { getCurrentAuthUser } from "@/lib/auth/current-user";
-import { canPerform, hasPermission } from "@/lib/auth/permissions";
-import { getUserSpendingCategories } from "@/lib/spending-categories";
+import { spendingExpensesTable } from "@/modules/spending/db/tables/spending_expenses";
+import { getCurrentAuthUser } from "@/modules/auth/server/current-user";
+import { canPerform, hasPermission } from "@/modules/auth/server/permissions";
+import { getUserSpendingCategories } from "@/modules/spending/lib/spending-categories";
 import { ApiResponse } from "@/shares/types/apiResponse";
-import { readJsonBody } from "@/app/api/utils/request";
-import { isValidDate, parseExpenseInput, toExpenseResponse } from "./validation";
-import { deleteStoredExpenseReceipt, storeExpenseReceipt } from "@/services/spending-receipts.server";
+import { readJsonBody } from "@/lib/api/request";
+import { isValidDate, parseExpenseInput, toExpenseResponse } from "@/modules/spending/api/validation";
+import { deleteStoredExpenseReceipt, storeExpenseReceipt } from "@/modules/spending/services/spending-receipts.server";
 
 export async function GET(request: NextRequest) {
   try {

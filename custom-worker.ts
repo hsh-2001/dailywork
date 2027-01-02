@@ -1,9 +1,9 @@
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore .open-next/worker.js is generated during the OpenNext build.
 import { default as openNextWorker } from "./.open-next/worker.js";
-import { runDueReminders } from "./services/reminder-cron";
-import { runDataRetentionCleanup } from "./services/data-retention-cron";
-import { syncCustomScheduleCacheIfDue } from "./services/custom-schedule-cache-sync.server";
+import { runDueReminders } from "./modules/daily-tracking/jobs/reminder-cron";
+import { runDataRetentionCleanup } from "./modules/maintenance/jobs/data-retention-cron";
+import { syncCustomScheduleCacheIfDue } from "./modules/daily-tracking/services/custom-schedule-cache-sync.server";
 
 export default {
   fetch: openNextWorker.fetch,

@@ -1,7 +1,7 @@
-import { getCurrentAuthUser } from "@/lib/auth/current-user";
-import { hasPermission } from "@/lib/auth/permissions";
+import { getCurrentAuthUser } from "@/modules/auth/server/current-user";
+import { hasPermission } from "@/modules/auth/server/permissions";
 import { ApiResponse } from "@/shares/types/apiResponse";
-import { getWaterTrackingConfig } from "@/services/daily-tracking-settings.server";
+import { getWaterTrackingConfig } from "@/modules/daily-tracking/services/daily-tracking-settings.server";
 
 export async function POST() {
   try {

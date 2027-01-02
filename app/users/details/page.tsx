@@ -3,7 +3,7 @@
 import { Suspense } from "react";
 import { Skeleton } from "antd";
 import { useSearchParams } from "next/navigation";
-import AdminUserDetailsClient from "../AdminUserDetailsClient";
+import AdminUserDetailsClient from "@/modules/users/components/AdminUserDetailsClient";
 
 export default function UserDetailsPage() {
   return (

@@ -1,4 +1,4 @@
-import DailyTrackingClient from "./DailyTrackingClient";
+import DailyTrackingClient from "@/modules/daily-tracking/components/DailyTrackingClient";
 
 export default function DailyTrackingPage() {
   return <DailyTrackingClient />;

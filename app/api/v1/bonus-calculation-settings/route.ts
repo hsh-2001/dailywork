@@ -1,12 +1,12 @@
 import db from "@/db/db";
-import { bonusCalculationSettingsTable } from "@/db/tables/bonus_calculation_settings";
-import { getCurrentAuthUser } from "@/lib/auth/current-user";
-import { canPerform } from "@/lib/auth/permissions";
+import { bonusCalculationSettingsTable } from "@/modules/overtime/db/tables/bonus_calculation_settings";
+import { getCurrentAuthUser } from "@/modules/auth/server/current-user";
+import { canPerform } from "@/modules/auth/server/permissions";
 import { ApiResponse } from "@/shares/types/apiResponse";
 import { eq } from "drizzle-orm";
 import { cacheUserData, invalidateUserDataCache } from "@/lib/temp-cache";
 import { NextRequest } from "next/server";
-import { readJsonBody } from "@/app/api/utils/request";
+import { readJsonBody } from "@/lib/api/request";
 
 const defaults = {
   workingDaysPerMonth: 22,

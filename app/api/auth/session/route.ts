@@ -1,9 +1,9 @@
 import { and, asc, eq, inArray } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import db from "@/db/db";
-import { menusTable, permissionsTable } from "@/db/tables/permissions";
-import { getCurrentAuthUser } from "@/lib/auth/current-user";
-import { setSession } from "@/lib/auth/server";
+import { menusTable, permissionsTable } from "@/modules/auth/db/tables/permissions";
+import { getCurrentAuthUser } from "@/modules/auth/server/current-user";
+import { setSession } from "@/modules/auth/server/server";
 
 export async function GET() {
   const user = await getCurrentAuthUser();

@@ -1,7 +1,7 @@
 import "dotenv/config";
 import db from "../db/db";
-import { customScheduleActionsTable } from "../db/tables/custom_schedule_actions";
-import { customSchedulesTable } from "../db/tables/custom_schedules";
+import { customScheduleActionsTable } from "../modules/daily-tracking/db/tables/custom_schedule_actions";
+import { customSchedulesTable } from "../modules/daily-tracking/db/tables/custom_schedules";
 import { insertStatement } from "./d1-export-helpers";
 
 async function main() {

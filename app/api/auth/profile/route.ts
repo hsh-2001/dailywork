@@ -1,11 +1,11 @@
 import { eq } from "drizzle-orm";
 import { invalidateUserDataCache } from "@/lib/temp-cache";
 import { NextResponse } from "next/server";
-import { readJsonBody } from "@/app/api/utils/request";
+import { readJsonBody } from "@/lib/api/request";
 import db from "@/db/db";
-import { usersTable } from "@/db/tables/users";
-import { getCurrentAuthUser } from "@/lib/auth/current-user";
-import { hasPermission } from "@/lib/auth/permissions";
+import { usersTable } from "@/modules/auth/db/tables/users";
+import { getCurrentAuthUser } from "@/modules/auth/server/current-user";
+import { hasPermission } from "@/modules/auth/server/permissions";
 
 export async function PATCH(request: Request) {
   try {

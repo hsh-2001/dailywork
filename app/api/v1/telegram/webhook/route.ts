@@ -1,27 +1,27 @@
-import { recordWaterReminderAction } from "@/services/water-reminder-action";
+import { recordWaterReminderAction } from "@/modules/daily-tracking/services/water-reminder-action";
 import db from "@/db/db";
-import { customScheduleActionsTable } from "@/db/tables/custom_schedule_actions";
-import { customSchedulesTable } from "@/db/tables/custom_schedules";
-import { wellnessTrackingActionsTable } from "@/db/tables/wellness_tracking";
+import { customScheduleActionsTable } from "@/modules/daily-tracking/db/tables/custom_schedule_actions";
+import { customSchedulesTable } from "@/modules/daily-tracking/db/tables/custom_schedules";
+import { wellnessTrackingActionsTable } from "@/modules/daily-tracking/db/tables/wellness_tracking";
 import { and, eq, gt, isNull } from "drizzle-orm";
 import type { NextRequest } from "next/server";
-import { readJsonBody } from "@/app/api/utils/request";
+import { readJsonBody } from "@/lib/api/request";
 import { trackingDayKey } from "@/utils/tracking-day";
 import { deleteTemporaryCache, wellnessProgressCacheKey } from "@/lib/temp-cache";
 import { invalidateCustomScheduleCache } from "@/lib/temp-cache";
-import { getWellnessTrackingConfig } from "@/services/daily-tracking-settings.server";
+import { getWellnessTrackingConfig } from "@/modules/daily-tracking/services/daily-tracking-settings.server";
 import {
   claimD1ScheduleAction,
   completeD1CustomSchedule,
   getCustomScheduleStorage,
   getD1ScheduleAction,
   getD1ScheduleAutoDisable,
-} from "@/services/custom-schedule-d1.server";
+} from "@/modules/daily-tracking/services/custom-schedule-d1.server";
 import {
   claimD1WellnessReminderAction,
   getD1WellnessReminderAction,
-} from "@/services/reminder-d1.server";
-import { insertD1WellnessTrackingLog } from "@/services/tracking-d1.server";
+} from "@/modules/daily-tracking/services/reminder-d1.server";
+import { insertD1WellnessTrackingLog } from "@/modules/daily-tracking/services/tracking-d1.server";
 
 type TelegramCallbackQuery = {
   id: string;

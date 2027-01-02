@@ -2,7 +2,7 @@
 
 import { Suspense } from "react";
 import { useSearchParams } from "next/navigation";
-import OTRecordDetailClient from "../[id]/OTRecordDetailClient";
+import OTRecordDetailClient from "@/modules/overtime/components/OTRecordDetailClient";
 
 export default function OTRecordDetailPage() {
   return (

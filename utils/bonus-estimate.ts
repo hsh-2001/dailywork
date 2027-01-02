@@ -1,5 +1,5 @@
 import dayjs from "dayjs";
-import type { IRecordResponse } from "@/shares/dtos/record/recordResponse";
+import type { IRecordResponse } from "@/modules/overtime/dtos/record/recordResponse";
 import { getRecordDayType } from "@/utils/workday-type";
 
 export type BonusRates = {

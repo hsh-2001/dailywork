@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { Spin } from "antd";
-import AddRecordClient from "./AddRecordClient";
+import AddRecordClient from "@/modules/overtime/components/AddRecordClient";
 
 export default function AddRecordPage() {
   return (

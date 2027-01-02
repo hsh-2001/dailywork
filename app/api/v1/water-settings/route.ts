@@ -1,20 +1,20 @@
 import db from "@/db/db";
-import { waterReminderSettingsTable } from "@/db/tables/water_reminder_settings";
-import { healthReminderSettingsTable } from "@/db/tables/health_reminder_settings";
-import { getCurrentAuthUser } from "@/lib/auth/current-user";
-import { canPerform } from "@/lib/auth/permissions";
+import { waterReminderSettingsTable } from "@/modules/daily-tracking/db/tables/water_reminder_settings";
+import { healthReminderSettingsTable } from "@/modules/daily-tracking/db/tables/health_reminder_settings";
+import { getCurrentAuthUser } from "@/modules/auth/server/current-user";
+import { canPerform } from "@/modules/auth/server/permissions";
 import { ApiResponse } from "@/shares/types/apiResponse";
-import { readJsonBody } from "@/app/api/utils/request";
+import { readJsonBody } from "@/lib/api/request";
 import { eq } from "drizzle-orm";
 import type { NextRequest } from "next/server";
 import { APP_TZ } from "@/utils/datetime";
 import { cacheUserData, invalidateUserDataCache } from "@/lib/temp-cache";
-import { getCustomScheduleStorage } from "@/services/custom-schedule-d1.server";
+import { getCustomScheduleStorage } from "@/modules/daily-tracking/services/custom-schedule-d1.server";
 import {
   getD1HealthReminderSettings,
   getD1WaterReminderSettings,
   upsertD1ReminderSettings,
-} from "@/services/reminder-d1.server";
+} from "@/modules/daily-tracking/services/reminder-d1.server";
 
 const defaults = {
   enabled: false,

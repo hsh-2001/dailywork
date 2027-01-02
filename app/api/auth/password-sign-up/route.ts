@@ -1,12 +1,12 @@
 import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
-import { readJsonBody } from "@/app/api/utils/request";
+import { readJsonBody } from "@/lib/api/request";
 import db from "@/db/db";
-import { usersTable } from "@/db/tables/users";
-import { hashPassword } from "@/lib/auth/password";
-import { setSession } from "@/lib/auth/server";
-import { grantDefaultUserPermissions } from "@/lib/auth/permissions";
+import { usersTable } from "@/modules/auth/db/tables/users";
+import { hashPassword } from "@/modules/auth/server/password";
+import { setSession } from "@/modules/auth/server/server";
+import { grantDefaultUserPermissions } from "@/modules/auth/server/permissions";
 
 export async function POST(request: Request) {
   try {

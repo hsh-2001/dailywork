@@ -1,11 +1,11 @@
 import { and, eq } from "drizzle-orm";
 import { NextRequest } from "next/server";
 import db from "@/db/db";
-import { spendingExpensesTable } from "@/db/tables/spending_expenses";
-import { getCurrentAuthUser } from "@/lib/auth/current-user";
-import { hasPermission } from "@/lib/auth/permissions";
+import { spendingExpensesTable } from "@/modules/spending/db/tables/spending_expenses";
+import { getCurrentAuthUser } from "@/modules/auth/server/current-user";
+import { hasPermission } from "@/modules/auth/server/permissions";
 import { ApiResponse } from "@/shares/types/apiResponse";
-import { decodeReceiptDataUrl, getStoredExpenseReceipt } from "@/services/spending-receipts.server";
+import { decodeReceiptDataUrl, getStoredExpenseReceipt } from "@/modules/spending/services/spending-receipts.server";
 
 function getExpenseId(request: NextRequest) {
   const id = request.nextUrl.pathname.split("/").at(-2) ?? "";

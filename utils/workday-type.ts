@@ -1,7 +1,7 @@
 import type {
   IRecordResponse,
   WorkDaySelection,
-} from "@/shares/dtos/record/recordResponse";
+} from "@/modules/overtime/dtos/record/recordResponse";
 
 export type RemarkDayType = "normalHoliday" | "specialDay";
 

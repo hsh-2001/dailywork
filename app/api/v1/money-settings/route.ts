@@ -1,16 +1,16 @@
 import { NextRequest } from "next/server";
 import { and, eq, inArray } from "drizzle-orm";
 import db from "@/db/db";
-import { moneySettingsTable } from "@/db/tables/money_settings";
-import { spendingExpensesTable } from "@/db/tables/spending_expenses";
-import { getCurrentAuthUser } from "@/lib/auth/current-user";
-import { canPerform, hasPermission } from "@/lib/auth/permissions";
+import { moneySettingsTable } from "@/modules/money-settings/db/tables/money_settings";
+import { spendingExpensesTable } from "@/modules/spending/db/tables/spending_expenses";
+import { getCurrentAuthUser } from "@/modules/auth/server/current-user";
+import { canPerform, hasPermission } from "@/modules/auth/server/permissions";
 import { invalidateUserDataCache } from "@/lib/temp-cache";
 import { ApiResponse } from "@/shares/types/apiResponse";
-import { readJsonBody } from "@/app/api/utils/request";
-import type { MoneySetting } from "@/shares/dtos/money-settings/moneySetting";
-import { EXPENSE_CATEGORIES, getSpendingBudgetCents } from "@/app/tracking-spending/spending-data";
-import { getUserSpendingCategories, parseSpendingCategories } from "@/lib/spending-categories";
+import { readJsonBody } from "@/lib/api/request";
+import type { MoneySetting } from "@/modules/money-settings/dtos/money-settings/moneySetting";
+import { EXPENSE_CATEGORIES, getSpendingBudgetCents } from "@/modules/spending/components/spending-data";
+import { getUserSpendingCategories, parseSpendingCategories } from "@/modules/spending/lib/spending-categories";
 
 export async function GET() {
   try {

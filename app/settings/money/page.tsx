@@ -1,4 +1,4 @@
-import SpendingBudgetSettingsClient from "@/app/settings/money/SpendingBudgetSettingsClient";
+import SpendingBudgetSettingsClient from "@/modules/spending/components/SpendingBudgetSettingsClient";
 
 export default function MoneySettingsPage() {
   return (

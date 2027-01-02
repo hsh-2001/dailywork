@@ -1,10 +1,10 @@
-import { getCurrentAuthUser } from "@/lib/auth/current-user";
-import { canPerform } from "@/lib/auth/permissions";
-import { getUserRecordPage } from "@/services/record.server";
-import type { IRecordResponse } from "@/shares/dtos/record/recordResponse";
+import { getCurrentAuthUser } from "@/modules/auth/server/current-user";
+import { canPerform } from "@/modules/auth/server/permissions";
+import { getUserRecordPage } from "@/modules/overtime/services/record.server";
+import type { IRecordResponse } from "@/modules/overtime/dtos/record/recordResponse";
 import { ApiResponse } from "@/shares/types/apiResponse";
-import { readJsonBody } from "@/app/api/utils/request";
-import { getWaterTrackingConfig } from "@/services/daily-tracking-settings.server";
+import { readJsonBody } from "@/lib/api/request";
+import { getWaterTrackingConfig } from "@/modules/daily-tracking/services/daily-tracking-settings.server";
 import type { NextRequest } from "next/server";
 
 type Filters = {

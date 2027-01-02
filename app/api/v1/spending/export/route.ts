@@ -1,13 +1,13 @@
 import { and, desc, eq, gte, lte } from "drizzle-orm";
 import type { NextRequest } from "next/server";
 import db from "@/db/db";
-import { spendingExpensesTable } from "@/db/tables/spending_expenses";
-import { getCurrentAuthUser } from "@/lib/auth/current-user";
-import { hasPermission } from "@/lib/auth/permissions";
-import { getUserSpendingCategories } from "@/lib/spending-categories";
-import { getWaterTrackingConfig } from "@/services/daily-tracking-settings.server";
+import { spendingExpensesTable } from "@/modules/spending/db/tables/spending_expenses";
+import { getCurrentAuthUser } from "@/modules/auth/server/current-user";
+import { hasPermission } from "@/modules/auth/server/permissions";
+import { getUserSpendingCategories } from "@/modules/spending/lib/spending-categories";
+import { getWaterTrackingConfig } from "@/modules/daily-tracking/services/daily-tracking-settings.server";
 import { ApiResponse } from "@/shares/types/apiResponse";
-import { readJsonBody } from "@/app/api/utils/request";
+import { readJsonBody } from "@/lib/api/request";
 
 const usdCents = (amountCents: number, currency: string) =>
   currency === "KHR" ? amountCents / 4_000 : amountCents;

@@ -1,1 +1,1 @@
-export { default } from "@/app/ot-record/OTRecordClient";
+export { default } from "@/modules/overtime/components/OTRecordClient";

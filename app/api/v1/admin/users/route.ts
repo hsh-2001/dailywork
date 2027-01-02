@@ -1,12 +1,12 @@
 import { asc, eq } from "drizzle-orm";
 import type { NextRequest } from "next/server";
 import db from "@/db/db";
-import { permissionsTable, userPermissionsTable } from "@/db/tables/permissions";
-import { usersTable } from "@/db/tables/users";
-import { getCurrentAuthUser } from "@/lib/auth/current-user";
+import { permissionsTable, userPermissionsTable } from "@/modules/auth/db/tables/permissions";
+import { usersTable } from "@/modules/auth/db/tables/users";
+import { getCurrentAuthUser } from "@/modules/auth/server/current-user";
 import { invalidateUserDataCache } from "@/lib/temp-cache";
 import { ApiResponse } from "@/shares/types/apiResponse";
-import { readJsonBody } from "@/app/api/utils/request";
+import { readJsonBody } from "@/lib/api/request";
 
 export async function GET() {
   try {

@@ -1,8 +1,8 @@
 import { desc, eq } from "drizzle-orm";
 import db from "@/db/db";
-import { spendingExpensesTable } from "@/db/tables/spending_expenses";
-import { getCurrentAuthUser } from "@/lib/auth/current-user";
-import { hasPermission } from "@/lib/auth/permissions";
+import { spendingExpensesTable } from "@/modules/spending/db/tables/spending_expenses";
+import { getCurrentAuthUser } from "@/modules/auth/server/current-user";
+import { hasPermission } from "@/modules/auth/server/permissions";
 import { ApiResponse } from "@/shares/types/apiResponse";
 
 export async function GET() {

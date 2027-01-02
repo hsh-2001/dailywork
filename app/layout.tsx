@@ -19,7 +19,7 @@ import QueryProvider from "@/providers/QueryProvider";
 import { AntdRegistry } from "@ant-design/nextjs-registry";
 import { App as AntdApp, ConfigProvider } from "antd";
 import AppShell from "@/components/AppShell";
-import AuthProvider from "@/app/auth-provider";
+import AuthProvider from "@/modules/auth/components/auth-provider";
 import { LanguageProvider } from "@/i18n/LanguageProvider";
 import { FontProvider } from "@/i18n/FontProvider";
 import { ThemeProvider } from "@/i18n/ThemeProvider";

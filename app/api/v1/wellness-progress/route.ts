@@ -1,13 +1,13 @@
-import { getCurrentAuthUser } from "@/lib/auth/current-user";
-import { canPerform, hasPermission } from "@/lib/auth/permissions";
+import { getCurrentAuthUser } from "@/modules/auth/server/current-user";
+import { canPerform, hasPermission } from "@/modules/auth/server/permissions";
 import { ApiResponse } from "@/shares/types/apiResponse";
-import { readJsonBody } from "@/app/api/utils/request";
+import { readJsonBody } from "@/lib/api/request";
 import type { NextRequest } from "next/server";
 import { trackingDayKey } from "@/utils/tracking-day";
 import { deleteTemporaryCache, readTemporaryCache, wellnessProgressCacheKey, writeTemporaryCache } from "@/lib/temp-cache";
-import { getWellnessTrackingConfig } from "@/services/daily-tracking-settings.server";
-import { getCustomScheduleStorage } from "@/services/custom-schedule-d1.server";
-import { insertD1WellnessTrackingLog, listD1WellnessProgressLogs } from "@/services/tracking-d1.server";
+import { getWellnessTrackingConfig } from "@/modules/daily-tracking/services/daily-tracking-settings.server";
+import { getCustomScheduleStorage } from "@/modules/daily-tracking/services/custom-schedule-d1.server";
+import { insertD1WellnessTrackingLog, listD1WellnessProgressLogs } from "@/modules/daily-tracking/services/tracking-d1.server";
 
 type WellnessProgress = { eyeDate: string; eyeBreaks: number; movementDate: string; movementMinutes: number };
 

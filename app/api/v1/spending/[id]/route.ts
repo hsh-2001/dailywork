@@ -1,14 +1,14 @@
 import { and, eq } from "drizzle-orm";
 import { NextRequest } from "next/server";
 import db from "@/db/db";
-import { spendingExpensesTable } from "@/db/tables/spending_expenses";
-import { getCurrentAuthUser } from "@/lib/auth/current-user";
-import { canPerform } from "@/lib/auth/permissions";
-import { getUserSpendingCategories } from "@/lib/spending-categories";
+import { spendingExpensesTable } from "@/modules/spending/db/tables/spending_expenses";
+import { getCurrentAuthUser } from "@/modules/auth/server/current-user";
+import { canPerform } from "@/modules/auth/server/permissions";
+import { getUserSpendingCategories } from "@/modules/spending/lib/spending-categories";
 import { ApiResponse } from "@/shares/types/apiResponse";
-import { readJsonBody } from "@/app/api/utils/request";
-import { parseExpenseInput, toExpenseResponse } from "../validation";
-import { deleteStoredExpenseReceipt, storeExpenseReceipt } from "@/services/spending-receipts.server";
+import { readJsonBody } from "@/lib/api/request";
+import { parseExpenseInput, toExpenseResponse } from "@/modules/spending/api/validation";
+import { deleteStoredExpenseReceipt, storeExpenseReceipt } from "@/modules/spending/services/spending-receipts.server";
 
 function getExpenseId(request: NextRequest) {
   const id = request.nextUrl.pathname.split("/").pop() ?? "";
