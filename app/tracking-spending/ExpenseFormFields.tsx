@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { AutoComplete, Button, DatePicker, Form, Input, InputNumber, Segmented, Select, Upload } from "antd";
 import type { UploadProps } from "antd";
 import dayjs from "dayjs";
@@ -17,6 +18,7 @@ type ExpenseFormFieldsProps = {
   recentTitles: string[];
   isLoadingRecentTitles: boolean;
   recentTitlesError: boolean;
+  existingReceiptUrl?: string;
 };
 
 export default function ExpenseFormFields({
@@ -27,9 +29,12 @@ export default function ExpenseFormFields({
   recentTitles,
   isLoadingRecentTitles,
   recentTitlesError,
+  existingReceiptUrl,
 }: ExpenseFormFieldsProps) {
   const { language, t } = useLanguage();
   const form = Form.useFormInstance<ExpenseFormValues>();
+  const selectedReceiptFile = Form.useWatch("receipt", form)?.[0]?.originFileObj;
+  const [localReceiptUrl, setLocalReceiptUrl] = useState<string>();
   const locale = language === "km" ? "km-KH" : "en-US";
   const equivalent = Form.useWatch("amount", form);
   const convertedAmount = typeof equivalent === "number" && equivalent > 0
@@ -37,6 +42,16 @@ export default function ExpenseFormFields({
       ? `≈ ${new Intl.NumberFormat(locale, { style: "currency", currency: "USD" }).format(equivalent / KHR_PER_USD)} USD`
       : `≈ ${new Intl.NumberFormat(locale).format(Math.round(equivalent * KHR_PER_USD))} KHR`
     : null;
+
+  useEffect(() => {
+    if (!selectedReceiptFile) {
+      setLocalReceiptUrl(undefined);
+      return;
+    }
+    const url = URL.createObjectURL(selectedReceiptFile);
+    setLocalReceiptUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [selectedReceiptFile]);
 
   const resetDateTime = () => {
     const now = dayjs();
@@ -196,6 +211,16 @@ export default function ExpenseFormFields({
               {t("Attach receipt")}
             </Button>
           </Upload>
+          {(localReceiptUrl || (existingReceiptUrl && !selectedReceiptFile)) && (
+            <a
+              href={localReceiptUrl ?? existingReceiptUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="mt-2 inline-block text-sm font-medium text-indigo-600 underline underline-offset-2 hover:text-indigo-800"
+            >
+              {t("View receipt")}
+            </a>
+          )}
         </Form.Item>
       </div>
     </div>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { App as AntdApp, Button, Form, Grid, Modal, Switch, Upload } from "antd";
 import type { UploadProps } from "antd";
 import dayjs from "dayjs";
@@ -43,6 +43,8 @@ export default function ExpenseModal({
   const [form] = Form.useForm<ExpenseFormValues>();
   const currency = Form.useWatch("currency", form) ?? "USD";
   const [saveAndAddAnother, setSaveAndAddAnother] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const savingRef = useRef(false);
   const selectableCategories = categories.filter(
     ({ id, isActive }) => isActive || id === expense?.category,
   );
@@ -84,62 +86,72 @@ export default function ExpenseModal({
   };
 
   const handleSave = async (values: ExpenseFormValues) => {
-    const selectedReceipt = values.receipt?.[0];
-    let receiptFields: Pick<ExpenseInput, "receiptDataUrl" | "receiptName"> = {};
-    if (selectedReceipt?.originFileObj) {
-      try {
-        receiptFields = {
-          receiptName: selectedReceipt.name,
-          receiptDataUrl: await readReceipt(selectedReceipt.originFileObj, t("Could not read the selected receipt.")),
-        };
-      } catch (error) {
-        message.error(error instanceof Error ? error.message : t("Could not read the selected receipt."));
-        return;
+    if (savingRef.current) return;
+    savingRef.current = true;
+    setIsSaving(true);
+
+    try {
+      const selectedReceipt = values.receipt?.[0];
+      let receiptFields: Pick<ExpenseInput, "receiptDataUrl" | "receiptName"> = {};
+      if (selectedReceipt?.originFileObj) {
+        try {
+          receiptFields = {
+            receiptName: selectedReceipt.name,
+            receiptDataUrl: await readReceipt(selectedReceipt.originFileObj, t("Could not read the selected receipt.")),
+          };
+        } catch (error) {
+          message.error(error instanceof Error ? error.message : t("Could not read the selected receipt."));
+          return;
+        }
+      } else if (expense?.receiptName && !selectedReceipt) {
+        receiptFields = { receiptName: null, receiptDataUrl: null };
       }
-    } else if (expense?.receiptName && !selectedReceipt) {
-      receiptFields = { receiptName: null, receiptDataUrl: null };
-    }
 
-    const keepOpen = saveAndAddAnother && !expense;
-    const saved = await onSave({
-      name: values.name.trim(),
-      amountCents: Math.round(values.amount * 100),
-      currency: values.currency,
-      transactionType: values.transactionType,
-      category: values.category,
-      date: values.date.format("YYYY-MM-DD"),
-      time: values.time || undefined,
-      paymentMethod: values.paymentMethod,
-      note: values.note?.trim() || undefined,
-      ...receiptFields,
-    }, keepOpen);
-
-    if (saved && keepOpen) {
-      const now = dayjs();
-      form.resetFields();
-      form.setFieldsValue({
-        name: "",
-        amount: undefined,
+      const keepOpen = saveAndAddAnother && !expense;
+      const saved = await onSave({
+        name: values.name.trim(),
+        amountCents: Math.round(values.amount * 100),
         currency: values.currency,
         transactionType: values.transactionType,
         category: values.category,
-        date: now,
-        time: now.format("HH:mm"),
+        date: values.date.format("YYYY-MM-DD"),
+        time: values.time || undefined,
         paymentMethod: values.paymentMethod,
-        note: "",
-        receipt: [],
-      });
-      await recentTitlesQuery.refetch();
-    } else if (saved) {
-      setSaveAndAddAnother(false);
+        note: values.note?.trim() || undefined,
+        ...receiptFields,
+      }, keepOpen);
+
+      if (saved && keepOpen) {
+        const now = dayjs();
+        form.resetFields();
+        form.setFieldsValue({
+          name: "",
+          amount: undefined,
+          currency: values.currency,
+          transactionType: values.transactionType,
+          category: values.category,
+          date: now,
+          time: now.format("HH:mm"),
+          paymentMethod: values.paymentMethod,
+          note: "",
+          receipt: [],
+        });
+        await recentTitlesQuery.refetch();
+      } else if (saved) {
+        setSaveAndAddAnother(false);
+      }
+    } finally {
+      savingRef.current = false;
+      setIsSaving(false);
     }
   };
 
   return (
     <Modal
       open={open}
-      onCancel={handleClose}
-      keyboard
+      onCancel={isSaving ? undefined : handleClose}
+      keyboard={!isSaving}
+      closable={!isSaving}
       centered={!isMobile}
       width={isMobile ? "100vw" : 720}
       styles={{
@@ -150,7 +162,7 @@ export default function ExpenseModal({
           minWidth: 0,
           maxHeight: isMobile ? "94dvh" : "min(calc(100dvh - 32px), 800px)",
           overflow: "hidden",
-          padding: isMobile ? "24px 16px calc(12px + env(safe-area-inset-bottom))" : "20px 24px 0",
+          padding: isMobile ? "28px 20px calc(16px + env(safe-area-inset-bottom))" : "24px 32px 12px",
           border: `1px solid ${theme === "midnight" ? "#293548" : "var(--app-line)"}`,
           borderRadius: isMobile ? "20px 20px 0 0" : 16,
           background: theme === "midnight" ? "#151b27" : "#fff",
@@ -187,6 +199,7 @@ export default function ExpenseModal({
           recentTitles={recentTitlesQuery.data ?? []}
           isLoadingRecentTitles={recentTitlesQuery.isLoading}
           recentTitlesError={recentTitlesQuery.isError}
+          existingReceiptUrl={expense?.receiptName ? `/api/v1/spending/${expense.id}/receipt` : undefined}
         />
         <div className={`mt-2 flex flex-col gap-3 border-t pt-4 md:flex-row md:items-center md:justify-between ${theme === "midnight" ? "border-slate-700" : "border-slate-100"}`}>
           {!expense && (
@@ -201,8 +214,8 @@ export default function ExpenseModal({
             </div>
           )}
           <div className="flex flex-col-reverse gap-2 md:flex-row md:justify-end">
-            <Button size="large" onClick={handleClose} className="md:min-w-28">{t("Cancel")}</Button>
-            <Button size="large" type="primary" htmlType="submit" className="expense-save-button app-primary-action md:min-w-40">
+            <Button size="large" onClick={handleClose} disabled={isSaving} className="md:min-w-28">{t("Cancel")}</Button>
+            <Button size="large" type="primary" htmlType="submit" loading={isSaving} className="expense-save-button app-primary-action md:min-w-40">
               {expense ? t("Save changes") : t("Save transaction")}
             </Button>
           </div>

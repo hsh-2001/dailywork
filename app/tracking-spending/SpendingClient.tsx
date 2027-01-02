@@ -13,7 +13,6 @@ import {
   Select,
   Table,
   Tag,
-  Tooltip,
 } from "antd";
 import type { TableColumnsType } from "antd";
 import dayjs from "dayjs";
@@ -292,7 +291,7 @@ export default function SpendingClient() {
     align: "right",
     render: (_value: unknown, expense: Expense) => (
       <div className="flex justify-end gap-1">
-        {canUpdate && <Tooltip title={t("Edit transaction")}>
+        {canUpdate &&
           <Button
             type="text"
             size="middle"
@@ -300,8 +299,8 @@ export default function SpendingClient() {
             icon={<Pencil size={15} />}
             onClick={() => openEditExpense(expense)}
           />
-        </Tooltip>}
-        {canDelete && <Tooltip title={t("Delete transaction")}>
+        }
+        {canDelete &&
           <Button
             type="text"
             danger
@@ -310,7 +309,7 @@ export default function SpendingClient() {
             icon={<Trash2 size={15} />}
             onClick={() => confirmDelete(expense)}
           />
-        </Tooltip>}
+        }
       </div>
     ),
   };
@@ -345,7 +344,7 @@ export default function SpendingClient() {
               href={`/api/v1/spending/${expense.id}/receipt`}
               target="_blank"
               rel="noreferrer"
-              className="mt-0.5 block truncate text-xs text-indigo-600 hover:text-indigo-800"
+              className="mt-0.5 block truncate text-xs text-indigo-600 underline underline-offset-2 hover:text-indigo-800"
             >
               {t("Receipt")}: {expense.receiptName}
             </a>
