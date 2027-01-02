@@ -6,6 +6,8 @@ allowBuilds:
   sharp: false
   unrs-resolver: false
   workerd: false
-
 onlyBuiltDependencies:
   - esbuild
+overrides:
+  '@types/react': 19.3.4
+  '@types/react-dom': 19.3.0
