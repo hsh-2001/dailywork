@@ -85,10 +85,10 @@ h1, h2, h3, h4, h5, h6,
   outline: none;
 }
 
-.site-navbar {
+.app-sidebar {
   border-color: rgb(231 235 241 / 88%);
-  background: rgb(255 255 255 / 88%);
-  box-shadow: 0 4px 20px rgb(31 41 55 / 4%);
+  background: rgb(255 255 255 / 92%);
+  box-shadow: 6px 0 24px rgb(31 41 55 / 3%);
   backdrop-filter: blur(18px);
 }
 

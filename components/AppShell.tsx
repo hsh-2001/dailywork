@@ -42,10 +42,6 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const canShowFeatureRoute = authSession.data?.isUseBonus === true;
   const { language, setLanguage, t } = useLanguage();
   const [keyboardOpen, setKeyboardOpen] = useState(false);
-  const activeQuickIndex = Math.max(
-    0,
-    visibleNavigation.findIndex(({ href }) => isRouteActive(pathname, href)),
-  );
 
   useEffect(() => {
     document.documentElement.classList.remove("is-reloading");
@@ -116,13 +112,12 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   }, []);
 
   return (
-    <div className={`min-h-screen ${keyboardOpen || isAuthRoute ? "pb-0" : "pb-28"} lg:pb-0`}>
-      {!isAuthRoute && (
-        <header className="site-navbar sticky top-0 z-30 border-b pt-[env(safe-area-inset-top)] backdrop-blur-2xl">
-        <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-3 px-4 sm:h-16 sm:px-6 lg:h-[4.5rem] lg:px-8">
+    <div className={`min-h-screen ${keyboardOpen || isAuthRoute ? "pb-0" : "pb-28"} lg:pb-0 ${isPublicRoute ? "" : "lg:pl-64"}`}>
+      {!isPublicRoute && (
+        <aside className="app-sidebar fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r px-5 py-6 lg:flex">
           <Link
             href="/dashboard"
-            className="group flex min-w-0 items-center gap-2.5 rounded-xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-slate-500 sm:gap-3"
+            className="group flex min-w-0 items-center gap-3 rounded-xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-slate-500"
           >
             <Image
               src="/daily-work-icon.png"
@@ -130,58 +125,47 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
               width={40}
               height={40}
               unoptimized
-              className="size-8 rounded-lg object-cover shadow-md shadow-indigo-950/10 ring-1 ring-white transition-transform group-hover:scale-[1.03] sm:size-10 sm:rounded-xl"
+              className="size-10 rounded-xl object-cover shadow-md shadow-indigo-950/10 ring-1 ring-white transition-transform group-hover:scale-[1.03]"
               priority
             />
             <span className="min-w-0">
-              <span className="block truncate text-sm font-medium leading-tight tracking-tight text-slate-950 sm:text-base">
-                Daily Work
-                </span>
-              <span className="mt-0.5 hidden text-[11px] leading-tight tracking-wide text-slate-500 lg:block">
+              <span className="block truncate text-base font-bold leading-tight tracking-tight text-slate-950">Daily Work</span>
+              <span className="mt-1 block text-[11px] leading-tight tracking-wide text-slate-500">
                 {t("Your work, organized")}
               </span>
             </span>
           </Link>
-
-          {!isLandingPage && <nav
-            aria-label={t("Main navigation")}
-            className="relative hidden items-center gap-0 rounded-full border border-slate-200/90 bg-slate-100/80 p-1 lg:grid"
-            style={{ gridTemplateColumns: `repeat(${visibleNavigation.length}, minmax(0, 1fr))` }}
-          >
-            <span
-              aria-hidden="true"
-              className="pointer-events-none absolute bottom-1 left-1 top-1 z-0 rounded-full border border-white bg-white shadow-sm transition-transform duration-500 [transition-timing-function:cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
-              style={{
-                width: `calc((100% - 0.5rem) / ${visibleNavigation.length})`,
-                transform: `translateX(${activeQuickIndex * 100}%)`,
-              }}
-            />
+          <nav aria-label={t("Main navigation")} className="mt-10 flex-1">
+            <p className="mb-3 px-3 text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400">{t("Workspace")}</p>
+            <ul className="space-y-1">
             {visibleNavigation.map(({ label, href, icon: Icon }) => {
               const active = isRouteActive(pathname, href);
               return (
+                <li key={href}>
                 <Link
-                  key={href}
                   href={href}
                   aria-current={active ? "page" : undefined}
-                  className={`group relative z-10 flex h-9 items-center justify-center gap-1.5 rounded-full px-1.5 text-xs font-semibold transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 xl:px-2 ${
+                  className={`group flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-semibold transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 ${
                     active
-                      ? "text-indigo-700"
-                      : "text-slate-500 hover:bg-white/70 hover:text-slate-900"
+                      ? "bg-indigo-50 text-indigo-700 shadow-sm shadow-indigo-950/5"
+                      : "text-slate-500 hover:bg-slate-100 hover:text-slate-900"
                   }`}
                 >
                   <Icon
-                    size={15}
+                    size={18}
                     strokeWidth={active ? 2.2 : 1.8}
                     aria-hidden="true"
-                    className={`shrink-0 transition-transform duration-200 group-hover:-translate-y-0.5 motion-reduce:transform-none ${active ? "nav-active-icon" : ""}`}
+                    className={`shrink-0 transition-transform duration-200 group-hover:translate-x-0.5 motion-reduce:transform-none ${active ? "nav-active-icon" : ""}`}
                   />
-                  <span className="whitespace-nowrap">{t(label)}</span>
+                  <span>{t(label)}</span>
                 </Link>
+                </li>
               );
             })}
-          </nav>}
-          <div className="flex shrink-0 items-center gap-2">
-            <div role="group" aria-label={t("Language")} className="flex h-10 items-center gap-1.5">
+            </ul>
+          </nav>
+          <div className="border-t border-slate-200/80 pt-5">
+            <div role="group" aria-label={t("Language")} className="flex h-10 items-center justify-center gap-2 rounded-xl bg-slate-100/80 px-2">
               <button
                 type="button"
                 aria-pressed={language === "en"}
@@ -222,11 +206,10 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
               </button>
             </div>
           </div>
-        </div>
-        </header>
+        </aside>
       )}
 
-      <div key={pathname} className="page-transition">
+      <div key={pathname} className={`page-transition ${isPublicRoute ? "" : "lg:min-h-screen"}`}>
         {isFeatureRoute && !canShowFeatureRoute ? null : children}
       </div>
 
