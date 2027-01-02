@@ -23,15 +23,21 @@ import {
   ArrowDownToLine,
   ArrowUpRight,
   Banknote,
+  BriefcaseBusiness,
   ChartNoAxesCombined,
-  CarFront,
+  BusFront,
   Clapperboard,
   ChevronDown,
   Ellipsis,
   Filter,
   GraduationCap,
   HeartPulse,
+  House,
+  Dumbbell,
+  Gift,
+  Music,
   Pencil,
+  Plane,
   Plus,
   ReceiptText,
   Search,
@@ -66,17 +72,25 @@ import {
   type ExpenseCategoryId,
   type ExpenseInput,
 } from "./spending-data";
+import type { SpendingCategoryIcon } from "@/shares/dtos/spending/spendingCategory";
 import { useLanguage } from "@/i18n/LanguageProvider";
 
-const CATEGORY_ICONS: Partial<Record<ExpenseCategoryId, LucideIcon>> = {
-  food: Utensils,
-  transportation: CarFront,
-  shopping: ShoppingBag,
-  bills: ReceiptText,
-  entertainment: Clapperboard,
-  healthcare: HeartPulse,
-  education: GraduationCap,
-  other: Ellipsis,
+const CATEGORY_ICONS: Record<SpendingCategoryIcon, LucideIcon> = {
+  utensils: Utensils,
+  "bus-front": BusFront,
+  "shopping-bag": ShoppingBag,
+  "receipt-text": ReceiptText,
+  clapperboard: Clapperboard,
+  "heart-pulse": HeartPulse,
+  "graduation-cap": GraduationCap,
+  ellipsis: Ellipsis,
+  "wallet-cards": WalletCards,
+  house: House,
+  "briefcase-business": BriefcaseBusiness,
+  plane: Plane,
+  dumbbell: Dumbbell,
+  music: Music,
+  gift: Gift,
 };
 
 const formatMoney = (cents: number, locale: string) =>
@@ -370,7 +384,7 @@ export default function SpendingClient() {
       width: 170,
       render: (category: ExpenseCategoryId) => {
         const definition = categories.find((item) => item.id === category);
-        const Icon = CATEGORY_ICONS[category] ?? WalletCards;
+        const Icon = CATEGORY_ICONS[definition?.icon ?? "wallet-cards"];
         return (
           <span className="inline-flex items-center gap-2 whitespace-nowrap text-slate-600">
             <Icon size={15} style={{ color: definition?.color }} aria-hidden="true" />
@@ -602,7 +616,7 @@ export default function SpendingClient() {
           </div>
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             {categorySpending.map((category) => {
-              const Icon = CATEGORY_ICONS[category.id] ?? WalletCards;
+              const Icon = CATEGORY_ICONS[category.icon];
               const exceeded = category.isActive && category.amountCents > category.budgetCents;
               return (
                 <article

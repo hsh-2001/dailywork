@@ -1,14 +1,36 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { Button, DatePicker, Form, Input, InputNumber, Segmented, Select, Upload } from "antd";
+import { useEffect, useRef, useState } from "react";
+import { App as AntdApp, Button, DatePicker, Form, Input, InputNumber, Segmented, Select, Upload } from "antd";
 import type { UploadProps } from "antd";
 import dayjs from "dayjs";
-import { Paperclip } from "lucide-react";
+import { Mic, MicOff, Paperclip } from "lucide-react";
 import { useLanguage } from "@/i18n/LanguageProvider";
 import MobileDatePicker from "@/components/MobileDatePicker";
 import { KHR_PER_USD, PAYMENT_METHODS, type ExpenseCurrency, type SpendingCategory } from "./spending-data";
 import type { ExpenseFormValues } from "./expense-form";
+
+type SpeechResultEvent = {
+  results: ArrayLike<{
+    isFinal: boolean;
+    0: { transcript: string };
+  }>;
+};
+
+type SpeechErrorEvent = { error: string };
+
+type SpeechRecognitionLike = {
+  lang: string;
+  interimResults: boolean;
+  continuous: boolean;
+  onresult: ((event: SpeechResultEvent) => void) | null;
+  onerror: ((event: SpeechErrorEvent) => void) | null;
+  onend: (() => void) | null;
+  start: () => void;
+  stop: () => void;
+};
+
+type SpeechRecognitionConstructor = new () => SpeechRecognitionLike;
 
 type ExpenseFormFieldsProps = {
   currency: ExpenseCurrency;
@@ -31,10 +53,13 @@ export default function ExpenseFormFields({
   recentTitlesError,
   existingReceiptUrl,
 }: ExpenseFormFieldsProps) {
+  const { message } = AntdApp.useApp();
   const { language, t } = useLanguage();
   const form = Form.useFormInstance<ExpenseFormValues>();
   const selectedReceiptFile = Form.useWatch("receipt", form)?.[0]?.originFileObj;
   const [localReceiptUrl, setLocalReceiptUrl] = useState<string>();
+  const [isListening, setIsListening] = useState(false);
+  const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
   const locale = language === "km" ? "km-KH" : "en-US";
   const equivalent = Form.useWatch("amount", form);
   const convertedAmount = typeof equivalent === "number" && equivalent > 0
@@ -52,6 +77,63 @@ export default function ExpenseFormFields({
     setLocalReceiptUrl(url);
     return () => URL.revokeObjectURL(url);
   }, [selectedReceiptFile]);
+
+  useEffect(() => () => {
+    recognitionRef.current?.stop();
+    recognitionRef.current = null;
+  }, []);
+
+  const toggleVoiceInput = () => {
+    if (recognitionRef.current) {
+      recognitionRef.current.stop();
+      return;
+    }
+
+    const browser = window as typeof window & {
+      SpeechRecognition?: SpeechRecognitionConstructor;
+      webkitSpeechRecognition?: SpeechRecognitionConstructor;
+    };
+    const Recognition = browser.SpeechRecognition ?? browser.webkitSpeechRecognition;
+    if (!Recognition) {
+      message.error(t("Voice input is not supported in this browser."));
+      return;
+    }
+
+    const recognition = new Recognition();
+    recognition.lang = language === "km" ? "km-KH" : "en-US";
+    recognition.interimResults = false;
+    recognition.continuous = false;
+    recognition.onresult = (event) => {
+      const transcript = Array.from({ length: event.results.length }, (_, index) => event.results[index])
+        .filter((result) => result.isFinal)
+        .map((result) => result[0].transcript.trim())
+        .filter(Boolean)
+        .join(" ");
+      if (transcript) {
+        const currentName = form.getFieldValue("name") ?? "";
+        form.setFieldValue("name", [currentName.trim(), transcript].filter(Boolean).join(" ").slice(0, 80));
+      }
+    };
+    recognition.onerror = () => {
+      recognitionRef.current = null;
+      setIsListening(false);
+      message.error(t("Voice input failed. Check microphone permission and try again."));
+    };
+    recognition.onend = () => {
+      recognitionRef.current = null;
+      setIsListening(false);
+    };
+
+    recognitionRef.current = recognition;
+    setIsListening(true);
+    try {
+      recognition.start();
+    } catch {
+      recognitionRef.current = null;
+      setIsListening(false);
+      message.error(t("Voice input failed. Check microphone permission and try again."));
+    }
+  };
 
   const resetDateTime = () => {
     const now = dayjs();
@@ -130,9 +212,7 @@ export default function ExpenseFormFields({
       </div>
 
       <Form.Item
-        name="name"
         label={t("Transaction name")}
-        rules={[{ required: true, whitespace: true, message: t("Enter a transaction name.") }]}
         extra={recentTitlesError
           ? t("Unable to load recent transaction titles.")
           : isLoadingRecentTitles
@@ -152,7 +232,21 @@ export default function ExpenseFormFields({
               </div>
             )}
       >
-        <Input maxLength={80} placeholder={t("Transaction name")} />
+        <div className="flex min-w-0 gap-2">
+          <Form.Item
+            name="name"
+            noStyle
+            rules={[{ required: true, whitespace: true, message: t("Enter a transaction name.") }]}
+          >
+            <Input className="min-w-0 flex-1" maxLength={80} placeholder={t("Transaction name")} />
+          </Form.Item>
+          <Button
+            type={isListening ? "primary" : "default"}
+            aria-label={isListening ? t("Stop voice input") : t("Start voice input")}
+            icon={isListening ? <MicOff size={16} aria-hidden="true" /> : <Mic size={16} aria-hidden="true" />}
+            onClick={toggleVoiceInput}
+          />
+        </div>
       </Form.Item>
 
       <div className={pairClassName}>

@@ -29,14 +29,14 @@ export function formatExpenseAmount(
 }
 
 export const EXPENSE_CATEGORIES: SpendingCategory[] = [
-  { id: "food", label: "Food & Dining", budgetCents: 65_000, color: "#f59e0b", isActive: true },
-  { id: "transportation", label: "Transportation", budgetCents: 30_000, color: "#0ea5e9", isActive: true },
-  { id: "shopping", label: "Shopping", budgetCents: 45_000, color: "#8b5cf6", isActive: true },
-  { id: "bills", label: "Bills & Utilities", budgetCents: 100_000, color: "#6366f1", isActive: true },
-  { id: "entertainment", label: "Entertainment", budgetCents: 25_000, color: "#ec4899", isActive: true },
-  { id: "healthcare", label: "Healthcare", budgetCents: 35_000, color: "#10b981", isActive: true },
-  { id: "education", label: "Education", budgetCents: 35_000, color: "#14b8a6", isActive: true },
-  { id: "other", label: "Other", budgetCents: 15_000, color: "#64748b", isActive: true },
+  { id: "food", label: "Food & Dining", budgetCents: 65_000, color: "#f59e0b", icon: "utensils", isActive: true },
+  { id: "transportation", label: "Transportation", budgetCents: 30_000, color: "#0ea5e9", icon: "bus-front", isActive: true },
+  { id: "shopping", label: "Shopping", budgetCents: 45_000, color: "#8b5cf6", icon: "shopping-bag", isActive: true },
+  { id: "bills", label: "Bills & Utilities", budgetCents: 100_000, color: "#6366f1", icon: "receipt-text", isActive: true },
+  { id: "entertainment", label: "Entertainment", budgetCents: 25_000, color: "#ec4899", icon: "clapperboard", isActive: true },
+  { id: "healthcare", label: "Healthcare", budgetCents: 35_000, color: "#10b981", icon: "heart-pulse", isActive: true },
+  { id: "education", label: "Education", budgetCents: 35_000, color: "#14b8a6", icon: "graduation-cap", isActive: true },
+  { id: "other", label: "Other", budgetCents: 15_000, color: "#64748b", icon: "ellipsis", isActive: true },
 ];
 
 export const PAYMENT_METHODS: PaymentMethod[] = [

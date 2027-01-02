@@ -5,7 +5,12 @@ import {
   getDefaultSpendingCategories,
   MONTHLY_BUDGET_CENTS,
 } from "@/app/tracking-spending/spending-data";
-import type { SpendingCategory } from "@/shares/dtos/spending/spendingCategory";
+import {
+  getDefaultSpendingCategoryIcon,
+  SPENDING_CATEGORY_ICON_IDS,
+  type SpendingCategory,
+  type SpendingCategoryIcon,
+} from "@/shares/dtos/spending/spendingCategory";
 
 const MAX_CATEGORY_COUNT = 32;
 const MAX_CATEGORY_BUDGET_CENTS = 1_000_000_000;
@@ -24,6 +29,9 @@ export function parseSpendingCategories(value: unknown): SpendingCategory[] | nu
   for (const item of value) {
     if (typeof item !== "object" || item === null || Array.isArray(item)) return null;
     const category = item as Record<string, unknown>;
+    const icon = category.icon === undefined
+      ? getDefaultSpendingCategoryIcon(typeof category.id === "string" ? category.id : "")
+      : SPENDING_CATEGORY_ICON_IDS.find((iconId) => iconId === category.icon);
     if (
       typeof category.id !== "string" ||
       !/^[a-z0-9-]{1,32}$/i.test(category.id) ||
@@ -34,6 +42,7 @@ export function parseSpendingCategories(value: unknown): SpendingCategory[] | nu
       category.budgetCents > MAX_CATEGORY_BUDGET_CENTS ||
       typeof category.color !== "string" ||
       !/^#[\da-f]{6}$/i.test(category.color) ||
+      !icon ||
       typeof category.isActive !== "boolean"
     ) {
       return null;
@@ -61,6 +70,7 @@ export function parseSpendingCategories(value: unknown): SpendingCategory[] | nu
       label,
       budgetCents: category.budgetCents,
       color: category.color,
+      icon: icon as SpendingCategoryIcon,
       isActive: category.isActive,
     });
   }

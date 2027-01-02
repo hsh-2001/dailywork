@@ -1,18 +1,25 @@
 "use client";
 
 import { useState } from "react";
-import { Alert, App, Button, Input, InputNumber } from "antd";
+import { Alert, App, Button, Form, Input, InputNumber, Modal, Radio } from "antd";
 import {
   Archive,
   ArchiveRestore,
   ArrowDown,
   ArrowUp,
   BusFront,
+  BriefcaseBusiness,
   Clapperboard,
+  Dumbbell,
   Ellipsis,
+  Gift,
   GraduationCap,
   GripVertical,
   HeartPulse,
+  House,
+  Music,
+  Pencil,
+  Plane,
   Plus,
   ReceiptText,
   Search,
@@ -22,6 +29,11 @@ import {
   WalletCards,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
+import {
+  getDefaultSpendingCategoryIcon,
+  SPENDING_CATEGORY_ICON_IDS,
+  type SpendingCategoryIcon,
+} from "@/shares/dtos/spending/spendingCategory";
 import { useMoneySettings, useSaveMoneySettings } from "@/hooks/money-settings.hook";
 import { useLanguage } from "@/i18n/LanguageProvider";
 import {
@@ -32,15 +44,22 @@ import {
 
 const MAX_CATEGORY_COUNT = 32;
 const CATEGORY_COLORS = EXPENSE_CATEGORIES.map(({ color }) => color);
-const CATEGORY_ICONS: Record<string, LucideIcon> = {
-  food: Utensils,
-  transportation: BusFront,
-  shopping: ShoppingBag,
-  bills: ReceiptText,
-  entertainment: Clapperboard,
-  healthcare: HeartPulse,
-  education: GraduationCap,
-  other: Ellipsis,
+const CATEGORY_ICONS: Record<SpendingCategoryIcon, LucideIcon> = {
+  utensils: Utensils,
+  "bus-front": BusFront,
+  "shopping-bag": ShoppingBag,
+  "receipt-text": ReceiptText,
+  clapperboard: Clapperboard,
+  "heart-pulse": HeartPulse,
+  "graduation-cap": GraduationCap,
+  ellipsis: Ellipsis,
+  "wallet-cards": WalletCards,
+  house: House,
+  "briefcase-business": BriefcaseBusiness,
+  plane: Plane,
+  dumbbell: Dumbbell,
+  music: Music,
+  gift: Gift,
 };
 
 function formatBudget(cents: number, locale: string) {
@@ -83,7 +102,9 @@ function SpendingCategorySettingsForm({ categories: initialCategories }: { categ
   const { t, language } = useLanguage();
   const { notification, modal } = App.useApp();
   const saveSettings = useSaveMoneySettings();
+  const [categoryForm] = Form.useForm<{ label: string; budget: number; icon: SpendingCategoryIcon }>();
   const [categories, setCategories] = useState(initialCategories);
+  const [editingCategoryId, setEditingCategoryId] = useState<string | null>(null);
   const [draggingCategoryId, setDraggingCategoryId] = useState<string | null>(null);
   const [searchText, setSearchText] = useState("");
   const [pendingDeleteIds, setPendingDeleteIds] = useState<Set<string>>(new Set());
@@ -108,6 +129,14 @@ function SpendingCategorySettingsForm({ categories: initialCategories }: { categ
     setCategories((current) =>
       current.map((category) => category.id === id ? { ...category, ...updates } : category),
     );
+  };
+  const openCategoryEditor = (category: SpendingCategory) => {
+    categoryForm.setFieldsValue({
+      label: category.label,
+      budget: category.budgetCents / 100,
+      icon: category.icon ?? getDefaultSpendingCategoryIcon(category.id),
+    });
+    setEditingCategoryId(category.id);
   };
   const moveActiveCategory = (categoryId: string, destinationIndex: number) => {
     setCategories((current) => {
@@ -159,6 +188,7 @@ function SpendingCategorySettingsForm({ categories: initialCategories }: { categ
         label,
         budgetCents: 0,
         color: CATEGORY_COLORS[current.length % CATEGORY_COLORS.length],
+        icon: "wallet-cards",
         isActive: true,
       },
     ]);
@@ -183,8 +213,11 @@ function SpendingCategorySettingsForm({ categories: initialCategories }: { categ
     });
   };
 
-  const saveCategories = () => {
-    const normalizedCategories = categories
+  const saveCategories = (editedCategory?: SpendingCategory) => {
+    const categoriesToSave = editedCategory
+      ? categories.map((category) => category.id === editedCategory.id ? editedCategory : category)
+      : categories;
+    const normalizedCategories = categoriesToSave
       .filter(({ id }) => !pendingDeleteIds.has(id))
       .map((category) => ({
       ...category,
@@ -208,6 +241,7 @@ function SpendingCategorySettingsForm({ categories: initialCategories }: { categ
         onSuccess: () => {
           setCategories(normalizedCategories);
           setPendingDeleteIds(new Set());
+          if (editedCategory) setEditingCategoryId(null);
           notification.success({ title: t("Spending categories saved.") });
         },
         onError: (error) => {
@@ -220,8 +254,19 @@ function SpendingCategorySettingsForm({ categories: initialCategories }: { categ
     );
   };
 
+  const submitCategoryEdit = (values: { label: string; budget: number; icon: SpendingCategoryIcon }) => {
+    const category = categories.find(({ id }) => id === editingCategoryId);
+    if (!category) return;
+    saveCategories({
+      ...category,
+      label: values.label.trim(),
+      budgetCents: Math.round(values.budget * 100),
+      icon: values.icon,
+    });
+  };
+
   const renderCategory = (category: SpendingCategory, archived = false, index = 0) => {
-    const Icon = CATEGORY_ICONS[category.id] ?? WalletCards;
+    const Icon = CATEGORY_ICONS[category.icon ?? getDefaultSpendingCategoryIcon(category.id)];
     return (
     <li
       key={category.id}
@@ -253,7 +298,6 @@ function SpendingCategorySettingsForm({ categories: initialCategories }: { categ
             >
               <GripVertical size={17} aria-hidden="true" />
             </span>
-            <span className="text-xs tabular-nums">{index + 1}</span>
             <div className="mt-1 flex sm:hidden">
               <Button
                 size="small"
@@ -277,42 +321,25 @@ function SpendingCategorySettingsForm({ categories: initialCategories }: { categ
           </div>
         )}
       </div>
-      <div className="grid min-w-0 gap-2 sm:contents">
-        <div className="flex min-w-0 items-center gap-2">
+      <button
+        type="button"
+        aria-label={`${t("Edit category")} ${category.label}`}
+        onClick={() => openCategoryEditor(category)}
+        className="col-span-2 grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-lg text-left transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 sm:col-span-2 sm:grid-cols-[minmax(0,1fr)_10rem] sm:gap-4"
+      >
+        <span className="flex min-w-0 items-center gap-2">
           <span className="flex size-7 shrink-0 items-center justify-center rounded-full" style={{ backgroundColor: `${category.color}20`, color: category.color }}>
             <Icon size={15} aria-hidden="true" />
           </span>
-          <Input
-            size="middle"
-            aria-label={t("Category name")}
-            value={category.label}
-            maxLength={50}
-            disabled={archived}
-            onChange={(event) => updateCategory(category.id, { label: event.target.value })}
-            variant="borderless"
-            className="min-w-0 flex-1! font-medium text-slate-800"
-          />
-        </div>
-        <div className="flex items-center justify-between gap-2 sm:contents">
+          <span className="min-w-0 truncate font-medium text-slate-800">{category.label}</span>
+          <Pencil size={14} className="ml-auto shrink-0 text-slate-400" aria-hidden="true" />
+        </span>
+        <span className="flex items-center justify-between gap-2 sm:justify-end">
           <span className="text-xs text-slate-400 sm:hidden">{t("Monthly budget")}</span>
-          <InputNumber
-            size="middle"
-            aria-label={`${category.label} ${t("Budget limit")}`}
-            min={0}
-            max={10_000_000}
-            precision={2}
-            step={25}
-            prefix="$"
-            value={category.budgetCents / 100}
-            disabled={archived}
-            onChange={(value) =>
-              updateCategory(category.id, { budgetCents: Math.round((value ?? 0) * 100) })
-            }
-            variant="borderless"
-            className="w-28! text-right font-semibold tabular-nums sm:w-full!"
-          />
-        </div>
-        <div className="col-span-2 flex justify-end gap-1 sm:col-span-1">
+          <span className="font-semibold tabular-nums text-slate-800">{formatBudget(category.budgetCents, language === "km" ? "km-KH" : "en-US")}</span>
+        </span>
+      </button>
+      <div className="col-span-2 flex justify-end gap-1 sm:col-span-1">
           {archived ? (
             <Button
               size="middle"
@@ -347,7 +374,6 @@ function SpendingCategorySettingsForm({ categories: initialCategories }: { categ
               className="text-slate-500"
             />
           )}
-        </div>
       </div>
     </li>
     );
@@ -416,13 +442,65 @@ function SpendingCategorySettingsForm({ categories: initialCategories }: { categ
         <Button
           size="large"
           type="primary"
-          onClick={saveCategories}
+          onClick={() => saveCategories()}
           loading={saveSettings.isPending}
           disabled={saveSettings.isPending}
         >
           {t("Save category settings")}
         </Button>
       </div>
+
+      <Modal
+        open={Boolean(editingCategoryId)}
+        title={t("Update category")}
+        okText={t("Save changes")}
+        cancelText={t("Cancel")}
+        confirmLoading={saveSettings.isPending}
+        onCancel={() => setEditingCategoryId(null)}
+        onOk={() => categoryForm.submit()}
+        destroyOnHidden
+      >
+        <Form form={categoryForm} layout="vertical" onFinish={submitCategoryEdit}>
+          <Form.Item
+            name="label"
+            label={t("Category name")}
+            rules={[{ required: true, whitespace: true, message: t("Category names must be non-empty and unique.") }]}
+          >
+            <Input maxLength={50} />
+          </Form.Item>
+          <Form.Item
+            name="budget"
+            label={t("Monthly budget")}
+            rules={[{ required: true, message: t("Enter a budget limit.") }]}
+          >
+            <InputNumber
+              min={0}
+              max={10_000_000}
+              precision={2}
+              step={25}
+              prefix="$"
+              className="w-full"
+            />
+          </Form.Item>
+          <Form.Item name="icon" label={t("Category icon")} rules={[{ required: true }]}>
+            <Radio.Group className="grid grid-cols-5 gap-2">
+              {SPENDING_CATEGORY_ICON_IDS.map((iconId) => {
+                const Icon = CATEGORY_ICONS[iconId];
+                return (
+                  <Radio.Button
+                    key={iconId}
+                    value={iconId}
+                    aria-label={`${t("Category icon")} ${iconId}`}
+                    className="flex! h-10! w-10! items-center! justify-center! p-0!"
+                  >
+                    <Icon size={17} aria-hidden="true" />
+                  </Radio.Button>
+                );
+              })}
+            </Radio.Group>
+          </Form.Item>
+        </Form>
+      </Modal>
     </div>
   );
 }
