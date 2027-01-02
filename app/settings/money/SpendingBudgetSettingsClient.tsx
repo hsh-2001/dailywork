@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Alert, App, Button, Form, Input, InputNumber, Modal, Radio } from "antd";
+import { Alert, App, Button, Form, Input, InputNumber, Modal } from "antd";
 import {
   Archive,
   ArchiveRestore,
@@ -39,6 +39,37 @@ function formatBudget(cents: number, locale: string) {
   }).format(cents / 100);
 }
 
+function CategoryIconPicker({
+  value,
+  onChange,
+}: {
+  value?: SpendingCategoryIcon;
+  onChange?: (value: SpendingCategoryIcon) => void;
+}) {
+  const { t } = useLanguage();
+  return (
+    <div role="radiogroup" aria-label={t("Category icon")} className="grid grid-cols-5 gap-2">
+      {SPENDING_CATEGORY_ICON_IDS.map((iconId) => {
+        const Icon = getSpendingCategoryIcon(iconId);
+        const selected = value === iconId;
+        return (
+          <button
+            key={iconId}
+            type="button"
+            role="radio"
+            aria-checked={selected}
+            aria-label={`${t("Category icon")} ${iconId}`}
+            onClick={() => onChange?.(iconId)}
+            className={`flex h-10 w-10 items-center justify-center rounded-lg border transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 ${selected ? "border-indigo-500 bg-indigo-50 text-indigo-700" : "border-slate-200 bg-white text-slate-600 hover:border-slate-300"}`}
+          >
+            <Icon size={17} aria-hidden="true" />
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 export default function SpendingBudgetSettingsClient() {
   const { t } = useLanguage();
   const settingsQuery = useMoneySettings();
@@ -71,7 +102,6 @@ function SpendingCategorySettingsForm({ categories: initialCategories }: { categ
   const { notification, modal } = App.useApp();
   const saveSettings = useSaveMoneySettings();
   const [categoryForm] = Form.useForm<{ label: string; budget: number; icon: SpendingCategoryIcon }>();
-  const selectedCategoryIcon = Form.useWatch("icon", categoryForm);
   const [categories, setCategories] = useState(initialCategories);
   const [isCategoryDialogOpen, setIsCategoryDialogOpen] = useState(false);
   const [editingCategoryId, setEditingCategoryId] = useState<string | null>(null);
@@ -468,43 +498,7 @@ function SpendingCategorySettingsForm({ categories: initialCategories }: { categ
             </Form.Item>
           </div>
           <Form.Item name="icon" label={t("Category icon")} rules={[{ required: true }]}>
-            <Radio.Group
-              aria-label={t("Category icon")}
-              style={{
-                display: "grid",
-                gridTemplateColumns: "repeat(5, 42px)",
-                gap: 8,
-                maxHeight: 194,
-                overflowY: "auto",
-                padding: "2px 4px 2px 2px",
-              }}
-            >
-              {SPENDING_CATEGORY_ICON_IDS.map((iconId) => {
-                const Icon = getSpendingCategoryIcon(iconId);
-                const selected = selectedCategoryIcon === iconId;
-                return (
-                  <Radio.Button
-                    key={iconId}
-                    value={iconId}
-                    aria-label={`${t("Category icon")} ${iconId}`}
-                    style={{
-                      display: "flex",
-                      width: 42,
-                      height: 42,
-                      alignItems: "center",
-                      justifyContent: "center",
-                      padding: 0,
-                      border: `1px solid ${selected ? "var(--app-accent)" : "var(--app-line)"}`,
-                      borderRadius: 10,
-                      color: selected ? "var(--app-accent)" : "var(--app-ink)",
-                      background: selected ? "color-mix(in srgb, var(--app-accent) 9%, white)" : "white",
-                    }}
-                  >
-                    <Icon size={17} aria-hidden="true" />
-                  </Radio.Button>
-                );
-              })}
-            </Radio.Group>
+            <CategoryIconPicker />
           </Form.Item>
         </Form>
       </Modal>
