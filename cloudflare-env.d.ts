@@ -40,6 +40,7 @@ interface DailyWorkR2Bucket {
 }
 
 interface CloudflareEnv {
+  DATABASE_URL: string;
   DAILY_WORK_CACHE: DailyWorkKvNamespace;
   CUSTOM_SCHEDULES_DB?: DailyWorkD1Database;
   SPENDING_RECEIPTS?: DailyWorkR2Bucket;
