@@ -10,7 +10,7 @@ export default function RecordBonusEstimate({ record, compact = false }: { recor
   const session = useAuthSession();
   const settings = useBonusCalculationSettings();
   const { t } = useLanguage();
-  if (session.data?.isUseBonus === false) return null;
+  if (!session.data?.permissions.includes("overtime.view")) return null;
   const saved = settings.data?.data;
   const result = calculateRecordBonus(record, {
     weekday: saved?.weekdayMultiplier ?? 1,

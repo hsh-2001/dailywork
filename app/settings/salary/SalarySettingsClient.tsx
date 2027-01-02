@@ -17,9 +17,13 @@ import { useAuthSession } from "@/hooks/auth-session.hook";
 export default function SalarySettingsClient() {
   const { t } = useLanguage();
   const session = useAuthSession();
-  const settingsQuery = useSalarySettings(session.data?.isUseBonus === true);
-  if (session.data?.isUseBonus === false) {
-    return <p className="px-4 py-6 text-sm text-slate-600">{t("Enable OT budget features in Settings to manage salary and tax defaults.")}</p>;
+  const canUseOvertime = session.data?.permissions.includes("overtime.view") === true;
+  const settingsQuery = useSalarySettings(canUseOvertime);
+  if (session.isPending) {
+    return <p className="px-4 py-6 text-sm text-slate-500 sm:px-5">{t("Loading salary settings…")}</p>;
+  }
+  if (session.data && !canUseOvertime) {
+    return <p className="px-4 py-6 text-sm text-slate-600">{t("Contact an administrator to request access to overtime features.")}</p>;
   }
   if (settingsQuery.isLoading) {
     return <p className="px-4 py-6 text-sm text-slate-500 sm:px-5">{t("Loading salary settings…")}</p>;

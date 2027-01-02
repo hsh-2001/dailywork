@@ -21,7 +21,7 @@ import {
 export default function SettingsPage() {
   const { t } = useLanguage();
   const session = useAuthSession();
-  const isUseBonus = session.data?.isUseBonus === true;
+  const canUseOvertime = session.data?.permissions.includes("overtime.view") === true;
   const { fontFamily, setFontFamily } = useFontFamily();
   return (
     <main className="min-h-screen bg-slate-50 px-4 py-5 sm:px-6 sm:py-7 lg:px-8">
@@ -119,7 +119,7 @@ export default function SettingsPage() {
             </span>
             <ArrowRight size={18} className="shrink-0 text-slate-400 transition-transform group-hover:translate-x-0.5 group-hover:text-slate-700" aria-hidden="true" />
           </Link>
-          {isUseBonus && <Link
+          {canUseOvertime && <Link
             href="/settings/salary"
             className="group flex min-h-14 items-center justify-between gap-4 border-b border-slate-100 px-4 py-3 transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-slate-500 sm:px-5"
           >
@@ -136,7 +136,7 @@ export default function SettingsPage() {
             </span>
             <ArrowRight size={18} className="shrink-0 text-slate-400 transition-transform group-hover:translate-x-0.5 group-hover:text-slate-700" aria-hidden="true" />
           </Link>}
-          {isUseBonus && <Link
+          {canUseOvertime && <Link
             href="/settings/bonus-calculation"
             className="group flex min-h-14 items-center justify-between gap-4 border-b border-slate-100 px-4 py-3 transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-slate-500 sm:px-5"
           >
@@ -153,7 +153,7 @@ export default function SettingsPage() {
             </span>
             <ArrowRight size={18} className="shrink-0 text-slate-400 transition-transform group-hover:translate-x-0.5 group-hover:text-slate-700" aria-hidden="true" />
           </Link>}
-          {isUseBonus && <Link
+          {canUseOvertime && <Link
             href="/projects"
             className="group flex min-h-14 items-center justify-between gap-4 px-4 py-3 transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-slate-500 sm:px-5"
           >

@@ -22,7 +22,6 @@ export async function GET() {
         name: usersTable.name,
         role: usersTable.role,
         isActive: usersTable.isActive,
-        isUseBonus: usersTable.isUseBonus,
         createdAt: usersTable.createdAt,
       }).from(usersTable).orderBy(asc(usersTable.email)),
       db.select({
@@ -131,12 +130,10 @@ export async function PATCH(request: NextRequest) {
     const updatedFields: {
       name?: string;
       isActive?: boolean;
-      isUseBonus?: boolean;
       modifiedAt: Date;
     } = { modifiedAt: new Date() };
     if (typeof name === "string") updatedFields.name = name.trim();
     if (typeof isActive === "boolean") updatedFields.isActive = isActive;
-    if (grantedPermissions) updatedFields.isUseBonus = grantedPermissions.includes("overtime.view");
 
     const [updated] = await db.update(usersTable).set(updatedFields)
       .where(eq(usersTable.userId, userId))
@@ -147,7 +144,6 @@ export async function PATCH(request: NextRequest) {
         name: usersTable.name,
         role: usersTable.role,
         isActive: usersTable.isActive,
-        isUseBonus: usersTable.isUseBonus,
         createdAt: usersTable.createdAt,
       });
     await invalidateUserDataCache(userId, "auth");

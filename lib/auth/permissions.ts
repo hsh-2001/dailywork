@@ -26,7 +26,6 @@ export type PermissionModule = "daily-tracking" | "money-records" | "overtime" |
 
 export type AuthenticatedUserPermissions = {
   role: AdminRole;
-  isUseBonus: boolean;
   permissions: string[];
 };
 
@@ -59,11 +58,12 @@ export async function getUserPermissionKeys(userId: string, role: AdminRole) {
 
 export async function grantDefaultUserPermissions(userId: string) {
   const permissions = await db
-    .select({ id: permissionsTable.id })
+    .select({ id: permissionsTable.id, key: permissionsTable.key })
     .from(permissionsTable)
     .where(eq(permissionsTable.isAdminOnly, false));
-  if (permissions.length === 0) return;
+  const defaultPermissions = permissions.filter(({ key }) => !key.startsWith("overtime."));
+  if (defaultPermissions.length === 0) return;
   await db.insert(userPermissionsTable)
-    .values(permissions.map(({ id }) => ({ userId, permissionId: id })))
+    .values(defaultPermissions.map(({ id }) => ({ userId, permissionId: id })))
     .onConflictDoNothing();
 }

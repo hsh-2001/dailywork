@@ -14,9 +14,13 @@ import { useAuthSession } from "@/hooks/auth-session.hook";
 export default function BonusCalculationSettingsClient() {
   const { t } = useLanguage();
   const session = useAuthSession();
-  const settingsQuery = useBonusCalculationSettings(session.data?.isUseBonus === true);
-  if (session.data?.isUseBonus === false) {
-    return <p className="px-4 py-6 text-sm text-slate-600">{t("Enable OT budget features in Settings to manage OT budget calculation.")}</p>;
+  const canUseOvertime = session.data?.permissions.includes("overtime.view") === true;
+  const settingsQuery = useBonusCalculationSettings(canUseOvertime);
+  if (session.isPending) {
+    return <p className="px-4 py-6 text-sm text-slate-500 sm:px-5">{t("Loading calculation settings…")}</p>;
+  }
+  if (session.data && !canUseOvertime) {
+    return <p className="px-4 py-6 text-sm text-slate-600">{t("Contact an administrator to request access to overtime features.")}</p>;
   }
   if (settingsQuery.isLoading) {
     return (

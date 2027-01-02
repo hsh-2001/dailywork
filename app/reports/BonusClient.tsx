@@ -85,8 +85,11 @@ function getPresets() {
 export default function BonusClient() {
   const { t } = useLanguage();
   const session = useAuthSession();
-  if (session.data?.isUseBonus === false) {
-    return <main className="min-h-screen bg-slate-50 px-4 py-8"><div className="mx-auto max-w-3xl rounded-xl border border-slate-200 bg-white p-5"><h1 className="text-lg font-semibold text-slate-900">{t("OT budget features are turned off")}</h1><p className="mt-1 text-sm text-slate-600">{t("Turn on OT budget features in Settings to view this report.")}</p><Link href="/settings" className="mt-4 inline-flex text-sm font-medium text-indigo-700 underline">{t("Open settings")}</Link></div></main>;
+  if (session.isPending) {
+    return <main className="min-h-screen bg-slate-50 px-4 py-8"><div className="mx-auto max-w-3xl rounded-xl border border-slate-200 bg-white p-5"><Skeleton active paragraph={{ rows: 4 }} /></div></main>;
+  }
+  if (!session.data?.permissions.includes("overtime.view")) {
+    return <main className="min-h-screen bg-slate-50 px-4 py-8"><div className="mx-auto max-w-3xl rounded-xl border border-slate-200 bg-white p-5"><h1 className="text-lg font-semibold text-slate-900">{t("Overtime access is not enabled")}</h1><p className="mt-1 text-sm text-slate-600">{t("Contact an administrator to request access to overtime features.")}</p></div></main>;
   }
   return <BonusReportContent />;
 }

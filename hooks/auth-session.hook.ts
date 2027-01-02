@@ -7,7 +7,6 @@ export type AuthSessionUser = {
   name: string | null;
   email: string;
   image: string | null;
-  isUseBonus: boolean;
   role: "USER" | "ADMIN";
   permissions: string[];
   menus: Array<{

@@ -7,7 +7,6 @@ export type AdminUser = {
   name: string | null;
   role: AdminRole;
   isActive: boolean;
-  isUseBonus: boolean;
   permissions: string[];
   createdAt: string;
 };

@@ -77,7 +77,7 @@ const shortcuts = [
 export default function DashboardClient() {
   const { t, language } = useLanguage();
   const session = useAuthSession();
-  const isUseBonus = session.data?.isUseBonus === true;
+  const canUseOvertime = session.data?.permissions.includes("overtime.view") === true;
   const [amountVisible, setAmountVisible] = useState(false);
   const month = getCurrentMonthRange(language);
   const { data, isLoading, isFetching, isError, refetch } = useRecords(
@@ -85,11 +85,11 @@ export default function DashboardClient() {
       page: 1,
       pageSize: 5,
     },
-    isUseBonus,
+    canUseOvertime,
   );
-  const bonusQuery = useRecords({ page: 1, pageSize: 100, dateFrom: month.from, dateTo: month.to }, isUseBonus);
-  const salaryQuery = useSalarySettings(isUseBonus);
-  const calculationQuery = useBonusCalculationSettings(isUseBonus);
+  const bonusQuery = useRecords({ page: 1, pageSize: 100, dateFrom: month.from, dateTo: month.to }, canUseOvertime);
+  const salaryQuery = useSalarySettings(canUseOvertime);
+  const calculationQuery = useBonusCalculationSettings(canUseOvertime);
   const recentRecords: IRecordResponse[] = data?.data ?? [];
   const recordCount = data?.pagination?.total ?? 0;
   const latestRecord = recentRecords[0];
@@ -121,14 +121,14 @@ export default function DashboardClient() {
               <p className="text-xs font-bold uppercase tracking-[0.14em] text-indigo-600">{t("Your workspace")}</p>
               <h1 className="mt-1 text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl">{t("Dashboard")}</h1>
             </div>
-            {isUseBonus && <Link href="/ot-record/add" className="shrink-0">
+            {canUseOvertime && <Link href="/ot-record/add" className="shrink-0">
               <Button type="primary" icon={<Plus size={16} />} className="h-10! rounded-xl! px-4! text-sm!">{t("Add OT Record")}</Button>
             </Link>}
           </div>
-          <p className="mt-2 text-sm text-slate-500">{t(isUseBonus ? "Recent work and monthly OT budget estimate." : "Your Daily workspace.")}</p>
+          <p className="mt-2 text-sm text-slate-500">{t(canUseOvertime ? "Recent work and monthly OT budget estimate." : "Your Daily workspace.")}</p>
         </header>
 
-        {isUseBonus && isError && (
+        {canUseOvertime && isError && (
           <div className="mb-5 flex flex-col gap-3 rounded-xl border border-red-200 bg-white px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-sm text-red-700">
               {t("Couldn&apos;t load your latest OT Records.")}
@@ -139,7 +139,7 @@ export default function DashboardClient() {
           </div>
         )}
 
-        {isUseBonus && <section aria-label={t("Work overview")} className="mb-6 grid grid-cols-2 gap-3.5 lg:grid-cols-3">
+        {canUseOvertime && <section aria-label={t("Work overview")} className="mb-6 grid grid-cols-2 gap-3.5 lg:grid-cols-3">
           <article className="col-span-2 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm shadow-slate-900/[0.025] lg:col-span-1">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2.5">
@@ -170,13 +170,13 @@ export default function DashboardClient() {
           <SpendingDashboardChart monthKey={month.key} />
         </div>
 
-        {isUseBonus && (
+        {canUseOvertime && (
           <div className="mb-5">
             <WeeklyWorkChart />
           </div>
         )}
 
-        {isUseBonus && (
+        {canUseOvertime && (
           <div className="mb-5">
             <MonthlyBonusChart
               amountVisible={amountVisible}
@@ -185,8 +185,8 @@ export default function DashboardClient() {
           </div>
         )}
 
-        <div className={`grid items-start gap-5 ${isUseBonus ? "lg:grid-cols-[minmax(0,1.5fr)_minmax(16rem,0.8fr)]" : ""}`}>
-          {isUseBonus && <section className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm shadow-slate-900/[0.025]">
+        <div className={`grid items-start gap-5 ${canUseOvertime ? "lg:grid-cols-[minmax(0,1.5fr)_minmax(16rem,0.8fr)]" : ""}`}>
+          {canUseOvertime && <section className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm shadow-slate-900/[0.025]">
             <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-4 py-4 sm:px-5">
               <div>
                 <h2 className="text-sm font-semibold text-slate-900">
@@ -262,10 +262,10 @@ export default function DashboardClient() {
           <section className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm shadow-slate-900/[0.025]">
             <div className="border-b border-slate-100 px-4 py-4 sm:px-5">
               <h2 className="text-sm font-semibold text-slate-900">{t("Workspace")}</h2>
-              <p className="mt-0.5 text-xs text-slate-500">{t(isUseBonus ? "Daily wellbeing, projects, and reports" : "Daily Tracking")}</p>
+              <p className="mt-0.5 text-xs text-slate-500">{t(canUseOvertime ? "Daily wellbeing, projects, and reports" : "Daily Tracking")}</p>
             </div>
             <ul className="divide-y divide-slate-100">
-              {shortcuts.filter(({ href }) => href === "/daily-tracking" || isUseBonus).map(({ title, description, href, icon: Icon }) => (
+              {shortcuts.filter(({ href }) => href === "/daily-tracking" || canUseOvertime).map(({ title, description, href, icon: Icon }) => (
                 <li key={href}>
                   <Link href={href} className="group flex min-h-16 items-center gap-3 px-4 py-3 transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-slate-500 sm:px-5">
                     <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-600"><Icon size={18} aria-hidden="true" /></span>

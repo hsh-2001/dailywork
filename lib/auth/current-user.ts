@@ -14,7 +14,6 @@ export async function getCurrentAuthUser() {
       email: usersTable.email,
       name: usersTable.name,
       image: usersTable.image,
-      isUseBonus: usersTable.isUseBonus,
       role: usersTable.role,
       isActive: usersTable.isActive,
     })
@@ -31,7 +30,6 @@ export async function getCurrentAuthUser() {
     email: user.email,
     name: user.name,
     image: user.image,
-    isUseBonus: user.isUseBonus,
     role,
     permissions,
   };
