@@ -888,5 +888,14 @@
   "Delete custom category": "លុបប្រភេទផ្ទាល់ខ្លួន",
   "Custom categories used by transactions cannot be deleted. Archive them instead.": "មិនអាចលុបប្រភេទផ្ទាល់ខ្លួនដែលបានប្រើក្នុងប្រតិបត្តិការទេ។ សូមទុកជាបណ្ណសារជំនួស។",
   "Built-in categories cannot be deleted.": "មិនអាចលុបប្រភេទដែលមានស្រាប់ក្នុងកម្មវិធីបានទេ។",
-  "Active categories": "ប្រភេទសកម្ម"
+  "Active categories": "ប្រភេទសកម្ម",
+  "Workday overview": "ទិដ្ឋភាពថ្ងៃធ្វើការ",
+  "Preview": "គំរូទិដ្ឋភាព",
+  "This week": "សប្តាហ៍នេះ",
+  "On track": "កំពុងដំណើរការល្អ",
+  "Recent work": "ការងារថ្មីៗ",
+  "Project planning": "ផែនការគម្រោង",
+  "Today · 2h 15m": "ថ្ងៃនេះ · ២ ម៉ោង ១៥ នាទី",
+  "Water goal in progress": "កំពុងសម្រេចគោលដៅទឹក",
+  "A more balanced workday": "ថ្ងៃធ្វើការដែលមានតុល្យភាពជាងមុន"
 }
