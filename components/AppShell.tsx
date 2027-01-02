@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useLanguage } from "@/i18n/LanguageProvider";
 import { useAuthSession } from "@/hooks/auth-session.hook";
 import {
@@ -12,7 +12,9 @@ import {
   ClipboardList,
   Droplets,
   LayoutDashboard,
+  Menu as MenuIcon,
   Settings,
+  X,
   UsersRound,
   WalletCards,
 } from "lucide-react";
@@ -67,6 +69,13 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const isAuthRoute = pathname.startsWith("/auth/");
   const isPublicRoute = isLandingPage || isAuthRoute;
   const authSession = useAuthSession();
+  const [mobileNavigationOpen, setMobileNavigationOpen] = useState(false);
+  const mobileMenuButtonRef = useRef<HTMLButtonElement>(null);
+  const mobileCloseButtonRef = useRef<HTMLButtonElement>(null);
+  const closeMobileNavigation = useCallback(() => {
+    setMobileNavigationOpen(false);
+    mobileMenuButtonRef.current?.focus();
+  }, []);
   const visibleNavigation: NavigationItem[] = authSession.data?.menus.length
     ? authSession.data.menus.map((menu) => ({ ...menu, icon: navigationIcons[menu.icon] ?? Settings }))
     : navigation.filter(({ href }) => {
@@ -92,10 +101,24 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const isOvertimeRoute = ["/ot-record", "/reports"].some((href) => isRouteActive(pathname, href));
   const [overtimeOpen, setOvertimeOpen] = useState(isOvertimeRoute);
   const { language, setLanguage, t } = useLanguage();
-  const [keyboardOpen, setKeyboardOpen] = useState(false);
   useEffect(() => {
     if (isOvertimeRoute) setOvertimeOpen(true);
   }, [isOvertimeRoute]);
+
+  useEffect(() => {
+    if (!mobileNavigationOpen) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    mobileCloseButtonRef.current?.focus();
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") closeMobileNavigation();
+    };
+    window.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [closeMobileNavigation, mobileNavigationOpen]);
 
   useEffect(() => {
     document.documentElement.classList.remove("is-reloading");
@@ -116,79 +139,76 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
     }
   }, [authSession.data, authSession.isSuccess, hasRequiredPermission, isLandingPage, isPublicRoute, pathname, router]);
 
-  useEffect(() => {
-    const viewport = window.visualViewport;
-    let focusTimeout: ReturnType<typeof setTimeout> | undefined;
-
-    const updateKeyboardState = () => {
-      const activeElement = document.activeElement;
-      const editableField =
-        ((activeElement instanceof HTMLInputElement ||
-          activeElement instanceof HTMLTextAreaElement ||
-          activeElement instanceof HTMLSelectElement) &&
-          !activeElement.disabled &&
-          !(activeElement instanceof HTMLInputElement &&
-            (activeElement.readOnly ||
-              ["checkbox", "radio", "button", "submit", "reset", "image", "file", "hidden"].includes(activeElement.type)))) ||
-        (activeElement instanceof HTMLElement &&
-          (activeElement.isContentEditable ||
-            activeElement.getAttribute("role") === "textbox"));
-      const viewportResized =
-        viewport !== null && window.innerHeight - viewport.height > 120;
-
-      setKeyboardOpen(viewportResized || editableField);
-    };
-
-    const handleFocusIn = () => {
-      if (focusTimeout) clearTimeout(focusTimeout);
-      updateKeyboardState();
-    };
-    const handleViewportChange = () => updateKeyboardState();
-    const handleFocusOut = () => {
-      if (focusTimeout) clearTimeout(focusTimeout);
-      focusTimeout = setTimeout(updateKeyboardState, 250);
-    };
-
-    document.addEventListener("focusin", handleFocusIn);
-    document.addEventListener("focusout", handleFocusOut);
-    window.addEventListener("resize", handleViewportChange);
-    viewport?.addEventListener("resize", handleViewportChange);
-    viewport?.addEventListener("scroll", handleViewportChange);
-
-    return () => {
-      document.removeEventListener("focusin", handleFocusIn);
-      document.removeEventListener("focusout", handleFocusOut);
-      window.removeEventListener("resize", handleViewportChange);
-      viewport?.removeEventListener("resize", handleViewportChange);
-      viewport?.removeEventListener("scroll", handleViewportChange);
-      if (focusTimeout) clearTimeout(focusTimeout);
-    };
-  }, []);
-
   return (
-    <div className={`min-h-screen ${keyboardOpen || isAuthRoute ? "pb-0" : "pb-28"} lg:pb-0 ${isPublicRoute ? "" : "lg:pl-[17rem]"}`}>
+    <div className={`min-h-screen ${isPublicRoute ? "" : "lg:pl-[17rem]"}`}>
       {!isPublicRoute && (
-        <aside className="app-sidebar fixed inset-y-0 left-0 z-30 hidden w-[17rem] flex-col border-r px-4 py-5 lg:flex">
-          <Link
-            href="/dashboard"
-            className="group flex min-w-0 items-center gap-3 rounded-2xl border border-white/80 bg-white/70 p-3 shadow-[0_4px_16px_rgba(31,41,55,0.04)] transition-colors hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-slate-500"
-          >
-            <Image
-              src="/daily-work-icon.png"
-              alt=""
-              width={40}
-              height={40}
-              unoptimized
-              className="size-11 rounded-[14px] object-cover shadow-md shadow-indigo-950/10 ring-1 ring-white transition-transform group-hover:scale-[1.03]"
-              priority
+        <>
+          <header className="sticky top-0 z-20 flex min-h-14 items-center gap-3 border-b border-slate-200/80 bg-white/90 px-4 py-2 backdrop-blur-xl lg:hidden">
+            <button
+              ref={mobileMenuButtonRef}
+              type="button"
+              aria-label={t("Open navigation")}
+              aria-expanded={mobileNavigationOpen}
+              aria-controls="app-navigation-drawer"
+              onClick={() => setMobileNavigationOpen(true)}
+              className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500"
+            >
+              <MenuIcon size={20} aria-hidden="true" />
+            </button>
+            <Link href="/dashboard" className="flex min-w-0 items-center gap-2.5">
+              <Image src="/daily-work-icon.png" alt="" width={32} height={32} unoptimized className="size-8 rounded-lg object-cover" />
+              <span className="truncate text-sm font-extrabold tracking-tight text-slate-950">Your Daily</span>
+            </Link>
+          </header>
+
+          {mobileNavigationOpen && (
+            <button
+              type="button"
+              aria-label={t("Close navigation")}
+              onClick={closeMobileNavigation}
+              className="fixed inset-0 z-40 bg-slate-950/35 backdrop-blur-[2px] lg:hidden"
             />
-            <span className="min-w-0">
-              <span className="block truncate text-[15px] font-extrabold leading-tight tracking-tight text-slate-950">Your Daily</span>
-              <span className="mt-1 block text-[11px] leading-tight text-slate-500">
-                {t("Your work, organized")}
-              </span>
-            </span>
-          </Link>
+          )}
+
+          <aside
+            id="app-navigation-drawer"
+            aria-label={t("Main navigation")}
+            className={`app-sidebar fixed inset-y-0 left-0 z-50 flex w-[17rem] flex-col border-r px-4 py-5 transition-[transform,visibility] duration-200 lg:visible lg:translate-x-0 ${
+              mobileNavigationOpen ? "visible translate-x-0" : "invisible -translate-x-full"
+            }`}
+          >
+            <div className="flex items-center gap-2">
+              <Link
+                href="/dashboard"
+                onClick={closeMobileNavigation}
+                className="group flex min-w-0 flex-1 items-center gap-3 rounded-2xl border border-white/80 bg-white/70 p-3 shadow-[0_4px_16px_rgba(31,41,55,0.04)] transition-colors hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-slate-500"
+              >
+                <Image
+                  src="/daily-work-icon.png"
+                  alt=""
+                  width={40}
+                  height={40}
+                  unoptimized
+                  className="size-11 rounded-[14px] object-cover shadow-md shadow-indigo-950/10 ring-1 ring-white transition-transform group-hover:scale-[1.03]"
+                  priority
+                />
+                <span className="min-w-0">
+                  <span className="block truncate text-[15px] font-extrabold leading-tight tracking-tight text-slate-950">Your Daily</span>
+                  <span className="mt-1 block text-[11px] leading-tight text-slate-500">
+                    {t("Your work, organized")}
+                  </span>
+                </span>
+              </Link>
+              <button
+                ref={mobileCloseButtonRef}
+                type="button"
+                aria-label={t("Close navigation")}
+                onClick={closeMobileNavigation}
+                className="flex size-10 shrink-0 items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 lg:hidden"
+              >
+                <X size={19} aria-hidden="true" />
+              </button>
+            </div>
           <nav aria-label={t("Main navigation")} className="mt-9 flex-1">
             <div className="space-y-6">
               {sidebarNavigationGroups.map(({ label: groupLabel, items }) => (
@@ -215,6 +235,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                           <Link
                             href={href}
                             aria-current={active ? "page" : undefined}
+                            onClick={closeMobileNavigation}
                             className={`group relative flex min-h-12 items-center gap-3 overflow-hidden rounded-xl border px-3.5 text-[13px] font-bold transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 ${
                               active
                                 ? "border-indigo-100 bg-gradient-to-r from-indigo-50 to-white text-indigo-700 shadow-[0_3px_10px_rgba(67,56,202,0.07)]"
@@ -253,45 +274,14 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
               ))}
             </div>
           </div>
-        </aside>
+          </aside>
+        </>
       )}
 
       <div key={pathname} className={`page-transition ${isPublicRoute ? "" : "lg:min-h-screen"}`}>
         {!hasRequiredPermission ? null : children}
       </div>
 
-      <nav
-        aria-label={t("Quick navigation")}
-        aria-hidden={keyboardOpen || isPublicRoute}
-        className={`${keyboardOpen || isPublicRoute ? "hidden" : "fixed inset-x-0 bottom-0 z-20 px-3 pt-2.5 pb-[calc(env(safe-area-inset-bottom)+0.5rem)]"} mobile-navbar lg:hidden`}
-      >
-        <ul className="mx-auto grid w-full items-center rounded-full border border-slate-200/90 bg-slate-100/85 p-1.5 shadow-[0_4px_18px_rgba(31,41,55,0.08)] ring-1 ring-white/80 backdrop-blur-2xl" style={{ gridTemplateColumns: `repeat(${visibleNavigation.length}, minmax(0, 1fr))` }}>
-          {visibleNavigation.map(({ label, mobileLabel, href, icon: Icon }) => {
-            const active = isRouteActive(pathname, href);
-            return (
-              <li key={href} className="min-w-0">
-                <Link
-                  href={href}
-                  aria-current={active ? "page" : undefined}
-                  aria-label={t(label)}
-                  aria-disabled={active || undefined}
-                  onClick={(event) => {
-                    if (active) event.preventDefault();
-                  }}
-                  className={`flex min-h-12 min-w-0 flex-col items-center justify-center gap-0.5 rounded-full border px-0.5 text-center transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-indigo-500 motion-reduce:transition-none ${
-                    active
-                      ? "cursor-default border-white bg-white text-slate-700 shadow-[0_2px_5px_rgba(31,41,55,0.14)]"
-                      : "border-transparent text-slate-600 hover:bg-white/70 hover:text-slate-900 active:bg-white"
-                  }`}
-                >
-                  <Icon size={18} strokeWidth={active ? 2.2 : 1.8} aria-hidden="true" />
-                  <span className="max-w-full truncate text-[9px] leading-tight min-[390px]:text-[10px]">{t(mobileLabel ?? label)}</span>
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
-      </nav>
     </div>
   );
 }

@@ -233,6 +233,8 @@
   "Built-in categories cannot be deleted.": "Built-in categories cannot be deleted.",
   "Administration": "Administration",
   "User management": "User management",
+  "Open navigation": "Open navigation",
+  "Close navigation": "Close navigation",
   "Manage account status, display names, and access to workspace tools.": "Manage account status, display names, and access to workspace tools.",
   "Administrator access required": "Administrator access required",
   "User updated.": "User updated.",

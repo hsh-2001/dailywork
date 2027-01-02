@@ -95,13 +95,6 @@ h1, h2, h3, h4, h5, h6,
   scrollbar-color: rgb(203 213 225 / 70%) transparent;
 }
 
-.mobile-navbar:not(.hidden) {
-  border-top: 0;
-  background: transparent;
-  box-shadow: none;
-  backdrop-filter: none;
-}
-
 .reload-loading-overlay {
   position: fixed;
   z-index: 10000;
