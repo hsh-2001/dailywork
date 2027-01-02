@@ -5,7 +5,7 @@
 This project uses the OpenNext Cloudflare adapter to run the Next.js app on Workers.
 
 1. Install dependencies with `pnpm install`.
-2. Before deploying schema changes, apply the SQL migrations in `drizzle/` in numeric order through the latest migration, then run `pnpm db:push` to sync the Neon schema. Before applying `drizzle/0057_drop_d1_migrated_tables.sql` and `drizzle/0058_drop_d1_tracking_logs.sql`, verify that all eight migrated tables have complete copies in D1 and back up Neon if you need to retain the old copies. `pnpm db:push` excludes these tables from the Neon schema.
+2. Before deploying schema changes, apply the SQL migrations in `drizzle/` in numeric order through the latest migration. Before applying `drizzle/0057_drop_d1_migrated_tables.sql` and `drizzle/0058_drop_d1_tracking_logs.sql`, verify that all eight migrated tables have complete copies in D1 and back up Neon if you need to retain the old copies. `pnpm db:push` excludes these tables from the Neon schema. `pnpm deploy:all` runs `pnpm db:push` automatically to sync the Neon schema, but it does not apply the raw SQL migrations; apply those manually before deployment when needed.
 3. For local Worker preview, keep `NEXTJS_ENV=development` in `.dev.vars`. Local secrets and application variables belong in `.env` (already gitignored).
 4. Set production secrets before the first deploy:
 
@@ -22,7 +22,7 @@ This project uses the OpenNext Cloudflare adapter to run the Next.js app on Work
 
    The backend Worker runs a Cron Trigger every minute. Water preferences are stored in D1's `water_reminder_settings`; eye and movement preferences are stored separately in D1's `health_reminder_settings`; user-created Daily Tracking routines and their actions are stored in D1. Custom schedules and reminder actions require the `CUSTOM_SCHEDULES_DB` binding in every runtime. The scheduled handler sends reminders when their schedules are due and Telegram delivery is enabled. The trigger runs in UTC, while custom routine times are evaluated in `Asia/Phnom_Penh`, matching the timezone shown in the schedule editor.
 5. Build and run the Worker locally with `pnpm preview`.
-6. Deploy with `pnpm deploy`.
+6. Deploy the Worker with `pnpm deploy`, or update the Neon schema and deploy both the Worker and Pages frontend with `pnpm deploy:all`.
 
 The backend Worker name and runtime settings are in `wrangler.jsonc`; it is named `daily-work` to match the Pages proxy origin. Add a custom domain in the Cloudflare dashboard or configure a `workers_dev`/route entry in that file.
 
