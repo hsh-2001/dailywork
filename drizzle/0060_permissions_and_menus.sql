@@ -57,7 +57,7 @@ FROM (VALUES
   ('ot-records', 'OT Records', null, '/ot-record', 'ClipboardList', 'Overtime', 'overtime.view', 40),
   ('ot-budget', 'OT budget', null, '/reports', 'ChartNoAxesCombined', 'Overtime', 'overtime.view', 50),
   ('settings', 'Settings', null, '/settings', 'Settings', 'Preferences', 'settings.view', 60),
-  ('user-management', 'User management', 'Users', '/settings/users', 'UsersRound', 'Preferences', 'users.manage', 70)
+  ('user-management', 'User management', 'Users', '/users', 'UsersRound', 'Preferences', 'users.manage', 70)
 ) AS item(key, label, mobile_label, href, icon, section, permission_key, sort_order)
 JOIN "permissions" permission ON permission."key" = item.permission_key
 ON CONFLICT ("key") DO NOTHING;

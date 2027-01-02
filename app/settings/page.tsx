@@ -15,7 +15,6 @@ import {
   Send,
   Type,
   UserRound,
-  UsersRound,
   WalletCards,
 } from "lucide-react";
 
@@ -172,27 +171,6 @@ export default function SettingsPage() {
             <ArrowRight size={18} className="shrink-0 text-slate-400 transition-transform group-hover:translate-x-0.5 group-hover:text-slate-700" aria-hidden="true" />
           </Link>}
         </section>
-        {session.data?.role === "ADMIN" && (
-          <section className="mt-4 overflow-hidden rounded-xl border border-slate-200 bg-white">
-            <Link
-              href="/settings/users"
-              className="group flex min-h-14 items-center justify-between gap-4 px-4 py-3 transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-slate-500 sm:px-5"
-            >
-              <span className="flex items-center gap-3">
-                <span className="flex size-10 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
-                  <UsersRound size={18} aria-hidden="true" />
-                </span>
-                <span>
-                  <span className="block text-sm font-medium text-slate-800">{t("User management")}</span>
-                  <span className="mt-0.5 block text-xs text-slate-500 sm:text-sm">
-                    {t("Manage account status, display names, and access to workspace tools.")}
-                  </span>
-                </span>
-              </span>
-              <ArrowRight size={18} className="shrink-0 text-slate-400 transition-transform group-hover:translate-x-0.5 group-hover:text-slate-700" aria-hidden="true" />
-            </Link>
-          </section>
-        )}
         <section className="mt-4 rounded-xl border border-slate-200 bg-white px-4 py-3 sm:px-5">
           <AuthControls variant="settings" />
         </section>

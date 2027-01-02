@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { Alert, App as AntdApp, Button, Checkbox, Input, Skeleton, Switch, Tag } from "antd";
-import { ShieldCheck, UsersRound } from "lucide-react";
+import Link from "next/link";
+import { ArrowLeft, ShieldCheck } from "lucide-react";
 import { useAuthSession } from "@/hooks/auth-session.hook";
 import { useAdminUsers, useUpdateAdminUser } from "@/hooks/admin-users.hook";
 import { useLanguage } from "@/i18n/LanguageProvider";
@@ -16,7 +17,7 @@ const permissionGroups = [
   { key: "settings", label: "Settings", actions: ["view", "update"] },
 ] as const;
 
-export default function AdminUsersClient() {
+export default function AdminUserDetailsClient({ userId }: { userId: string | null }) {
   const { t } = useLanguage();
   const { message } = AntdApp.useApp();
   const session = useAuthSession();
@@ -56,34 +57,44 @@ export default function AdminUsersClient() {
     );
   }
 
-  const editablePermissions = usersQuery.data.permissions.filter(({ isAdminOnly }) => !isAdminOnly);
+  const user = usersQuery.data.users.find((item) => item.userId === userId);
+
+  if (!user) {
+    return (
+      <main className="min-h-screen bg-slate-50 px-4 py-6 sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-3xl space-y-4">
+          <Link href="/users" className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 hover:text-slate-900">
+            <ArrowLeft size={15} aria-hidden="true" /> {t("User management")}
+          </Link>
+          <Alert type="error" showIcon message={t("Unable to load users")} />
+        </div>
+      </main>
+    );
+  }
 
   return (
     <main className="min-h-screen bg-slate-50 px-4 py-5 sm:px-6 sm:py-7 lg:px-8">
       <div className="mx-auto max-w-5xl">
-        <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-500">{t("Administration")}</p>
+        <Link href="/users" className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 hover:text-slate-900">
+          <ArrowLeft size={15} aria-hidden="true" /> {t("User management")}
+        </Link>
         <div className="mt-1 flex items-start gap-3">
-          <span className="mt-0.5 flex size-10 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
-            <UsersRound size={19} aria-hidden="true" />
-          </span>
           <div>
-            <h1 className="text-xl font-semibold tracking-tight text-slate-950 sm:text-2xl">{t("User management")}</h1>
+            <h1 className="text-xl font-semibold tracking-tight text-slate-950 sm:text-2xl">{t("Permissions")}: {user.name || user.email}</h1>
             <p className="mt-1 max-w-2xl text-sm leading-6 text-slate-600">
-              {t("Manage account status, display names, and access to workspace tools.")}
+              {user.email}
             </p>
           </div>
         </div>
 
         <div className="mt-5 space-y-3">
-          {usersQuery.data.users.map((user) => (
-            <AdminUserCard
-              key={user.userId}
-              user={user}
-              permissions={editablePermissions}
-              saving={updateUser.isPending}
-              onSave={saveUser}
-            />
-          ))}
+          <AdminUserCard
+            key={user.userId}
+            user={user}
+            permissions={usersQuery.data.permissions.filter(({ isAdminOnly }) => !isAdminOnly)}
+            saving={updateUser.isPending}
+            onSave={saveUser}
+          />
         </div>
       </div>
     </main>

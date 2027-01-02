@@ -34,7 +34,7 @@ const navigation: NavigationItem[] = [
   { label: "OT Records", href: "/ot-record", icon: ClipboardList, section: "Overtime", sortOrder: 40 },
   { label: "OT budget", href: "/reports", icon: ChartNoAxesCombined, section: "Overtime", sortOrder: 50 },
   { label: "Settings", href: "/settings", icon: Settings, section: "Preferences", sortOrder: 60 },
-  { label: "User management", mobileLabel: "Users", href: "/settings/users", icon: UsersRound, section: "Preferences", sortOrder: 70 },
+  { label: "User management", mobileLabel: "Users", href: "/users", icon: UsersRound, section: "Preferences", sortOrder: 70 },
 ];
 
 const navigationIcons: Record<string, LucideIcon> = {
@@ -57,7 +57,7 @@ const menuPermissions: Record<string, string> = {
   "/ot-record": "overtime.view",
   "/reports": "overtime.view",
   "/settings": "settings.view",
-  "/settings/users": "users.manage",
+  "/users": "users.manage",
 };
 
 export default function AppShell({ children }: { children: React.ReactNode }) {
@@ -70,7 +70,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const visibleNavigation: NavigationItem[] = authSession.data?.menus.length
     ? authSession.data.menus.map((menu) => ({ ...menu, icon: navigationIcons[menu.icon] ?? Settings }))
     : navigation.filter(({ href }) => {
-      if (!authSession.data) return href !== "/settings/users";
+      if (!authSession.data) return href !== "/users";
       return authSession.data.role === "ADMIN" || authSession.data.permissions.includes(menuPermissions[href]);
     });
   const sidebarNavigationGroups = ["Overview", "Tracking", "Overtime", "Preferences"]
@@ -81,7 +81,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
     { routes: ["/daily-tracking"], permission: "daily-tracking.view" },
     { routes: ["/tracking-spending", "/settings/money"], permission: "money-records.view" },
     { routes: ["/ot-record", "/projects", "/reports", "/settings/salary", "/settings/bonus-calculation"], permission: "overtime.view" },
-    { routes: ["/settings/users"], permission: "users.manage" },
+    { routes: ["/users"], permission: "users.manage" },
     { routes: ["/settings", "/settings/profile", "/settings/telegram"], permission: "settings.view" },
   ];
   const requiredPermission = routePermissions.find(({ routes }) =>
