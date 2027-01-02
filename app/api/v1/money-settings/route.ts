@@ -4,6 +4,7 @@ import db from "@/db/db";
 import { moneySettingsTable } from "@/db/tables/money_settings";
 import { spendingExpensesTable } from "@/db/tables/spending_expenses";
 import { getCurrentAuthUser } from "@/lib/auth/current-user";
+import { hasPermission } from "@/lib/auth/permissions";
 import { invalidateUserDataCache } from "@/lib/temp-cache";
 import { ApiResponse } from "@/shares/types/apiResponse";
 import { readJsonBody } from "@/app/api/utils/request";
@@ -15,6 +16,7 @@ export async function GET() {
   try {
     const user = await getCurrentAuthUser();
     if (!user) return ApiResponse.failed("Authentication required", "UNAUTHORIZED", 401);
+    if (!hasPermission(user, "money-records.view")) return ApiResponse.failed("Permission denied", "FORBIDDEN", 403);
 
     const categories = await getUserSpendingCategories(user.id);
     const setting: MoneySetting = {
@@ -33,6 +35,7 @@ export async function PUT(request: NextRequest) {
   try {
     const user = await getCurrentAuthUser();
     if (!user) return ApiResponse.failed("Authentication required", "UNAUTHORIZED", 401);
+    if (!hasPermission(user, "money-records.view")) return ApiResponse.failed("Permission denied", "FORBIDDEN", 403);
 
     const parsedBody = await readJsonBody(request);
     if (!parsedBody.ok) {

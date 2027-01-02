@@ -1,6 +1,7 @@
 import db from "@/db/db";
 import { projectTable } from "@/db/tables/projects";
 import { getCurrentAuthUser } from "@/lib/auth/current-user";
+import { canUseBonusFeatures } from "@/lib/auth/permissions";
 import { ApiResponse } from "@/shares/types/apiResponse";
 import { asc, eq } from "drizzle-orm";
 import { NextRequest } from "next/server";
@@ -11,6 +12,7 @@ export async function GET() {
   try {
     const user = await getCurrentAuthUser();
     if (!user) return ApiResponse.failed("Authentication required", "UNAUTHORIZED", 401);
+    if (!canUseBonusFeatures(user)) return ApiResponse.failed("Overtime tools are not enabled for this account", "FORBIDDEN", 403);
 
     const projects = await cacheUserData(user.id, "projects", "list", () => db
       .select()
@@ -29,6 +31,7 @@ export async function POST(req: NextRequest) {
   try {
     const user = await getCurrentAuthUser();
     if (!user) return ApiResponse.failed("Authentication required", "UNAUTHORIZED", 401);
+    if (!canUseBonusFeatures(user)) return ApiResponse.failed("Overtime tools are not enabled for this account", "FORBIDDEN", 403);
 
     const parsedBody = await readJsonBody(req);
     if (!parsedBody.ok) return ApiResponse.failed("A valid JSON body is required", "INVALID_INPUT", 400);

@@ -1,6 +1,7 @@
 import db from "@/db/db";
 import { customSchedulesTable } from "@/db/tables/custom_schedules";
 import { getCurrentAuthUser } from "@/lib/auth/current-user";
+import { hasPermission } from "@/lib/auth/permissions";
 import { ApiResponse } from "@/shares/types/apiResponse";
 import { readJsonBody } from "@/app/api/utils/request";
 import { CUSTOM_SCHEDULE_ICON_SET, DEFAULT_CUSTOM_SCHEDULE_ICON } from "@/utils/custom-schedule-icons";
@@ -79,6 +80,7 @@ export async function PUT(
   try {
     const user = await getCurrentAuthUser();
     if (!user) return ApiResponse.failed("Authentication required", "UNAUTHORIZED", 401);
+    if (!hasPermission(user, "daily-tracking.view")) return ApiResponse.failed("Permission denied", "FORBIDDEN", 403);
     const id = Number((await context.params).id);
     if (!Number.isInteger(id) || id <= 0) return ApiResponse.failed("Schedule not found", "NOT_FOUND", 404);
 
@@ -133,6 +135,7 @@ export async function DELETE(
   try {
     const user = await getCurrentAuthUser();
     if (!user) return ApiResponse.failed("Authentication required", "UNAUTHORIZED", 401);
+    if (!hasPermission(user, "daily-tracking.view")) return ApiResponse.failed("Permission denied", "FORBIDDEN", 403);
     const id = Number((await context.params).id);
     if (!Number.isInteger(id) || id <= 0) return ApiResponse.failed("Schedule not found", "NOT_FOUND", 404);
 

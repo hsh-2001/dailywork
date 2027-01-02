@@ -1,4 +1,5 @@
 import { getCurrentAuthUser } from "@/lib/auth/current-user";
+import { hasPermission } from "@/lib/auth/permissions";
 import { ApiResponse } from "@/shares/types/apiResponse";
 import { APP_TZ } from "@/utils/datetime";
 import { trackingDayKey } from "@/utils/tracking-day";
@@ -25,6 +26,7 @@ export async function GET() {
   try {
     const user = await getCurrentAuthUser();
     if (!user) return ApiResponse.failed("Authentication required", "UNAUTHORIZED", 401);
+    if (!hasPermission(user, "daily-tracking.view")) return ApiResponse.failed("Permission denied", "FORBIDDEN", 403);
 
     const today = todayKey();
     const waterConfig = await getWaterTrackingConfig(user.id);

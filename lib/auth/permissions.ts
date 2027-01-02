@@ -1,0 +1,50 @@
+import { eq } from "drizzle-orm";
+import db from "@/db/db";
+import { permissionsTable, userPermissionsTable } from "@/db/tables/permissions";
+import type { AdminRole } from "@/shares/dtos/adminUser";
+
+export type PermissionKey =
+  | "dashboard.view"
+  | "daily-tracking.view"
+  | "money-records.view"
+  | "overtime.view"
+  | "settings.view"
+  | "users.manage";
+
+export type AuthenticatedUserPermissions = {
+  role: AdminRole;
+  isUseBonus: boolean;
+  permissions: string[];
+};
+
+export const isAdmin = (user: Pick<AuthenticatedUserPermissions, "role">) => user.role === "ADMIN";
+
+export function hasPermission(user: AuthenticatedUserPermissions, permission: PermissionKey) {
+  return isAdmin(user) || user.permissions.includes(permission);
+}
+
+export function canUseBonusFeatures(user: AuthenticatedUserPermissions) {
+  return hasPermission(user, "overtime.view");
+}
+
+export async function getUserPermissionKeys(userId: string, role: AdminRole) {
+  const rows = role === "ADMIN"
+    ? await db.select({ key: permissionsTable.key }).from(permissionsTable)
+    : await db
+      .select({ key: permissionsTable.key })
+      .from(userPermissionsTable)
+      .innerJoin(permissionsTable, eq(permissionsTable.id, userPermissionsTable.permissionId))
+      .where(eq(userPermissionsTable.userId, userId));
+  return rows.map(({ key }) => key);
+}
+
+export async function grantDefaultUserPermissions(userId: string) {
+  const permissions = await db
+    .select({ id: permissionsTable.id })
+    .from(permissionsTable)
+    .where(eq(permissionsTable.isAdminOnly, false));
+  if (permissions.length === 0) return;
+  await db.insert(userPermissionsTable)
+    .values(permissions.map(({ id }) => ({ userId, permissionId: id })))
+    .onConflictDoNothing();
+}

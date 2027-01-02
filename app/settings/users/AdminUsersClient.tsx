@@ -1,0 +1,183 @@
+"use client";
+
+import { useState } from "react";
+import { Alert, App as AntdApp, Button, Checkbox, Input, Skeleton, Switch, Tag } from "antd";
+import { ShieldCheck, UsersRound } from "lucide-react";
+import { useAuthSession } from "@/hooks/auth-session.hook";
+import { useAdminUsers, useUpdateAdminUser } from "@/hooks/admin-users.hook";
+import { useLanguage } from "@/i18n/LanguageProvider";
+import type { AdminPermission, AdminUser } from "@/shares/dtos/adminUser";
+
+export default function AdminUsersClient() {
+  const { t } = useLanguage();
+  const { message } = AntdApp.useApp();
+  const session = useAuthSession();
+  const usersQuery = useAdminUsers();
+  const updateUser = useUpdateAdminUser();
+
+  const saveUser = async (update: Parameters<typeof updateUser.mutateAsync>[0]) => {
+    try {
+      await updateUser.mutateAsync(update);
+      message.success(t("User updated."));
+    } catch {
+      message.error(t("Unable to update user."));
+    }
+  };
+
+  if (session.isPending || usersQuery.isPending) {
+    return <div className="mx-auto max-w-5xl px-4 py-6 sm:px-6"><Skeleton active paragraph={{ rows: 5 }} /></div>;
+  }
+
+  if (session.data?.role !== "ADMIN") {
+    return (
+      <main className="min-h-screen bg-slate-50 px-4 py-6 sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-3xl">
+          <Alert type="error" showIcon message={t("Administrator access required")} />
+        </div>
+      </main>
+    );
+  }
+
+  if (usersQuery.isError || !usersQuery.data) {
+    return (
+      <main className="min-h-screen bg-slate-50 px-4 py-6 sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-5xl">
+          <Alert type="error" showIcon message={t("Unable to load users")} />
+        </div>
+      </main>
+    );
+  }
+
+  const editablePermissions = usersQuery.data.permissions.filter(({ isAdminOnly }) => !isAdminOnly);
+
+  return (
+    <main className="min-h-screen bg-slate-50 px-4 py-5 sm:px-6 sm:py-7 lg:px-8">
+      <div className="mx-auto max-w-5xl">
+        <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-500">{t("Administration")}</p>
+        <div className="mt-1 flex items-start gap-3">
+          <span className="mt-0.5 flex size-10 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
+            <UsersRound size={19} aria-hidden="true" />
+          </span>
+          <div>
+            <h1 className="text-xl font-semibold tracking-tight text-slate-950 sm:text-2xl">{t("User management")}</h1>
+            <p className="mt-1 max-w-2xl text-sm leading-6 text-slate-600">
+              {t("Manage account status, display names, and access to workspace tools.")}
+            </p>
+          </div>
+        </div>
+
+        <div className="mt-5 space-y-3">
+          {usersQuery.data.users.map((user) => (
+            <AdminUserCard
+              key={user.userId}
+              user={user}
+              permissions={editablePermissions}
+              saving={updateUser.isPending}
+              onSave={saveUser}
+            />
+          ))}
+        </div>
+      </div>
+    </main>
+  );
+}
+
+function AdminUserCard({
+  user,
+  permissions,
+  saving,
+  onSave,
+}: {
+  user: AdminUser;
+  permissions: AdminPermission[];
+  saving: boolean;
+  onSave: (update: { userId: string; name?: string; isActive?: boolean; permissions?: string[] }) => Promise<void>;
+}) {
+  const { t } = useLanguage();
+  const [name, setName] = useState(user.name ?? "");
+  const isAdmin = user.role === "ADMIN";
+
+  return (
+    <section className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+      <div className="flex flex-col gap-4 border-b border-slate-100 p-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="truncate text-sm font-semibold text-slate-900">{user.name || user.email}</h2>
+            <Tag color={isAdmin ? "blue" : undefined} icon={isAdmin ? <ShieldCheck size={12} /> : undefined}>
+              {t(isAdmin ? "Administrator" : "User")}
+            </Tag>
+          </div>
+          <p className="mt-1 break-all text-xs text-slate-500">{user.email}</p>
+          <p className="mt-0.5 break-all text-[11px] text-slate-400">{t("Username")}: {user.username}</p>
+        </div>
+        <div className="flex items-center justify-between gap-4 rounded-lg bg-slate-50 px-3 py-2 sm:min-w-52">
+          <div>
+            <p className="text-xs font-medium text-slate-700">{t("Account active")}</p>
+            <p className="text-[11px] text-slate-500">{t(user.isActive ? "Can sign in" : "Sign-in disabled")}</p>
+          </div>
+          <Switch
+            checked={user.isActive}
+            disabled={saving || isAdmin}
+            aria-label={`${t("Account active")}: ${user.email}`}
+            onChange={(isActive) => void onSave({ userId: user.userId, isActive })}
+          />
+        </div>
+      </div>
+
+      <div className="grid gap-4 p-4 sm:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] sm:px-5">
+        <div>
+          <label htmlFor={`user-name-${user.userId}`} className="mb-1.5 block text-xs font-medium text-slate-600">
+            {t("Display name")}
+          </label>
+          <div className="flex gap-2">
+            <Input
+              id={`user-name-${user.userId}`}
+              value={name}
+              maxLength={255}
+              disabled={saving}
+              onChange={(event) => setName(event.target.value)}
+            />
+            <Button
+              disabled={saving || !name.trim() || name.trim() === (user.name ?? "")}
+              onClick={() => void onSave({ userId: user.userId, name: name.trim() })}
+            >
+              {t("Save")}
+            </Button>
+          </div>
+        </div>
+
+        <fieldset className="min-w-0">
+          <legend className="mb-1.5 text-xs font-medium text-slate-600">{t("Permissions")}</legend>
+          <div className="grid gap-2 sm:grid-cols-2">
+            {permissions.map((permission) => {
+              const checked = isAdmin || user.permissions.includes(permission.key);
+              return (
+                <label
+                  key={permission.key}
+                  className={`flex min-w-0 items-start gap-2 rounded-lg border px-2.5 py-2 ${checked ? "border-indigo-100 bg-indigo-50/50" : "border-slate-100 bg-white"}`}
+                >
+                  <Checkbox
+                    checked={checked}
+                    disabled={saving || isAdmin || permission.key === "dashboard.view" || permission.key === "settings.view"}
+                    onChange={(event) => {
+                      const nextPermissions = new Set(user.permissions);
+                      if (event.target.checked) nextPermissions.add(permission.key);
+                      else nextPermissions.delete(permission.key);
+                      void onSave({ userId: user.userId, permissions: [...nextPermissions] });
+                    }}
+                    aria-label={t(permission.label)}
+                  />
+                  <span className="min-w-0">
+                    <span className="block text-xs font-medium text-slate-800">{t(permission.label)}</span>
+                    <span className="mt-0.5 block text-[11px] leading-4 text-slate-500">{t(permission.description)}</span>
+                  </span>
+                </label>
+              );
+            })}
+          </div>
+          {isAdmin && <p className="mt-2 text-[11px] text-slate-500">{t("Administrator accounts always have all permissions.")}</p>}
+        </fieldset>
+      </div>
+    </section>
+  );
+}

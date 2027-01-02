@@ -13,17 +13,39 @@ import {
   Droplets,
   LayoutDashboard,
   Settings,
+  UsersRound,
   WalletCards,
 } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 
-const navigation = [
-  { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
-  { label: "Daily Tracking", mobileLabel: "Daily", href: "/daily-tracking", icon: Droplets },
-  { label: "Money records", href: "/tracking-spending", icon: WalletCards },
-  { label: "OT Records", href: "/ot-record", icon: ClipboardList },
-  { label: "OT budget", href: "/reports", icon: ChartNoAxesCombined },
-  { label: "Settings", href: "/settings", icon: Settings },
+type NavigationItem = {
+  label: string;
+  mobileLabel?: string | null;
+  href: string;
+  icon: LucideIcon;
+  section: string;
+  sortOrder: number;
+};
+
+const navigation: NavigationItem[] = [
+  { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard, section: "Overview", sortOrder: 10 },
+  { label: "Daily Tracking", mobileLabel: "Daily", href: "/daily-tracking", icon: Droplets, section: "Tracking", sortOrder: 20 },
+  { label: "Money records", href: "/tracking-spending", icon: WalletCards, section: "Tracking", sortOrder: 30 },
+  { label: "OT Records", href: "/ot-record", icon: ClipboardList, section: "Overtime", sortOrder: 40 },
+  { label: "OT budget", href: "/reports", icon: ChartNoAxesCombined, section: "Overtime", sortOrder: 50 },
+  { label: "Settings", href: "/settings", icon: Settings, section: "Preferences", sortOrder: 60 },
+  { label: "User management", mobileLabel: "Users", href: "/settings/users", icon: UsersRound, section: "Preferences", sortOrder: 70 },
 ];
+
+const navigationIcons: Record<string, LucideIcon> = {
+  LayoutDashboard,
+  Droplets,
+  WalletCards,
+  ClipboardList,
+  ChartNoAxesCombined,
+  Settings,
+  UsersRound,
+};
 
 const isRouteActive = (pathname: string, href: string) =>
   pathname === href || pathname.startsWith(`${href}/`);
@@ -35,35 +57,29 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const isAuthRoute = pathname.startsWith("/auth/");
   const isPublicRoute = isLandingPage || isAuthRoute;
   const authSession = useAuthSession();
-  const visibleNavigation = navigation.filter(({ href }) =>
-    authSession.data?.isUseBonus === true || (href !== "/reports" && href !== "/ot-record" && href !== "/projects"),
-  );
-  const sidebarNavigationGroups = [
-    {
-      label: "Overview",
-      items: visibleNavigation.filter(({ href }) => href === "/dashboard"),
-    },
-    {
-      label: "Tracking",
-      items: visibleNavigation.filter(({ href }) => ["/daily-tracking", "/tracking-spending"].includes(href)),
-    },
-    {
-      label: "Overtime",
-      items: visibleNavigation.filter(({ href }) => ["/ot-record", "/reports"].includes(href)),
-    },
-    {
-      label: "Preferences",
-      items: visibleNavigation.filter(({ href }) => href === "/settings"),
-    },
-  ].filter(({ items }) => items.length > 0);
-  const featureRoutes = ["/ot-record", "/projects", "/reports", "/settings/salary", "/settings/bonus-calculation"];
-  const isFeatureRoute = featureRoutes.some((route) => pathname === route || pathname.startsWith(`${route}/`));
-  const canShowFeatureRoute = authSession.data?.isUseBonus === true;
-  const { language, setLanguage, t } = useLanguage();
-  const [keyboardOpen, setKeyboardOpen] = useState(false);
+  const visibleNavigation: NavigationItem[] = authSession.data
+    ? authSession.data.menus.map((menu) => ({ ...menu, icon: navigationIcons[menu.icon] ?? Settings }))
+    : navigation.filter(({ href }) => href !== "/settings/users");
+  const sidebarNavigationGroups = ["Overview", "Tracking", "Overtime", "Preferences"]
+    .map((label) => ({ label, items: visibleNavigation.filter((item) => item.section === label) }))
+    .filter(({ items }) => items.length > 0);
+  const routePermissions: Array<{ routes: string[]; permission: string }> = [
+    { routes: ["/dashboard"], permission: "dashboard.view" },
+    { routes: ["/daily-tracking"], permission: "daily-tracking.view" },
+    { routes: ["/tracking-spending", "/settings/money"], permission: "money-records.view" },
+    { routes: ["/ot-record", "/projects", "/reports", "/settings/salary", "/settings/bonus-calculation"], permission: "overtime.view" },
+    { routes: ["/settings/users"], permission: "users.manage" },
+    { routes: ["/settings", "/settings/profile", "/settings/telegram"], permission: "settings.view" },
+  ];
+  const requiredPermission = routePermissions.find(({ routes }) =>
+    routes.some((route) => pathname === route || pathname.startsWith(`${route}/`)),
+  )?.permission;
+  const hasRequiredPermission = !requiredPermission || authSession.data?.role === "ADMIN" ||
+    authSession.data?.permissions.includes(requiredPermission) === true;
   const isOvertimeRoute = ["/ot-record", "/reports"].some((href) => isRouteActive(pathname, href));
   const [overtimeOpen, setOvertimeOpen] = useState(isOvertimeRoute);
-
+  const { language, setLanguage, t } = useLanguage();
+  const [keyboardOpen, setKeyboardOpen] = useState(false);
   useEffect(() => {
     if (isOvertimeRoute) setOvertimeOpen(true);
   }, [isOvertimeRoute]);
@@ -73,8 +89,8 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   }, []);
 
   useEffect(() => {
-    if (authSession.isSuccess && authSession.data?.isUseBonus === false && isFeatureRoute) {
-      router.replace("/dashboard");
+    if (authSession.isSuccess && !hasRequiredPermission) {
+      router.replace("/settings");
       return;
     }
     if (isLandingPage && authSession.isSuccess && authSession.data) {
@@ -85,7 +101,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       const next = `${pathname}${window.location.search}${window.location.hash}`;
       router.replace(`/auth/sign-in?next=${encodeURIComponent(next)}`);
     }
-  }, [authSession.data, authSession.isSuccess, isFeatureRoute, isLandingPage, isPublicRoute, pathname, router]);
+  }, [authSession.data, authSession.isSuccess, hasRequiredPermission, isLandingPage, isPublicRoute, pathname, router]);
 
   useEffect(() => {
     const viewport = window.visualViewport;
@@ -228,7 +244,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       )}
 
       <div key={pathname} className={`page-transition ${isPublicRoute ? "" : "lg:min-h-screen"}`}>
-        {isFeatureRoute && !canShowFeatureRoute ? null : children}
+        {!hasRequiredPermission ? null : children}
       </div>
 
       <nav

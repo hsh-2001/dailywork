@@ -17,7 +17,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ message: "Invalid email or password." }, { status: 401 });
     }
     const [user] = await db.select().from(usersTable).where(eq(usersTable.email, email)).limit(1);
-    if (!user || !await verifyPassword(password, user.password)) {
+    if (!user || !user.isActive || !await verifyPassword(password, user.password)) {
       return NextResponse.json({ message: "Invalid email or password." }, { status: 401 });
     }
     if (!user.userId) {

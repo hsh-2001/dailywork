@@ -1,6 +1,7 @@
 import db from "@/db/db";
 import { otRecordTable } from "@/db/tables/ot_records";
 import { getCurrentAuthUser } from "@/lib/auth/current-user";
+import { canUseBonusFeatures } from "@/lib/auth/permissions";
 import { ApiResponse } from "@/shares/types/apiResponse";
 import { notifyRecordChange } from "@/services/record-notification.server";
 import { and, eq, ne } from "drizzle-orm";
@@ -18,6 +19,7 @@ export async function GET(req: NextRequest) {
   try {
     const user = await getCurrentAuthUser();
     if (!user) return ApiResponse.failed("Authentication required", "UNAUTHORIZED", 401);
+    if (!canUseBonusFeatures(user)) return ApiResponse.failed("Overtime tools are not enabled for this account", "FORBIDDEN", 403);
 
     const id = req.nextUrl.pathname.split("/").pop();
     if (!id || !/^\d+$/.test(id) || Number(id) <= 0) {
@@ -42,6 +44,7 @@ export async function PUT(req: NextRequest) {
   try {
     const user = await getCurrentAuthUser();
     if (!user) return ApiResponse.failed("Authentication required", "UNAUTHORIZED", 401);
+    if (!canUseBonusFeatures(user)) return ApiResponse.failed("Overtime tools are not enabled for this account", "FORBIDDEN", 403);
 
     const id = req.nextUrl.pathname.split("/").pop();
     const parsedBody = await readJsonBody(req);
@@ -168,6 +171,7 @@ export async function DELETE(req: NextRequest) {
   try {
     const user = await getCurrentAuthUser();
     if (!user) return ApiResponse.failed("Authentication required", "UNAUTHORIZED", 401);
+    if (!canUseBonusFeatures(user)) return ApiResponse.failed("Overtime tools are not enabled for this account", "FORBIDDEN", 403);
 
     const id = req.nextUrl.pathname.split("/").pop();
     if (!id) {

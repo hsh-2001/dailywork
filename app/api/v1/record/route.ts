@@ -1,6 +1,7 @@
 import db from "@/db/db";
 import { otRecordTable } from "@/db/tables/ot_records";
 import { getCurrentAuthUser } from "@/lib/auth/current-user";
+import { canUseBonusFeatures } from "@/lib/auth/permissions";
 import { getUserRecordPage } from "@/services/record.server";
 import { notifyRecordChange } from "@/services/record-notification.server";
 import {
@@ -23,6 +24,7 @@ export async function GET(req: NextRequest) {
   try {
     const user = await getCurrentAuthUser();
     if (!user) return ApiResponse.failed("Authentication required", "UNAUTHORIZED", 401);
+    if (!canUseBonusFeatures(user)) return ApiResponse.failed("Overtime tools are not enabled for this account", "FORBIDDEN", 403);
 
     const { page, pageSize } = getPagination(req);
     const params = req.nextUrl.searchParams;
@@ -73,6 +75,7 @@ export async function POST(req: NextRequest) {
   try {
     const user = await getCurrentAuthUser();
     if (!user) return ApiResponse.failed("Authentication required", "UNAUTHORIZED", 401);
+    if (!canUseBonusFeatures(user)) return ApiResponse.failed("Overtime tools are not enabled for this account", "FORBIDDEN", 403);
 
     const parsedBody = await readJsonBody(req);
     if (!parsedBody.ok || typeof parsedBody.value !== "object" || parsedBody.value === null || Array.isArray(parsedBody.value)) {
@@ -187,6 +190,7 @@ export async function PATCH(req: NextRequest) {
   try {
     const user = await getCurrentAuthUser();
     if (!user) return ApiResponse.failed("Authentication required", "UNAUTHORIZED", 401);
+    if (!canUseBonusFeatures(user)) return ApiResponse.failed("Overtime tools are not enabled for this account", "FORBIDDEN", 403);
 
     const parsedBody = await readJsonBody(req);
     if (!parsedBody.ok || typeof parsedBody.value !== "object" || parsedBody.value === null || Array.isArray(parsedBody.value)) {

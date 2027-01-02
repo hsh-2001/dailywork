@@ -3,6 +3,7 @@ import { NextRequest } from "next/server";
 import db from "@/db/db";
 import { spendingExpensesTable } from "@/db/tables/spending_expenses";
 import { getCurrentAuthUser } from "@/lib/auth/current-user";
+import { hasPermission } from "@/lib/auth/permissions";
 import { getUserSpendingCategories } from "@/lib/spending-categories";
 import { ApiResponse } from "@/shares/types/apiResponse";
 import { readJsonBody } from "@/app/api/utils/request";
@@ -19,6 +20,7 @@ export async function PUT(request: NextRequest) {
   try {
     const user = await getCurrentAuthUser();
     if (!user) return ApiResponse.failed("Authentication required", "UNAUTHORIZED", 401);
+    if (!hasPermission(user, "money-records.view")) return ApiResponse.failed("Permission denied", "FORBIDDEN", 403);
 
     const id = getExpenseId(request);
     if (!id) return ApiResponse.failed("Invalid expense ID", "INVALID_INPUT", 400);
@@ -75,6 +77,7 @@ export async function DELETE(request: NextRequest) {
   try {
     const user = await getCurrentAuthUser();
     if (!user) return ApiResponse.failed("Authentication required", "UNAUTHORIZED", 401);
+    if (!hasPermission(user, "money-records.view")) return ApiResponse.failed("Permission denied", "FORBIDDEN", 403);
 
     const id = getExpenseId(request);
     if (!id) return ApiResponse.failed("Invalid expense ID", "INVALID_INPUT", 400);

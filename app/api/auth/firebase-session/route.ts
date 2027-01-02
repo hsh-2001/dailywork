@@ -6,6 +6,7 @@ import db from "@/db/db";
 import { usersTable } from "@/db/tables/users";
 import { setSession } from "@/lib/auth/server";
 import { invalidateUserDataCache } from "@/lib/temp-cache";
+import { grantDefaultUserPermissions } from "@/lib/auth/permissions";
 
 type FirebaseLookup = {
   users?: Array<{
@@ -53,10 +54,14 @@ export async function POST(request: Request) {
     // an existing local account is first linked to Firebase Authentication.
     // Only a verified Firebase identity may claim a pre-existing email record.
     const [existing] = await db.select().from(usersTable).where(eq(usersTable.email, email)).limit(1);
+    if (existing && !existing.isActive) {
+      return NextResponse.json({ message: "This account is disabled. Contact an administrator." }, { status: 403 });
+    }
     if (existing && !profile.emailVerified) {
       return NextResponse.json({ message: "This email is already associated with an account. Verify it before linking it." }, { status: 403 });
     }
     let userId = existing?.userId;
+    const needsDefaultPermissions = !existing || !existing.userId;
     if (existing) {
       userId ||= randomUUID();
       await db.update(usersTable).set({
@@ -76,6 +81,7 @@ export async function POST(request: Request) {
       });
     }
 
+    if (needsDefaultPermissions) await grantDefaultUserPermissions(userId);
     await invalidateUserDataCache(userId, "auth");
     await setSession(userId);
     return NextResponse.json({ data: { id: userId, email, name: profile.displayName || existing?.name || null } });

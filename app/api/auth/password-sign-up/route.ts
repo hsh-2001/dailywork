@@ -6,6 +6,7 @@ import db from "@/db/db";
 import { usersTable } from "@/db/tables/users";
 import { hashPassword } from "@/lib/auth/password";
 import { setSession } from "@/lib/auth/server";
+import { grantDefaultUserPermissions } from "@/lib/auth/permissions";
 
 export async function POST(request: Request) {
   try {
@@ -29,6 +30,7 @@ export async function POST(request: Request) {
       name,
       password: await hashPassword(password),
     });
+    await grantDefaultUserPermissions(userId);
     await setSession(userId);
     return NextResponse.json({ data: { id: userId, email, name } }, { status: 201 });
   } catch (error) {

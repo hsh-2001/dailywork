@@ -1,4 +1,5 @@
 import { getCurrentAuthUser } from "@/lib/auth/current-user";
+import { hasPermission } from "@/lib/auth/permissions";
 import { ApiResponse } from "@/shares/types/apiResponse";
 import { readJsonBody } from "@/app/api/utils/request";
 import type { NextRequest } from "next/server";
@@ -14,6 +15,7 @@ export async function GET() {
   try {
     const user = await getCurrentAuthUser();
     if (!user) return ApiResponse.failed("Authentication required", "UNAUTHORIZED", 401);
+    if (!hasPermission(user, "daily-tracking.view")) return ApiResponse.failed("Permission denied", "FORBIDDEN", 403);
     const settings = await getWellnessTrackingConfig(user.id);
     const eyeDate = trackingDayKey(settings.eyeReset);
     const movementDate = trackingDayKey(settings.movementReset);
@@ -43,6 +45,7 @@ export async function POST(request: NextRequest) {
   try {
     const user = await getCurrentAuthUser();
     if (!user) return ApiResponse.failed("Authentication required", "UNAUTHORIZED", 401);
+    if (!hasPermission(user, "daily-tracking.view")) return ApiResponse.failed("Permission denied", "FORBIDDEN", 403);
     const parsedBody = await readJsonBody(request);
     const body = parsedBody.ok ? parsedBody.value : null;
     if (typeof body !== "object" || body === null || Array.isArray(body)) return ApiResponse.failed("Invalid progress update", "INVALID_INPUT", 400);

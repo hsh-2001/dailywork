@@ -3,6 +3,7 @@ import type { NextRequest } from "next/server";
 import db from "@/db/db";
 import { spendingExpensesTable } from "@/db/tables/spending_expenses";
 import { getCurrentAuthUser } from "@/lib/auth/current-user";
+import { hasPermission } from "@/lib/auth/permissions";
 import { getUserSpendingCategories } from "@/lib/spending-categories";
 import { getWaterTrackingConfig } from "@/services/daily-tracking-settings.server";
 import { ApiResponse } from "@/shares/types/apiResponse";
@@ -51,6 +52,7 @@ export async function POST(request: NextRequest) {
   try {
     const user = await getCurrentAuthUser();
     if (!user) return ApiResponse.failed("Authentication required", "UNAUTHORIZED", 401);
+    if (!hasPermission(user, "money-records.view")) return ApiResponse.failed("Permission denied", "FORBIDDEN", 403);
     const parsedBody = await readJsonBody(request);
     const body = parsedBody.ok && typeof parsedBody.value === "object" && parsedBody.value !== null
       ? parsedBody.value as { monthKey?: unknown; sendToTelegram?: unknown }

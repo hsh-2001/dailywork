@@ -3,6 +3,7 @@ import { NextRequest } from "next/server";
 import db from "@/db/db";
 import { spendingExpensesTable } from "@/db/tables/spending_expenses";
 import { getCurrentAuthUser } from "@/lib/auth/current-user";
+import { hasPermission } from "@/lib/auth/permissions";
 import { getUserSpendingCategories } from "@/lib/spending-categories";
 import { ApiResponse } from "@/shares/types/apiResponse";
 import { readJsonBody } from "@/app/api/utils/request";
@@ -12,6 +13,7 @@ export async function GET(request: NextRequest) {
   try {
     const user = await getCurrentAuthUser();
     if (!user) return ApiResponse.failed("Authentication required", "UNAUTHORIZED", 401);
+    if (!hasPermission(user, "money-records.view")) return ApiResponse.failed("Permission denied", "FORBIDDEN", 403);
 
     const dateFrom = request.nextUrl.searchParams.get("dateFrom") ?? "";
     const dateTo = request.nextUrl.searchParams.get("dateTo") ?? "";
@@ -62,6 +64,7 @@ export async function POST(request: NextRequest) {
   try {
     const user = await getCurrentAuthUser();
     if (!user) return ApiResponse.failed("Authentication required", "UNAUTHORIZED", 401);
+    if (!hasPermission(user, "money-records.view")) return ApiResponse.failed("Permission denied", "FORBIDDEN", 403);
 
     const parsedBody = await readJsonBody(request);
     if (!parsedBody.ok) {

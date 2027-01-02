@@ -28,9 +28,15 @@ The backend Worker name and runtime settings are in `wrangler.jsonc`; it is name
 
 Cloudflare's OpenNext adapter supports the app's Neon PostgreSQL connection through the serverless driver.
 
-## OT budget preference
+## Users and permissions
 
-The `users.is_use_bonus` column controls whether a user sees OT Records, projects, and OT budget features. It defaults to `true` to preserve the existing experience. An administrator can enable or disable the feature by updating this column directly in the database. When it is off, the app hides the OT Records, Projects, and OT budget navigation items, redirects visits to those routes to the dashboard, hides OT Record and project settings, hides dashboard OT Record summaries and charts, and hides OT budget estimates, OT budget settings, and the OT budget report. The column is included in the authenticated session response. Apply `drizzle/0050_user_bonus_preference.sql` when deploying this feature.
+Apply `drizzle/0060_permissions_and_menus.sql` after the earlier migrations. It adds the role and active status fields to users, creates the `permissions`, `menus`, and `user_permissions` tables, and promotes `senghong.acleda@gmail.com` to the active administrator role. Existing users retain the access they had before the migration: existing OT access is copied from `users.is_use_bonus`, and the other existing workspace permissions are granted by default.
+
+Administrators can view and edit display names, grant feature permissions, and disable or re-enable accounts at Settings → User management. Disabled accounts cannot create a session. Permission checks apply to both page navigation and the related APIs. Dashboard and Settings access stay enabled for regular users. Administrator accounts always receive all permissions and cannot be disabled through user management.
+
+New accounts receive the default non-administrator permissions. If the administrator email did not already have an account, the migration reserves it as an administrator profile. Sign in with a verified Firebase email link to link that profile to the Firebase identity. If the administrator account already existed, its current sign-in method continues to work.
+
+The legacy `users.is_use_bonus` field remains synchronized with the `overtime.view` permission for existing overtime UI and API behavior.
 
 ## Deploy a static frontend to Cloudflare Pages
 

@@ -17,6 +17,8 @@ export const usersTable = pgTable(
     name: varchar({ length: 255 }),
     image: varchar({ length: 2048 }),
     isUseBonus: boolean("is_use_bonus").default(true).notNull(),
+    role: varchar({ length: 16 }).default("USER").notNull(),
+    isActive: boolean("is_active").default(true).notNull(),
     phone: varchar({ length: 20 }).unique(),
     // PBKDF2 password hash for local email and password authentication.
     password: varchar({ length: 255 }),

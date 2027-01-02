@@ -1,4 +1,5 @@
 import { getCurrentAuthUser } from "@/lib/auth/current-user";
+import { hasPermission } from "@/lib/auth/permissions";
 import { ApiResponse } from "@/shares/types/apiResponse";
 import { readJsonBody } from "@/app/api/utils/request";
 import type { NextRequest } from "next/server";
@@ -32,6 +33,7 @@ export async function POST(request: NextRequest) {
     if (!user) {
       return ApiResponse.failed("Authentication required", "UNAUTHORIZED", 401);
     }
+    if (!hasPermission(user, "dashboard.view")) return ApiResponse.failed("Permission denied", "FORBIDDEN", 403);
 
     const parsedBody = await readJsonBody(request);
     if (!parsedBody.ok) {
