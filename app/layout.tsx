@@ -22,6 +22,7 @@ import AppShell from "@/components/AppShell";
 import AuthProvider from "@/app/auth-provider";
 import { LanguageProvider } from "@/i18n/LanguageProvider";
 import { FontProvider } from "@/i18n/FontProvider";
+import { ThemeProvider } from "@/i18n/ThemeProvider";
 
 const nunito = Nunito({
   variable: "--font-nunito",
@@ -124,7 +125,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                 <QueryProvider>
                   <ConfigProvider theme={{ token: { fontFamily: "var(--app-font-family, var(--font-nunito)), var(--font-noto-sans-khmer), system-ui, sans-serif" } }}>
                     <AntdApp notification={{ placement: "topLeft" }}>
-                      <AppShell>{children}</AppShell>
+                      <ThemeProvider>
+                        <AppShell>{children}</AppShell>
+                      </ThemeProvider>
                     </AntdApp>
                   </ConfigProvider>
                 </QueryProvider>

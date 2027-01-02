@@ -14,6 +14,7 @@ interface MobileDatePickerProps {
   placeholder?: string;
   title?: string;
   allowClear?: boolean;
+  ariaLabelledBy?: string;
   /** How far back / forward the wheel goes. Defaults: 5 years back, 1 year ahead. */
   min?: Date;
   max?: Date;
@@ -47,6 +48,7 @@ export default function MobileDatePicker({
   placeholder = "Select date",
   title,
   allowClear = false,
+  ariaLabelledBy,
   min,
   max,
   precision = "day",
@@ -78,6 +80,7 @@ export default function MobileDatePicker({
       <Input
         readOnly
         size="large"
+        aria-labelledby={ariaLabelledBy}
         placeholder={t(placeholder)}
         value={displayValue}
         suffix={

@@ -217,7 +217,7 @@ export default function SpendingClient() {
     setEditingExpense(null);
   };
 
-  const saveExpense = async (expense: ExpenseInput) => {
+  const saveExpense = async (expense: ExpenseInput, keepOpen: boolean) => {
     try {
       if (editingExpense) {
         await updateExpense({ id: editingExpense.id, expense });
@@ -226,9 +226,11 @@ export default function SpendingClient() {
         await addExpense(expense);
         message.success(t("Transaction added."));
       }
-      closeExpenseModal();
+      if (!keepOpen || editingExpense) closeExpenseModal();
+      return true;
     } catch (saveError) {
       message.error(saveError instanceof Error ? saveError.message : t("Could not save this transaction."));
+      return false;
     }
   };
 

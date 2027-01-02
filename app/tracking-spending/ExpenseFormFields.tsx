@@ -1,13 +1,13 @@
 "use client";
 
-import { AutoComplete, Button, DatePicker, Form, Input, InputNumber, Radio, Select, Upload } from "antd";
+import { AutoComplete, Button, DatePicker, Form, Input, InputNumber, Segmented, Select, Upload } from "antd";
 import type { UploadProps } from "antd";
+import dayjs from "dayjs";
 import { Paperclip } from "lucide-react";
-import { PAYMENT_METHODS, type ExpenseCurrency, type SpendingCategory } from "./spending-data";
-import type { ExpenseFormValues } from "./expense-form";
 import { useLanguage } from "@/i18n/LanguageProvider";
 import MobileDatePicker from "@/components/MobileDatePicker";
-import MobileSelect from "@/components/MobileSelect";
+import { KHR_PER_USD, PAYMENT_METHODS, type ExpenseCurrency, type SpendingCategory } from "./spending-data";
+import type { ExpenseFormValues } from "./expense-form";
 
 type ExpenseFormFieldsProps = {
   currency: ExpenseCurrency;
@@ -28,135 +28,174 @@ export default function ExpenseFormFields({
   isLoadingRecentTitles,
   recentTitlesError,
 }: ExpenseFormFieldsProps) {
-  const { t } = useLanguage();
+  const { language, t } = useLanguage();
+  const form = Form.useFormInstance<ExpenseFormValues>();
+  const locale = language === "km" ? "km-KH" : "en-US";
+  const equivalent = Form.useWatch("amount", form);
+  const convertedAmount = typeof equivalent === "number" && equivalent > 0
+    ? currency === "KHR"
+      ? `≈ ${new Intl.NumberFormat(locale, { style: "currency", currency: "USD" }).format(equivalent / KHR_PER_USD)} USD`
+      : `≈ ${new Intl.NumberFormat(locale).format(Math.round(equivalent * KHR_PER_USD))} KHR`
+    : null;
+
+  const resetDateTime = () => {
+    const now = dayjs();
+    form.setFieldsValue({ date: now, time: now.format("HH:mm") });
+  };
+  const pairClassName = `grid min-w-0 gap-x-4 ${isMobile ? "grid-cols-1" : "grid-cols-2"}`;
+
   const categoryOptions = categories.map(({ id, label, isActive }) => ({
     value: id,
     label: isActive ? label : `${label} (${t("Archived")})`,
   }));
-  const paymentMethodOptions = PAYMENT_METHODS.map((method) => ({ value: method, label: method }));
 
   return (
-    <div>
-      <div className="grid gap-x-4 sm:grid-cols-2">
-        <Form.Item
-          name="transactionType"
-          label={t("Transaction type")}
-          rules={[{ required: true }]}
-        >
-          <Radio.Group optionType="button" buttonStyle="solid" size="large" className="flex w-full">
-            <Radio.Button value="INCOME" className="min-h-11 flex-1 text-center">{t("Income")}</Radio.Button>
-            <Radio.Button value="OUTCOME" className="min-h-11 flex-1 text-center">{t("Outcome")}</Radio.Button>
-          </Radio.Group>
-        </Form.Item>
-
-        <Form.Item name="currency" label={t("Currency")} rules={[{ required: true }]}>
-          <Radio.Group optionType="button" buttonStyle="solid" size="large" className="flex w-full">
-            <Radio.Button value="USD" className="min-h-11 flex-1 text-center">USD · $</Radio.Button>
-            <Radio.Button value="KHR" className="min-h-11 flex-1 text-center">KHR · ៛</Radio.Button>
-          </Radio.Group>
-        </Form.Item>
-      </div>
-
-      <div className="grid gap-x-4 sm:grid-cols-2">
-        <Form.Item
-          name="amount"
-          label={`${t("Amount")} (${currency})`}
-          className="min-w-0 rounded-xl border border-indigo-100 bg-indigo-50/40 p-3"
-          rules={[
-            { required: true, message: t("Enter an amount.") },
-            {
-              validator: (_, value: unknown) =>
-                typeof value === "number" &&
-                Number.isFinite(value) &&
-                value > 0 &&
-                (currency === "USD" || Number.isInteger(value))
-                  ? Promise.resolve()
-                  : Promise.reject(new Error(
-                    currency === "KHR"
-                      ? "Enter a whole amount greater than zero for KHR."
-                      : t("Amount must be greater than zero."),
-                  )),
-            },
-          ]}
-        >
-          <InputNumber
-            min={currency === "USD" ? 0.01 : 1}
-            max={1_000_000}
-            precision={currency === "USD" ? 2 : 0}
-            step={currency === "USD" ? 0.01 : 1}
-            inputMode={currency === "USD" ? "decimal" : "numeric"}
-            size="large"
-            prefix={currency === "USD" ? "$" : "៛"}
-            className="w-full! [&_.ant-input-number-input]:text-lg! [&_.ant-input-number-input]:font-semibold!"
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-1 overflow-y-auto overflow-x-hidden overscroll-contain pr-1">
+      <div className={pairClassName}>
+        <Form.Item name="transactionType" label={t("Transaction type")} rules={[{ required: true }]}>
+          <Segmented
+            block
+            className="w-full"
+            options={[
+              { label: t("Expense"), value: "OUTCOME" },
+              { label: t("Income"), value: "INCOME" },
+            ]}
           />
         </Form.Item>
 
-        <Form.Item
-          name="name"
-          label={t("Transaction name")}
-          extra={recentTitlesError
-            ? t("Unable to load recent transaction titles.")
-            : isLoadingRecentTitles
-              ? t("Loading recent transaction titles...")
-              : recentTitles.length > 0
-                ? t("Select a recent title or enter a new one.")
-                : undefined}
-          rules={[{ required: true, whitespace: true, message: t("Enter a transaction name.") }]}
-        >
-          <AutoComplete
-            options={recentTitles.map((title) => ({ value: title }))}
-            filterOption={(input, option) => (option?.value ?? "").toLowerCase().includes(input.toLowerCase())}
+        <Form.Item label={t("Amount")} required>
+          <div
+            className="grid w-full min-w-0 grid-cols-[104px_minmax(0,1fr)] items-start gap-2"
+            style={{ gridTemplateColumns: "104px minmax(0, 1fr)" }}
           >
-            <Input size="large" maxLength={80} placeholder={t("e.g. Weekly groceries")} />
-          </AutoComplete>
+            <Form.Item name="currency" noStyle rules={[{ required: true }]}>
+              <Select
+                aria-label={t("Currency")}
+                style={{ width: "100%" }}
+                options={[
+                  { value: "USD", label: "USD $" },
+                  { value: "KHR", label: "KHR ៛" },
+                ]}
+              />
+            </Form.Item>
+            <Form.Item
+              name="amount"
+              noStyle
+              rules={[
+                { required: true, message: t("Enter an amount.") },
+                {
+                  validator: (_, value: unknown) =>
+                    typeof value === "number" && Number.isFinite(value) && value > 0 &&
+                    (currency === "USD" || Number.isInteger(value))
+                      ? Promise.resolve()
+                      : Promise.reject(new Error(
+                        currency === "KHR"
+                          ? "Enter a whole amount greater than zero for KHR."
+                          : t("Amount must be greater than zero."),
+                      )),
+                },
+              ]}
+            >
+              <InputNumber
+                aria-label={t("Amount")}
+                min={currency === "USD" ? 0.01 : 1}
+                max={1_000_000}
+                precision={currency === "USD" ? 2 : 0}
+                step={currency === "USD" ? 0.01 : 1}
+                inputMode={currency === "USD" ? "decimal" : "numeric"}
+                controls={false}
+                className="w-full"
+                style={{ width: "100%" }}
+                placeholder={t("Amount")}
+              />
+            </Form.Item>
+          </div>
+          {convertedAmount && <div className="mt-1 text-xs text-slate-500">{convertedAmount}</div>}
         </Form.Item>
+      </div>
 
+      <Form.Item
+        name="name"
+        label={t("Transaction name")}
+        rules={[{ required: true, whitespace: true, message: t("Enter a transaction name.") }]}
+        extra={recentTitlesError
+          ? t("Unable to load recent transaction titles.")
+          : isLoadingRecentTitles
+            ? t("Loading recent transaction titles...")
+            : recentTitles.length > 0 && (
+              <div className="flex flex-wrap gap-1.5">
+                {recentTitles.slice(0, 5).map((title) => (
+                  <button
+                    type="button"
+                    key={title}
+                    onClick={() => form.setFieldValue("name", title)}
+                    className="max-w-full truncate rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs text-slate-600 hover:border-indigo-200 hover:text-indigo-700"
+                  >
+                    {title}
+                  </button>
+                ))}
+              </div>
+            )}
+      >
+        <AutoComplete
+          options={recentTitles.map((title) => ({ value: title }))}
+          filterOption={(input, option) => String(option?.value ?? "").toLowerCase().includes(input.toLowerCase())}
+        >
+          <Input maxLength={80} placeholder={t("Transaction name")} />
+        </AutoComplete>
+      </Form.Item>
+
+      <div className={pairClassName}>
         <Form.Item name="category" label={t("Category")} rules={[{ required: true }]}>
-          {isMobile ? (
-            <MobileSelect title={t("Category")} options={categoryOptions} />
-          ) : (
-            <Select size="large" className="w-full" options={categoryOptions} />
-          )}
+          <Select options={categoryOptions} showSearch optionFilterProp="label" />
         </Form.Item>
-
         <Form.Item name="paymentMethod" label={t("Payment method")} rules={[{ required: true }]}>
-          {isMobile ? (
-            <MobileSelect title={t("Payment method")} options={paymentMethodOptions} />
-          ) : (
-            <Select size="large" className="w-full" options={paymentMethodOptions} />
-          )}
+          <Select options={PAYMENT_METHODS.map((method) => ({ value: method, label: method }))} />
         </Form.Item>
+      </div>
 
-        <Form.Item name="date" label={t("Date")} rules={[{ required: true, message: t("Choose a date.") }]}>
-          {isMobile ? (
-            <MobileDatePicker title={t("Date")} />
-          ) : (
-            <DatePicker size="large" className="w-full" format="MMM D, YYYY" />
-          )}
+      <div className={pairClassName}>
+        <Form.Item
+          name="date"
+          label={<span id="expense-date-label">{t("Date")}</span>}
+          rules={[{ required: true, message: t("Choose a date.") }]}
+          extra={
+            <Button type="link" size="small" className="px-0" onClick={resetDateTime}>
+              {t("Today")}
+            </Button>
+          }
+        >
+          {isMobile
+            ? <MobileDatePicker title={t("Date")} ariaLabelledBy="expense-date-label" />
+            : <DatePicker className="w-full" format="MMM D, YYYY" />}
         </Form.Item>
-
         <Form.Item name="time" label={t("Time")}>
-          <Input type="time" size="large" step={60} />
+          <Input type="time" step={60} />
         </Form.Item>
+      </div>
 
+      <div className={pairClassName}>
+        <Form.Item name="note" label={t("Note")}>
+          <Input.TextArea rows={2} maxLength={240} placeholder={t("Add a note")} showCount />
+        </Form.Item>
         <Form.Item
           name="receipt"
-          label={t("Receipt (optional)")}
+          label={t("Receipt")}
+          extra="PNG, JPEG, WebP, PDF (max 1 MB)"
           valuePropName="fileList"
           getValueFromEvent={(event: { fileList: ExpenseFormValues["receipt"] }) => event.fileList?.slice(-1)}
         >
           <Upload
             accept="image/png,image/jpeg,image/webp,application/pdf"
             maxCount={1}
+            listType="text"
             beforeUpload={beforeReceiptUpload}
+            className="w-full"
           >
-            <Button size="large" icon={<Paperclip size={15} />}>{t("Attach receipt")}</Button>
+            <Button block icon={<Paperclip size={16} aria-hidden="true" />}>
+              {t("Attach receipt")}
+            </Button>
           </Upload>
-          <p className="mt-1 text-xs text-slate-400">PNG, JPEG, WebP, or PDF up to 1 MB.</p>
-        </Form.Item>
-
-        <Form.Item name="note" label={t("Note")}>
-          <Input.TextArea rows={2} maxLength={240} placeholder={t("Add a note (optional)")} showCount />
         </Form.Item>
       </div>
     </div>
