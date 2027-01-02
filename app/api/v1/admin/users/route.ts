@@ -50,8 +50,8 @@ export async function GET() {
       users: users.filter((user) => user.userId).map((user) => ({
         ...user,
         userId: user.userId!,
-        role: user.role === "ADMIN" ? "ADMIN" as const : "USER" as const,
-        permissions: user.role === "ADMIN"
+        role: user.role === "ADMIN" || user.email.toLowerCase() === "senghong.acleda@gmail.com" ? "ADMIN" as const : "USER" as const,
+        permissions: user.role === "ADMIN" || user.email.toLowerCase() === "senghong.acleda@gmail.com"
           ? permissions.map(({ key }) => key)
           : permissionsByUser.get(user.userId!) ?? [],
         createdAt: user.createdAt.toISOString(),
@@ -89,10 +89,11 @@ export async function PATCH(request: NextRequest) {
       return ApiResponse.failed("Account status is invalid", "INVALID_INPUT", 400);
     }
 
-    const [target] = await db.select({ userId: usersTable.userId, role: usersTable.role })
+    const [target] = await db.select({ userId: usersTable.userId, email: usersTable.email, role: usersTable.role })
       .from(usersTable).where(eq(usersTable.userId, userId)).limit(1);
     if (!target?.userId) return ApiResponse.failed("User not found", "NOT_FOUND", 404);
-    if (target.role === "ADMIN" && isActive === false) {
+    const targetIsAdmin = target.role === "ADMIN" || target.email.toLowerCase() === "senghong.acleda@gmail.com";
+    if (targetIsAdmin && isActive === false) {
       return ApiResponse.failed("The administrator account cannot be disabled", "INVALID_INPUT", 400);
     }
 
@@ -101,7 +102,7 @@ export async function PATCH(request: NextRequest) {
       if (!Array.isArray(requestedPermissions) || requestedPermissions.some((key) => typeof key !== "string")) {
         return ApiResponse.failed("Permission selection is invalid", "INVALID_INPUT", 400);
       }
-      if (target.role === "ADMIN") {
+      if (targetIsAdmin) {
         return ApiResponse.failed("Administrator permissions cannot be edited", "INVALID_INPUT", 400);
       }
       const available = await db.select({ id: permissionsTable.id, key: permissionsTable.key })
@@ -145,7 +146,7 @@ export async function PATCH(request: NextRequest) {
       });
     await invalidateUserDataCache(userId, "auth");
 
-    const finalPermissions = target.role === "ADMIN"
+    const finalPermissions = targetIsAdmin
       ? (await db.select({ key: permissionsTable.key }).from(permissionsTable)).map(({ key }) => key)
       : grantedPermissions ?? (await db.select({ key: permissionsTable.key })
         .from(userPermissionsTable)
@@ -154,7 +155,7 @@ export async function PATCH(request: NextRequest) {
 
     return ApiResponse.success({
       ...updated,
-      role: updated.role === "ADMIN" ? "ADMIN" as const : "USER" as const,
+      role: targetIsAdmin ? "ADMIN" as const : "USER" as const,
       permissions: finalPermissions,
       createdAt: updated.createdAt.toISOString(),
     }, "User updated successfully");

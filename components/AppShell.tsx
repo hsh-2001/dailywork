@@ -50,6 +50,16 @@ const navigationIcons: Record<string, LucideIcon> = {
 const isRouteActive = (pathname: string, href: string) =>
   pathname === href || pathname.startsWith(`${href}/`);
 
+const menuPermissions: Record<string, string> = {
+  "/dashboard": "dashboard.view",
+  "/daily-tracking": "daily-tracking.view",
+  "/tracking-spending": "money-records.view",
+  "/ot-record": "overtime.view",
+  "/reports": "overtime.view",
+  "/settings": "settings.view",
+  "/settings/users": "users.manage",
+};
+
 export default function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
@@ -57,9 +67,12 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const isAuthRoute = pathname.startsWith("/auth/");
   const isPublicRoute = isLandingPage || isAuthRoute;
   const authSession = useAuthSession();
-  const visibleNavigation: NavigationItem[] = authSession.data
+  const visibleNavigation: NavigationItem[] = authSession.data?.menus.length
     ? authSession.data.menus.map((menu) => ({ ...menu, icon: navigationIcons[menu.icon] ?? Settings }))
-    : navigation.filter(({ href }) => href !== "/settings/users");
+    : navigation.filter(({ href }) => {
+      if (!authSession.data) return href !== "/settings/users";
+      return authSession.data.role === "ADMIN" || authSession.data.permissions.includes(menuPermissions[href]);
+    });
   const sidebarNavigationGroups = ["Overview", "Tracking", "Overtime", "Preferences"]
     .map((label) => ({ label, items: visibleNavigation.filter((item) => item.section === label) }))
     .filter(({ items }) => items.length > 0);
