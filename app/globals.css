@@ -23,10 +23,7 @@ body {
   font-family: var(--app-font-family, var(--font-nunito)), var(--font-noto-sans-khmer), system-ui, sans-serif;
 }
 
-h1, h2, h3, h4, h5, h6,
-.ant-typography h1, .ant-typography h2, .ant-typography h3,
-.ant-typography h4, .ant-typography h5, .ant-typography h6,
-.ant-card-head-title, .ant-modal-title {
+h1, h2, h3, h4, h5, h6 {
   font-family: var(--app-font-family, var(--font-fredoka)), var(--font-noto-sans-khmer), var(--font-nunito), system-ui, sans-serif;
 }
 
@@ -132,53 +129,10 @@ h1, h2, h3, h4, h5, h6,
 
 button, a, input, textarea, select { -webkit-tap-highlight-color: transparent; }
 :focus-visible { outline-color: var(--app-accent); }
-:root { --adm-color-primary: var(--app-accent); }
 ::selection { background: #e0e7ff; color: #1e293b; }
 
-.ant-btn-primary { box-shadow: 0 3px 8px rgb(82 102 216 / 18%); }
-.ant-btn-primary:hover { box-shadow: 0 5px 14px rgb(82 102 216 / 24%); }
-.app-primary-action.ant-btn {
-  color: #fff !important;
-  background-color: var(--app-accent) !important;
-  border-color: var(--app-accent) !important;
-}
-.app-primary-action.ant-btn:hover:not(:disabled) {
-  background-color: color-mix(in srgb, var(--app-accent) 88%, #000) !important;
-  border-color: color-mix(in srgb, var(--app-accent) 88%, #000) !important;
-}
-.app-secondary-action.ant-btn:hover:not(:disabled) {
-  color: var(--app-accent) !important;
-  border-color: color-mix(in srgb, var(--app-accent) 40%, #fff) !important;
-}
-.app-accent-outline.ant-btn {
-  color: var(--app-accent) !important;
-  background-color: color-mix(in srgb, var(--app-accent) 7%, #fff) !important;
-  border-color: color-mix(in srgb, var(--app-accent) 24%, #fff) !important;
-}
-.app-accent-outline.ant-btn:hover:not(:disabled) {
-  background-color: color-mix(in srgb, var(--app-accent) 12%, #fff) !important;
-  border-color: color-mix(in srgb, var(--app-accent) 40%, #fff) !important;
-}
-.ant-card, .ant-modal-content, .ant-popover-inner { border-radius: 16px !important; }
-.ant-btn { border-radius: 10px; font-weight: 600; }
-.ant-input, .ant-input-affix-wrapper, .ant-input-number, .ant-select-selector, .ant-picker {
-  border-radius: 10px !important;
-}
-.ant-input:focus, .ant-input-focused, .ant-input-number-focused, .ant-select-focused .ant-select-selector, .ant-picker-focused {
-  box-shadow: 0 0 0 3px rgb(82 102 216 / 12%) !important;
-}
-.ant-form-item-label > label { font-size: 13px; }
-.ant-table-wrapper .ant-table-thead > tr > th {
-  background: #f7f8fb;
-  color: #586477;
-  font-size: 12px;
-  font-weight: 700;
-}
-.ant-table-wrapper .ant-table-tbody > tr > td { color: #364152; }
-.ant-form-item-label > label { color: #364152; font-weight: 600; }
-
 @media (max-width: 767px) {
-  input, textarea, select, .ant-select-selection-search-input, .ant-input-number-input, .ant-picker input {
+  input, textarea, select {
     font-size: 16px !important;
   }
 }

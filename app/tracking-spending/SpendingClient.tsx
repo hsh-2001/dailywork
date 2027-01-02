@@ -340,7 +340,16 @@ export default function SpendingClient() {
         <div className="min-w-0">
           <p className="truncate font-semibold text-slate-800">{expense.name}</p>
           {expense.note && <p className="mt-0.5 truncate text-xs text-slate-400">{expense.note}</p>}
-          {expense.receiptName && <p className="mt-0.5 truncate text-xs text-blue-600">{t("Receipt")}: {expense.receiptName}</p>}
+          {expense.receiptName && (
+            <a
+              href={`/api/v1/spending/${expense.id}/receipt`}
+              target="_blank"
+              rel="noreferrer"
+              className="mt-0.5 block truncate text-xs text-indigo-600 hover:text-indigo-800"
+            >
+              {t("Receipt")}: {expense.receiptName}
+            </a>
+          )}
         </div>
       ),
     },

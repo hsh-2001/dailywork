@@ -57,7 +57,6 @@ export default function OTRecordForm({
     <Form
       form={form}
       layout="vertical"
-      className="[&_.ant-form-item]:!mb-3 [&_.ant-form-item-label]:!pb-1"
       initialValues={{
         bookingStatus: "PENDING",
         submitStatus: "NOT_SUBMITTED",

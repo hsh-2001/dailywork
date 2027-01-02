@@ -1,4 +1,4 @@
-# daily-work
+# your-daily
 
 ## Deploy to Cloudflare Workers
 
@@ -14,7 +14,7 @@ This project uses the OpenNext Cloudflare adapter to run the Next.js app on Work
    pnpm wrangler secret put JWT_SECRET
    ```
 
-   For Firebase email-link sign-in, set `FIREBASE_API_KEY` as a runtime secret on the backend Worker that serves `WORKER_API_ORIGIN` (`daily-work.senghong-learning.workers.dev` in this repo). The Pages build needs all four `NEXT_PUBLIC_FIREBASE_*` values to build the frontend. Enable Email link (passwordless sign-in) in Firebase Authentication. Password sign-up and sign-in use the PostgreSQL `users.password` column with salted PBKDF2 hashes; email verification is not required. Email links verify the address as part of sign-in and can link a verified Firebase identity to an existing Daily Work profile. `.env` is local only; configure production values in Cloudflare. The `pnpm deploy` command passes `--keep-vars` so dashboard-configured Worker variables survive redeploys.
+   For Firebase email-link sign-in, set `FIREBASE_API_KEY` as a runtime secret on the backend Worker that serves `WORKER_API_ORIGIN` (`your-daily.senghong-learning.workers.dev` in this repo). The Pages build needs all four `NEXT_PUBLIC_FIREBASE_*` values to build the frontend. Enable Email link (passwordless sign-in) in Firebase Authentication. Password sign-up and sign-in use the PostgreSQL `users.password` column with salted PBKDF2 hashes; email verification is not required. Email links verify the address as part of sign-in and can link a verified Firebase identity to an existing Your Daily profile. `.env` is local only; configure production values in Cloudflare. The `pnpm deploy` command passes `--keep-vars` so dashboard-configured Worker variables survive redeploys.
 
    Configure `API_CENTER` and `TELEGRAM_API_TOKEN` as Worker secrets if the Telegram integration is used. `TELEGRAM_CHAT_ID` is an optional default destination; users can set their own group ID or @username in Settings → Telegram. See [the Telegram water reminder setup guide](docs/telegram-water-reminders.md) for setup and troubleshooting. Set `DAILY_TRACKING_URL` to the public Daily Tracking page URL if the app uses a custom domain; otherwise the reminder links to `dailywork-one.pages.dev`.
 
@@ -24,7 +24,7 @@ This project uses the OpenNext Cloudflare adapter to run the Next.js app on Work
 5. Build and run the Worker locally with `pnpm preview`.
 6. Deploy the Worker with `pnpm deploy`, or update the Neon schema and deploy both the Worker and Pages frontend with `pnpm deploy:all`.
 
-The backend Worker name and runtime settings are in `wrangler.jsonc`; it is named `daily-work` to match the Pages proxy origin. Add a custom domain in the Cloudflare dashboard or configure a `workers_dev`/route entry in that file.
+The backend Worker name and runtime settings are in `wrangler.jsonc`; it is named `your-daily` to match the Pages proxy origin. Add a custom domain in the Cloudflare dashboard or configure a `workers_dev`/route entry in that file.
 
 Cloudflare's OpenNext adapter supports the app's Neon PostgreSQL connection through the serverless driver.
 

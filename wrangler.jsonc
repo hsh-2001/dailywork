@@ -1,6 +1,6 @@
 {
 	"$schema": "./node_modules/wrangler/config-schema.json",
-	"name": "daily-work",
+	"name": "your-daily",
 	"main": "./custom-worker.ts",
 	"upload_source_maps": true,
 	"compatibility_date": "2026-10-18",
@@ -18,6 +18,12 @@
 		{
 			"binding": "DAILY_WORK_CACHE",
 			"id": "910bf3402c91401ca51f135c1bad2835"
+		}
+	],
+	"r2_buckets": [
+		{
+			"binding": "SPENDING_RECEIPTS",
+			"bucket_name": "your-daily-spending-receipts"
 		}
 	],
 	"triggers": {

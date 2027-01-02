@@ -8,6 +8,7 @@ import { getUserSpendingCategories } from "@/lib/spending-categories";
 import { ApiResponse } from "@/shares/types/apiResponse";
 import { readJsonBody } from "@/app/api/utils/request";
 import { parseExpenseInput, toExpenseResponse } from "../validation";
+import { deleteStoredExpenseReceipt, storeExpenseReceipt } from "@/services/spending-receipts.server";
 
 function getExpenseId(request: NextRequest) {
   const id = request.nextUrl.pathname.split("/").pop() ?? "";
@@ -26,7 +27,10 @@ export async function PUT(request: NextRequest) {
     if (!id) return ApiResponse.failed("Invalid expense ID", "INVALID_INPUT", 400);
 
     const [existing] = await db
-      .select({ category: spendingExpensesTable.category })
+      .select({
+        category: spendingExpensesTable.category,
+        receiptObjectKey: spendingExpensesTable.receiptObjectKey,
+      })
       .from(spendingExpensesTable)
       .where(and(eq(spendingExpensesTable.id, id), eq(spendingExpensesTable.userId, user.id)))
       .limit(1);
@@ -46,26 +50,53 @@ export async function PUT(request: NextRequest) {
       return ApiResponse.failed("Expense details are invalid", "INVALID_INPUT", 400);
     }
 
-    const [updated] = await db
-      .update(spendingExpensesTable)
-      .set({
-        name: expense.name,
-        amountCents: expense.amountCents,
-        currency: expense.currency,
-        transactionType: expense.transactionType,
-        category: expense.category,
-        expenseDate: expense.date,
-        expenseTime: expense.time ?? null,
-        paymentMethod: expense.paymentMethod,
-        note: expense.note ?? null,
-        ...(expense.receiptName === undefined ? {} : { receiptName: expense.receiptName }),
-        ...(expense.receiptDataUrl === undefined ? {} : { receiptDataUrl: expense.receiptDataUrl }),
-        updatedAt: new Date(),
-      })
-      .where(and(eq(spendingExpensesTable.id, id), eq(spendingExpensesTable.userId, user.id)))
-      .returning();
+    const newReceipt = expense.receiptDataUrl === undefined
+      ? null
+      : expense.receiptDataUrl === null
+        ? { objectKey: null, receiptDataUrl: null }
+        : await storeExpenseReceipt(user.id, expense.receiptDataUrl);
+    let updated: typeof spendingExpensesTable.$inferSelect | undefined;
+    try {
+      [updated] = await db
+        .update(spendingExpensesTable)
+        .set({
+          name: expense.name,
+          amountCents: expense.amountCents,
+          currency: expense.currency,
+          transactionType: expense.transactionType,
+          category: expense.category,
+          expenseDate: expense.date,
+          expenseTime: expense.time ?? null,
+          paymentMethod: expense.paymentMethod,
+          note: expense.note ?? null,
+          ...(expense.receiptDataUrl === undefined ? {} : {
+            receiptName: expense.receiptName ?? null,
+            receiptObjectKey: newReceipt?.objectKey ?? null,
+            receiptDataUrl: newReceipt?.receiptDataUrl ?? null,
+          }),
+          updatedAt: new Date(),
+        })
+        .where(and(eq(spendingExpensesTable.id, id), eq(spendingExpensesTable.userId, user.id)))
+        .returning();
+    } catch (error) {
+      await deleteStoredExpenseReceipt(newReceipt?.objectKey).catch((cleanupError) => {
+        console.error("Could not clean up the replaced spending receipt", cleanupError);
+      });
+      throw error;
+    }
 
-    if (!updated) return ApiResponse.failed("Expense not found", "NOT_FOUND", 404);
+    if (!updated) {
+      await deleteStoredExpenseReceipt(newReceipt?.objectKey).catch((cleanupError) => {
+        console.error("Could not clean up the unlinked spending receipt", cleanupError);
+      });
+      return ApiResponse.failed("Expense not found", "NOT_FOUND", 404);
+    }
+    if (expense.receiptDataUrl !== undefined && existing.receiptObjectKey &&
+      existing.receiptObjectKey !== newReceipt?.objectKey) {
+      await deleteStoredExpenseReceipt(existing.receiptObjectKey).catch((cleanupError) => {
+        console.error("Could not remove the previous spending receipt", cleanupError);
+      });
+    }
     return ApiResponse.success(toExpenseResponse(updated), "Expense updated successfully");
   } catch (error) {
     console.error("Error updating expense:", error);
@@ -82,12 +113,22 @@ export async function DELETE(request: NextRequest) {
     const id = getExpenseId(request);
     if (!id) return ApiResponse.failed("Invalid expense ID", "INVALID_INPUT", 400);
 
+    const [existing] = await db
+      .select({ receiptObjectKey: spendingExpensesTable.receiptObjectKey })
+      .from(spendingExpensesTable)
+      .where(and(eq(spendingExpensesTable.id, id), eq(spendingExpensesTable.userId, user.id)))
+      .limit(1);
+    if (!existing) return ApiResponse.failed("Expense not found", "NOT_FOUND", 404);
+
     const [deleted] = await db
       .delete(spendingExpensesTable)
       .where(and(eq(spendingExpensesTable.id, id), eq(spendingExpensesTable.userId, user.id)))
       .returning({ id: spendingExpensesTable.id });
 
     if (!deleted) return ApiResponse.failed("Expense not found", "NOT_FOUND", 404);
+    await deleteStoredExpenseReceipt(existing.receiptObjectKey).catch((cleanupError) => {
+      console.error("Could not remove the deleted spending receipt", cleanupError);
+    });
     return ApiResponse.success(deleted, "Expense deleted successfully");
   } catch (error) {
     console.error("Error deleting expense:", error);

@@ -4,6 +4,6 @@
   "pages_build_output_dir": "./out",
   "compatibility_date": "2026-10-18",
   "vars": {
-    "WORKER_API_ORIGIN": "https://daily-work.senghong-learning.workers.dev"
+    "WORKER_API_ORIGIN": "https://your-daily.senghong-learning.workers.dev"
   }
 }

@@ -8,6 +8,7 @@ import { getUserSpendingCategories } from "@/lib/spending-categories";
 import { ApiResponse } from "@/shares/types/apiResponse";
 import { readJsonBody } from "@/app/api/utils/request";
 import { isValidDate, parseExpenseInput, toExpenseResponse } from "./validation";
+import { deleteStoredExpenseReceipt, storeExpenseReceipt } from "@/services/spending-receipts.server";
 
 export async function GET(request: NextRequest) {
   try {
@@ -79,24 +80,42 @@ export async function POST(request: NextRequest) {
       return ApiResponse.failed("Expense details are invalid", "INVALID_INPUT", 400);
     }
 
-    const [created] = await db
-      .insert(spendingExpensesTable)
-      .values({
-        userId: user.id,
-        name: expense.name,
-        amountCents: expense.amountCents,
-        currency: expense.currency,
-        transactionType: expense.transactionType,
-        category: expense.category,
-        expenseDate: expense.date,
-        expenseTime: expense.time ?? null,
-        paymentMethod: expense.paymentMethod,
-        note: expense.note ?? null,
-        receiptName: expense.receiptName ?? null,
-        receiptDataUrl: expense.receiptDataUrl ?? null,
-      })
-      .returning();
+    const receipt = expense.receiptDataUrl
+      ? await storeExpenseReceipt(user.id, expense.receiptDataUrl)
+      : { objectKey: null, receiptDataUrl: null };
+    let created: typeof spendingExpensesTable.$inferSelect | undefined;
+    try {
+      [created] = await db
+        .insert(spendingExpensesTable)
+        .values({
+          userId: user.id,
+          name: expense.name,
+          amountCents: expense.amountCents,
+          currency: expense.currency,
+          transactionType: expense.transactionType,
+          category: expense.category,
+          expenseDate: expense.date,
+          expenseTime: expense.time ?? null,
+          paymentMethod: expense.paymentMethod,
+          note: expense.note ?? null,
+          receiptName: expense.receiptName ?? null,
+          receiptObjectKey: receipt.objectKey,
+          receiptDataUrl: receipt.receiptDataUrl,
+        })
+        .returning();
+    } catch (error) {
+      await deleteStoredExpenseReceipt(receipt.objectKey).catch((cleanupError) => {
+        console.error("Could not clean up the uploaded spending receipt", cleanupError);
+      });
+      throw error;
+    }
 
+    if (!created) {
+      await deleteStoredExpenseReceipt(receipt.objectKey).catch((cleanupError) => {
+        console.error("Could not clean up the unlinked spending receipt", cleanupError);
+      });
+      return ApiResponse.failed("Could not create expense", "DB_ERROR", 500);
+    }
     return ApiResponse.success(toExpenseResponse(created), "Expense created successfully");
   } catch (error) {
     console.error("Error creating expense:", error);

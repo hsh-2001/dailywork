@@ -24,9 +24,25 @@ interface DailyWorkD1Database {
   ): Promise<[DailyWorkD1Result<TFirst>, DailyWorkD1Result<TSecond>]>;
 }
 
+interface DailyWorkR2Object {
+  body: ReadableStream<Uint8Array>;
+  httpMetadata?: { contentType?: string };
+}
+
+interface DailyWorkR2Bucket {
+  get(key: string): Promise<DailyWorkR2Object | null>;
+  put(
+    key: string,
+    value: Uint8Array,
+    options?: { httpMetadata?: { contentType?: string } },
+  ): Promise<unknown>;
+  delete(key: string): Promise<void>;
+}
+
 interface CloudflareEnv {
   DAILY_WORK_CACHE: DailyWorkKvNamespace;
   CUSTOM_SCHEDULES_DB?: DailyWorkD1Database;
+  SPENDING_RECEIPTS?: DailyWorkR2Bucket;
   CF_VERSION_METADATA: {
     id: string;
     tag: string;

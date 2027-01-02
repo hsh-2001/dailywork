@@ -19,6 +19,7 @@ export const spendingExpensesTable = pgTable(
     paymentMethod: varchar("payment_method", { length: 32 }).notNull(),
     note: varchar("note", { length: 240 }),
     receiptName: varchar("receipt_name", { length: 255 }),
+    receiptObjectKey: varchar("receipt_object_key", { length: 512 }),
     receiptDataUrl: text("receipt_data_url"),
     status: varchar("status", { length: 16 }).notNull().default("PAID"),
     createdAt: timestamp("created_at").notNull().defaultNow(),
